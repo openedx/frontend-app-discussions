@@ -17,6 +17,7 @@ export const getCommentsApiUrl = () => `${getConfig().LMS_BASE_URL}/api/discussi
  * @param {number=} pageSize
  * @param reverseOrder
  * @param enableInContextSidebar
+ * @param {AbortSignal=} signal Cancels the request when aborted.
  * @returns {Promise<{}>}
  */
 export const getThreadComments = async (threadId, {
@@ -37,7 +38,7 @@ export const getThreadComments = async (threadId, {
     mergeQuestionTypeResponses: threadType === ThreadType.QUESTION ? true : null,
   });
 
-  const { data } = await getAuthenticatedHttpClient().get(getCommentsApiUrl(), { params: { ...params, signal } });
+  const { data } = await getAuthenticatedHttpClient().get(getCommentsApiUrl(), { params, signal });
   return data;
 };
 
@@ -46,12 +47,14 @@ export const getThreadComments = async (threadId, {
  * @param {string} commentId
  * @param {number=} page
  * @param {number=} pageSize
+ * @param {AbortSignal=} signal Cancels the request when aborted.
  * @returns {Promise<{}>}
  */
 export const getCommentResponses = async (commentId, {
   page,
   pageSize,
   reverseOrder,
+  signal,
 } = {}) => {
   const url = `${getCommentsApiUrl()}${commentId}/`;
   const params = snakeCaseObject({
@@ -61,7 +64,7 @@ export const getCommentResponses = async (commentId, {
     reverseOrder,
   });
   const { data } = await getAuthenticatedHttpClient()
-    .get(url, { params });
+    .get(url, { params, signal });
   return data;
 };
 

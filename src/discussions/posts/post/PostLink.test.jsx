@@ -1,61 +1,34 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
-import MockAdapter from 'axios-mock-adapter';
-import { IntlProvider } from 'react-intl';
+import { screen } from '@testing-library/react';
 import { Factory } from 'rosie';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { camelCaseObject, initializeMockApp } from '@edx/frontend-platform';
 
-import { initializeStore } from '../../../store';
-import executeThunk from '../../../test-utils';
-import DiscussionContext from '../../common/context';
-import { getCourseConfigApiUrl } from '../../data/api';
-import fetchCourseConfig from '../../data/thunks';
-import { getThreadsApiUrl } from '../data/api';
-import { fetchThread } from '../data/thunks';
+import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
+import { renderWithProviders } from '../../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
 import PostLink from './PostLink';
 
 import '../data/__factories__';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
-const courseConfigApiUrl = getCourseConfigApiUrl();
-const threadsApiUrl = getThreadsApiUrl();
 const postId = 'thread-1';
-let store;
-let axiosMock;
 
-const mockThread = async (id, abuseFlagged) => {
-  store = initializeStore();
+const buildThread = (id, abuseFlagged) => {
   Factory.resetAll();
-
-  axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-  axiosMock.onGet(`${courseConfigApiUrl}${courseId}/settings`).reply(200, {});
-  axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`).reply(200, {
-    has_moderation_privileges: true,
-  });
-  axiosMock.onGet(`${threadsApiUrl}${id}/`).reply(200, Factory.build('thread', {
-    id, abuse_flagged: abuseFlagged,
-  }));
-
-  await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
-  await executeThunk(fetchThread(id), store.dispatch, store.getState);
+  return camelCaseObject(Factory.build('thread', { id, abuse_flagged: abuseFlagged }));
 };
 
-function renderComponent(id) {
-  return render(
-    <IntlProvider locale="en">
-      <AppProvider store={store}>
-        <DiscussionContext.Provider value={{ courseId, page: 'posts' }}>
-          <PostLink
-            key={id}
-            postId={id}
-          />
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+function renderComponent(post) {
+  const queryClient = createTestQueryClient();
+  seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+    ...DEFAULT_CONFIG,
+    hasModerationPrivileges: true,
+  });
+  return renderWithProviders(
+    <PostLink key={post.id} post={post} />,
+    { queryClient, route: '/', discussionContext: { courseId, page: 'posts' } },
   );
 }
 
@@ -72,8 +45,7 @@ describe('PostFooter', () => {
   });
 
   it.each([true, false])('has reported text only when abuseFlagged is %s', async (abuseFlagged) => {
-    await mockThread(postId, abuseFlagged);
-    renderComponent(postId);
+    renderComponent(buildThread(postId, abuseFlagged));
 
     if (abuseFlagged) {
       expect(screen.getByText('Reported')).toBeTruthy();
@@ -99,8 +71,7 @@ describe('Post username', () => {
     'anonymous',
     'test-user',
   ])('is not clickable for %s user', async () => {
-    await mockThread(postId, false);
-    renderComponent(postId);
+    renderComponent(buildThread(postId, false));
 
     expect(screen.queryByTestId('learner-posts-link')).not.toBeInTheDocument();
   });

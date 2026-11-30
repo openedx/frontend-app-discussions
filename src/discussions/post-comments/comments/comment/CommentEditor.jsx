@@ -6,7 +6,6 @@ import PropTypes from 'prop-types';
 import { Button, Form, StatefulButton } from '@openedx/paragon';
 import { Formik } from 'formik';
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
-import { useSelector } from 'react-redux';
 import * as Yup from 'yup';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
@@ -15,24 +14,13 @@ import { AppContext } from '@edx/frontend-platform/react';
 import { TinyMCEEditor } from '../../../../components';
 import FormikErrorFeedback from '../../../../components/FormikErrorFeedback';
 import PostPreviewPanel from '../../../../components/PostPreviewPanel';
-import { RequestStatus } from '../../../../data/constants';
-import useDispatchWithState from '../../../../data/hooks';
 import DiscussionContext from '../../../common/context';
 import withPostingRestrictions from '../../../common/withPostingRestrictions';
-import {
-  selectCaptchaSettings,
-  selectContentCreationRateLimited,
-  selectIsUserLearner,
-  selectModerationSettings,
-  selectPostStatus,
-  selectUserHasModerationPrivileges,
-  selectUserIsGroupTa,
-  selectUserIsStaff,
-} from '../../../data/selectors';
+import { useContentCreationRateLimited, useCourseConfig, useIsUserLearner } from '../../../data/apiHooks';
 import { extractContent, formikCompatibleHandler, isFormikFieldInvalid } from '../../../utils';
+import { useAddComment, useEditComment } from '../../data/apiHooks';
+import { useDraftsContext } from '../../data/DraftsContext';
 import { useDraftContent } from '../../data/hooks';
-import { setDraftComments, setDraftResponses } from '../../data/slices';
-import { addComment, editComment } from '../../data/thunks';
 import messages from '../../messages';
 
 const CommentEditor = ({
@@ -46,23 +34,26 @@ const CommentEditor = ({
     id, threadId, parentId, rawBody, author, lastEdit,
   } = comment;
   const intl = useIntl();
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const editorRef = useRef(null);
   const formRef = useRef(null);
   const { executeRecaptcha } = useGoogleReCaptcha();
   const { authenticatedUser } = useContext(AppContext);
   const { enableInContextSidebar } = useContext(DiscussionContext);
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsGroupTa = useSelector(selectUserIsGroupTa);
-  const userIsStaff = useSelector(selectUserIsStaff);
-  const { editReasons } = useSelector(selectModerationSettings);
-  const [submitting, dispatch] = useDispatchWithState();
+  const {
+    hasModerationPrivileges: userHasModerationPrivileges,
+    isGroupTa: userIsGroupTa,
+    isUserAdmin: userIsStaff,
+    editReasons,
+    captchaSettings,
+  } = useCourseConfig();
+  const { mutateAsync: addComment, isPending: isAdding } = useAddComment();
+  const { mutateAsync: editComment, isPending: isUpdating } = useEditComment();
+  const submitting = isAdding || isUpdating;
   const [editorContent, setEditorContent] = useState();
   const { addDraftContent, getDraftContent, removeDraftContent } = useDraftContent();
-  const captchaSettings = useSelector(selectCaptchaSettings);
-  const isUserLearner = useSelector(selectIsUserLearner);
-  const contentCreationRateLimited = useSelector(selectContentCreationRateLimited);
-  const postStatus = useSelector(selectPostStatus);
+  const { setDraftComments, setDraftResponses } = useDraftsContext();
+  const isUserLearner = useIsUserLearner();
+  const contentCreationRateLimited = useContentCreationRateLimited();
   const [captchaError, setCaptchaError] = useState('');
 
   const shouldRequireCaptcha = !id && captchaSettings.enabled && isUserLearner;
@@ -97,45 +88,50 @@ const CommentEditor = ({
     resetForm({ values: initialValues });
   }, [initialValues]);
 
-  const deleteEditorContent = useCallback(async () => {
+  const deleteEditorContent = useCallback(() => {
     const { updatedResponses, updatedComments } = removeDraftContent(parentId, id, threadId);
     if (parentId) {
-      await dispatch(setDraftComments(updatedComments));
+      setDraftComments(updatedComments);
     } else {
-      await dispatch(setDraftResponses(updatedResponses));
+      setDraftResponses(updatedResponses);
     }
   }, [parentId, id, threadId, setDraftComments, setDraftResponses]);
 
-  useEffect(() => {
-    if (postStatus === RequestStatus.SUCCESSFUL && isSubmitting && !captchaError) {
-      onCloseEditor();
-    }
-  }, [postStatus, isSubmitting]);
-
   const saveUpdatedComment = useCallback(async (values, { resetForm }) => {
-    setIsSubmitting(true);
     let recaptchaToken;
-    if (id) {
-      const payload = {
-        ...values,
-        editReasonCode: values.editReasonCode || undefined,
-      };
-      await dispatch(editComment(id, payload));
-    } else {
-      if (shouldRequireCaptcha && executeRecaptcha) {
-        try {
-          recaptchaToken = await executeRecaptcha('submit_post');
-          if (!recaptchaToken) {
+    try {
+      if (id) {
+        await editComment({
+          commentId: id,
+          comment: values.comment,
+          editReasonCode: values.editReasonCode || undefined,
+        });
+      } else {
+        if (shouldRequireCaptcha && executeRecaptcha) {
+          try {
+            recaptchaToken = await executeRecaptcha('submit_post');
+            if (!recaptchaToken) {
+              setCaptchaError(intl.formatMessage(messages.captchaVerificationLabel));
+              return;
+            }
+          } catch (error) {
             setCaptchaError(intl.formatMessage(messages.captchaVerificationLabel));
             return;
           }
-        } catch (error) {
-          setCaptchaError(intl.formatMessage(messages.captchaVerificationLabel));
-          return;
+          setCaptchaError('');
         }
-        setCaptchaError('');
+        await addComment({
+          comment: values.comment,
+          threadId,
+          parentId,
+          enableInContextSidebar,
+          recaptchaToken: shouldRequireCaptcha ? recaptchaToken : '',
+        });
       }
-      await dispatch(addComment(values.comment, threadId, parentId, enableInContextSidebar, shouldRequireCaptcha ? recaptchaToken : ''));
+    } catch (error) {
+      // Logged by the mutation (and a 429 opens the rate-limit dialog). Keep the form and the
+      // draft, so the user can try again.
+      return;
     }
     /* istanbul ignore if: TinyMCE is mocked so this cannot be easily tested */
     if (editorRef.current) {
@@ -143,7 +139,11 @@ const CommentEditor = ({
     }
     handleCloseEditor(resetForm);
     deleteEditorContent();
-  }, [id, threadId, parentId, enableInContextSidebar, handleCloseEditor, shouldRequireCaptcha, executeRecaptcha]);
+    onCloseEditor();
+  }, [
+    id, threadId, parentId, enableInContextSidebar, handleCloseEditor, shouldRequireCaptcha, executeRecaptcha,
+    onCloseEditor,
+  ]);
   // The editorId is used to autosave contents to localstorage. This format means that the autosave is scoped to
   // the current comment id, or the current comment parent or the curren thread.
   const editorId = `comment-editor-${id || parentId || threadId}`;
@@ -169,9 +169,9 @@ const CommentEditor = ({
       threadId,
     );
     if (parentId) {
-      await dispatch(setDraftComments(updatedComments));
+      setDraftComments(updatedComments);
     } else {
-      await dispatch(setDraftResponses(updatedResponses));
+      setDraftResponses(updatedResponses);
     }
   };
 

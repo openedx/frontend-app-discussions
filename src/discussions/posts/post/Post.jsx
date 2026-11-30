@@ -4,25 +4,24 @@ import PropTypes from 'prop-types';
 import { Hyperlink, useToggle } from '@openedx/paragon';
 import classNames from 'classnames';
 import { toString } from 'lodash';
-import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { getConfig } from '@edx/frontend-platform';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import HTMLLoader from '../../../components/HTMLLoader';
+import { useTopicContext, useUnitSubsection } from '../../../data/apiHooks';
 import { ContentActions, getFullUrl } from '../../../data/constants';
-import { selectorForUnitSubsection, selectTopicContext } from '../../../data/selectors';
 import { AlertBanner, Confirmation } from '../../common';
 import DiscussionContext from '../../common/context';
 import HoverCard from '../../common/HoverCard';
 import withPostingRestrictions from '../../common/withPostingRestrictions';
-import { ContentTypes } from '../../data/constants';
-import { selectContentCreationRateLimited, selectShouldShowEmailConfirmation, selectUserHasModerationPrivileges } from '../../data/selectors';
-import { selectTopic } from '../../topics/data/selectors';
+import {
+  useContentCreationRateLimited, useCourseConfig, useShouldShowEmailConfirmation,
+} from '../../data/apiHooks';
+import { getTopic, useCourseTopics } from '../../topics/data/apiHooks';
 import { truncatePath } from '../../utils';
-import { selectThread } from '../data/selectors';
-import { removeThread, updateExistingThread } from '../data/thunks';
+import { useDeleteThread, useThread, useUpdateThread } from '../data/apiHooks';
 import ClosePostReasonModal from './ClosePostReasonModal';
 import messages from './messages';
 import PostFooter from './PostFooter';
@@ -30,32 +29,40 @@ import PostHeader from './PostHeader';
 
 const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
   const { enableInContextSidebar, postId } = useContext(DiscussionContext);
+  // `PostCommentsView` owns the thread query: read it passively.
+  const { data: post } = useThread(postId, { enabled: false });
   const {
     topicId, abuseFlagged, closed, pinned, voted, hasEndorsed, following, closedBy, voteCount, groupId, groupName,
     closeReason, authorLabel, type: postType, author, title, createdAt, renderedBody, lastEdit, editByLabel,
     closedByLabel, users: postUsers,
-  } = useSelector(selectThread(postId));
+  } = post ?? {};
   const intl = useIntl();
   const location = useLocation();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const { mutate: updateThread } = useUpdateThread();
+  const { mutateAsync: deleteThread } = useDeleteThread();
   const { courseId } = useContext(DiscussionContext);
-  const topic = useSelector(selectTopic(topicId));
-  const getTopicSubsection = useSelector(selectorForUnitSubsection);
-  const topicContext = useSelector(selectTopicContext(topicId));
+  const topic = getTopic(useCourseTopics(), topicId);
+  const getTopicSubsection = useUnitSubsection();
+  const topicContext = useTopicContext(topicId);
   const [isDeleting, showDeleteConfirmation, hideDeleteConfirmation] = useToggle(false);
   const [isReporting, showReportConfirmation, hideReportConfirmation] = useToggle(false);
   const [isClosing, showClosePostModal, hideClosePostModal] = useToggle(false);
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const shouldShowEmailConfirmation = useSelector(selectShouldShowEmailConfirmation);
-  const contentCreationRateLimited = useSelector(selectContentCreationRateLimited);
+  const { hasModerationPrivileges: userHasModerationPrivileges } = useCourseConfig();
+  const shouldShowEmailConfirmation = useShouldShowEmailConfirmation();
+  const contentCreationRateLimited = useContentCreationRateLimited();
 
   const displayPostFooter = following || voteCount || closed || (groupId && userHasModerationPrivileges);
 
   const handleDeleteConfirmation = useCallback(async () => {
     const basePath = truncatePath(location.pathname);
 
-    await dispatch(removeThread(postId));
+    try {
+      await deleteThread(postId);
+    } catch (error) {
+      // Logged by the mutation. Navigate away anyway.
+    }
+    // Navigate at once, so nothing renders the post against its removed cache entry.
     navigate({
       pathname: basePath,
       search: enableInContextSidebar && '?inContextSidebar',
@@ -64,7 +71,7 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
   }, [enableInContextSidebar, postId, hideDeleteConfirmation]);
 
   const handleReportConfirmation = useCallback(() => {
-    dispatch(updateExistingThread(postId, { flagged: !abuseFlagged }));
+    updateThread({ threadId: postId, flagged: !abuseFlagged });
     hideReportConfirmation();
   }, [abuseFlagged, postId, hideReportConfirmation]);
 
@@ -75,7 +82,7 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
 
   const handlePostClose = useCallback(() => {
     if (closed) {
-      dispatch(updateExistingThread(postId, { closed: false }));
+      updateThread({ threadId: postId, closed: false });
     } else {
       showClosePostModal();
     }
@@ -85,17 +92,17 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
     navigator.clipboard.writeText(getFullUrl(`${courseId}/posts/${postId}`));
   }, [window.location.origin, postId, courseId]);
 
-  const handlePostPin = useCallback(() => dispatch(
-    updateExistingThread(postId, { pinned: !pinned }),
+  const handlePostPin = useCallback(() => updateThread(
+    { threadId: postId, pinned: !pinned },
   ), [postId, pinned]);
 
   const handlePostLike = useCallback(() => {
-    dispatch(updateExistingThread(postId, { voted: !voted }));
+    updateThread({ threadId: postId, voted: !voted });
   }, [postId, voted]);
 
   const handlePostReport = useCallback(() => {
     if (abuseFlagged) {
-      dispatch(updateExistingThread(postId, { flagged: !abuseFlagged }));
+      updateThread({ threadId: postId, flagged: !abuseFlagged });
     } else {
       showReportConfirmation();
     }
@@ -113,12 +120,12 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
   ]);
 
   const handleClosePostConfirmation = useCallback((closeReasonCode) => {
-    dispatch(updateExistingThread(postId, { closed: true, closeReasonCode }));
+    updateThread({ threadId: postId, closed: true, closeReasonCode });
     hideClosePostModal();
   }, [postId, hideClosePostModal]);
 
   const handlePostFollow = useCallback(() => {
-    dispatch(updateExistingThread(postId, { following: !following }));
+    updateThread({ threadId: postId, following: !following });
   }, [postId, following]);
 
   const getTopicCategoryName = useCallback(topicData => (
@@ -128,6 +135,11 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
   const getTopicInfo = useCallback(topicData => (
     getTopicCategoryName(topicData) ? `${getTopicCategoryName(topicData)} / ${topicData.name}` : `${topicData.name}`
   ), [getTopicCategoryName]);
+
+  if (!post) {
+    // Its parent only renders it with a thread. This covers the moment after a delete.
+    return null;
+  }
 
   return (
     <div
@@ -156,8 +168,7 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
         />
       )}
       <HoverCard
-        id={postId}
-        contentType={ContentTypes.POST}
+        content={post}
         actionHandlers={actionHandlers}
         handleResponseCommentButton={shouldShowEmailConfirmation || contentCreationRateLimited
           ? openRestrictionDialogue : handleAddResponseButton}

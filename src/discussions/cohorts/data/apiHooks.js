@@ -1,0 +1,40 @@
+import { useContext } from 'react';
+
+import { queryOptions, useQuery } from '@tanstack/react-query';
+
+import { camelCaseObject } from '@edx/frontend-platform';
+
+import { APP_ID, referenceDataDefaults } from '../../../data/queryClient';
+import DiscussionContext from '../../common/context';
+import { useCourseConfig } from '../../data/apiHooks';
+import { getCourseCohorts } from './api';
+
+export const courseCohortsQuery = (courseId) => queryOptions({
+  ...referenceDataDefaults,
+  queryKey: [APP_ID, 'cohorts', courseId],
+  queryFn: async () => camelCaseObject(await getCourseCohorts(courseId)),
+});
+
+const NO_COHORTS = [];
+
+/**
+ * The current course's cohorts, fetched only for users with moderation privileges.
+ * Every caller runs the query with the same options, so concurrent callers share one request.
+ * @returns {{cohorts: Array, isLoading: boolean, isError: boolean, isSuccess: boolean}}
+ */
+export const useCourseCohorts = () => {
+  const { courseId } = useContext(DiscussionContext);
+  const { hasModerationPrivileges } = useCourseConfig();
+  const {
+    data, isLoading, isError, isSuccess,
+  } = useQuery({
+    ...courseCohortsQuery(courseId),
+    enabled: Boolean(hasModerationPrivileges),
+  });
+  return {
+    cohorts: data ?? NO_COHORTS,
+    isLoading,
+    isError,
+    isSuccess,
+  };
+};

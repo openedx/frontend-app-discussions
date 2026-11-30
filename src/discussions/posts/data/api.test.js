@@ -4,16 +4,13 @@ import { getConfig } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { initializeMockApp } from '@edx/frontend-platform/testing';
 
-import { initializeStore } from '../../../store';
-import executeThunk from '../../../test-utils';
-import { getCoursesApiUrl, uploadFile } from './api';
-import { sendAccountActivationEmail } from './thunks';
+import { getHttpErrorStatus } from '../../utils';
+import { getCoursesApiUrl, sendEmailForAccountActivation, uploadFile } from './api';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
 const coursesApiUrl = getCoursesApiUrl();
 
 let axiosMock = null;
-let store;
 
 describe('Threads/Posts api tests', () => {
   beforeEach(() => {
@@ -26,7 +23,6 @@ describe('Threads/Posts api tests', () => {
       },
     });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    store = initializeStore();
   });
 
   afterEach(() => {
@@ -44,26 +40,18 @@ describe('Threads/Posts api tests', () => {
     axiosMock.onPost(`${getConfig().LMS_BASE_URL}/api/send_account_activation_email`)
       .reply(200, { success: true });
 
-    await executeThunk(sendAccountActivationEmail(), store.dispatch, store.getState);
-
-    expect(store.getState().threads.confirmEmailStatus).toEqual('successful');
+    await expect(sendEmailForAccountActivation()).resolves.toEqual({ success: true });
   });
 
-  test('fails to send email for account activation (server error)', async () => {
+  test.each([
+    { status: 500, description: 'server error' },
+    { status: 403, description: 'unauthorized' },
+  ])('fails to send email for account activation ($description)', async ({ status }) => {
     axiosMock.onPost(`${getConfig().LMS_BASE_URL}/api/send_account_activation_email`)
-      .reply(500);
+      .reply(status);
 
-    await executeThunk(sendAccountActivationEmail(), store.dispatch, store.getState);
+    const error = await sendEmailForAccountActivation().catch(e => e);
 
-    expect(store.getState().threads.confirmEmailStatus).toEqual('failed');
-  });
-
-  test('denied sending email for account activation (unauthorized)', async () => {
-    axiosMock.onPost(`${getConfig().LMS_BASE_URL}/api/send_account_activation_email`)
-      .reply(403);
-
-    await executeThunk(sendAccountActivationEmail(), store.dispatch, store.getState);
-
-    expect(store.getState().threads.confirmEmailStatus).toEqual('denied');
+    expect(getHttpErrorStatus(error)).toEqual(status);
   });
 });

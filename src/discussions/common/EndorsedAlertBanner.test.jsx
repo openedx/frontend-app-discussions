@@ -1,21 +1,21 @@
-import { render, screen } from '@testing-library/react';
-import { IntlProvider } from 'react-intl';
+import { screen } from '@testing-library/react';
 import { Factory } from 'rosie';
 
 import { camelCaseObject, initializeMockApp, snakeCaseObject } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
 
 import { ThreadType } from '../../data/constants';
-import { initializeStore } from '../../store';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
 import messages from '../post-comments/messages';
 import PostCommentsContext from '../post-comments/postCommentsContext';
-import DiscussionContext from './context';
 import EndorsedAlertBanner from './EndorsedAlertBanner';
 
 import '../post-comments/data/__factories__';
 import '../posts/data/__factories__';
 
-let store;
+const courseId = 'course-v1:edX+DemoX+Demo_Course';
+let queryClient;
 
 function buildTestContent(type, buildParams) {
   const buildParamsSnakeCase = snakeCaseObject(buildParams);
@@ -23,27 +23,19 @@ function buildTestContent(type, buildParams) {
 }
 
 const renderComponent = (content, postType) => {
-  render(
-    <IntlProvider locale="en">
-      <AppProvider store={store}>
-        <DiscussionContext.Provider
-          value={{ courseId: 'course-v1:edX+DemoX+Demo_Course' }}
-        >
-          <PostCommentsContext.Provider value={{
-            postType,
-          }}
-          >
-            <EndorsedAlertBanner
-              endorsed={content.endorsed}
-              endorsedAt={content.endorsedAt}
-              endorsedBy={content.endorsedBy}
-              endorsedByLabel={content.endorsedByLabel}
-            />
-          </PostCommentsContext.Provider>
-
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+  renderWithProviders(
+    <PostCommentsContext.Provider value={{
+      postType,
+    }}
+    >
+      <EndorsedAlertBanner
+        endorsed={content.endorsed}
+        endorsedAt={content.endorsedAt}
+        endorsedBy={content.endorsedBy}
+        endorsedByLabel={content.endorsedByLabel}
+      />
+    </PostCommentsContext.Provider>,
+    { queryClient, route: '/', discussionContext: { courseId } },
   );
 };
 
@@ -81,10 +73,10 @@ describe.each([
         roles: [],
       },
     });
-    store = initializeStore({
-      config: {
-        hasModerationPrivileges: true,
-      },
+    queryClient = createTestQueryClient();
+    seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+      ...DEFAULT_CONFIG,
+      hasModerationPrivileges: true,
     });
     const content = buildTestContent(type, props);
     renderComponent(content, postType);

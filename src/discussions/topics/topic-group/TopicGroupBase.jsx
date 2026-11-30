@@ -1,7 +1,6 @@
 import React, { useContext, useMemo } from 'react';
 import PropTypes from 'prop-types';
 
-import { useSelector } from 'react-redux';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
@@ -9,7 +8,8 @@ import { useIntl } from '@edx/frontend-platform/i18n';
 import { Routes } from '../../../data/constants';
 import DiscussionContext from '../../common/context';
 import { discussionsPath } from '../../utils';
-import { selectTopicFilter, selectTopicsById } from '../data/selectors';
+import { getTopicsById, useCourseTopics } from '../data/apiHooks';
+import { useLegacyTopicFilter } from '../data/TopicsContext';
 import messages from '../messages';
 import Topic from './topic/Topic';
 
@@ -22,8 +22,12 @@ const TopicGroupBase = ({
   const intl = useIntl();
   const { search } = useLocation();
   const { courseId, enableInContextSidebar } = useContext(DiscussionContext);
-  const filter = useSelector(selectTopicFilter);
-  const topics = useSelector(selectTopicsById(topicsIds));
+  const filter = useLegacyTopicFilter();
+  const { topics: topicsById } = useCourseTopics();
+  const topics = useMemo(
+    () => getTopicsById({ topics: topicsById }, topicsIds),
+    [topicsById, topicsIds],
+  );
   const hasTopics = topics.length > 0;
   const { pathname } = discussionsPath(Routes.TOPICS.CATEGORY, {
     courseId,

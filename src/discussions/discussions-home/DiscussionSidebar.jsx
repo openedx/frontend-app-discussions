@@ -5,18 +5,17 @@ import PropTypes from 'prop-types';
 
 import { useWindowSize } from '@openedx/paragon';
 import classNames from 'classnames';
-import { useSelector } from 'react-redux';
 import {
   Navigate, Route, Routes,
 } from 'react-router-dom';
 
 import Spinner from '../../components/Spinner';
-import { RequestStatus, Routes as ROUTES } from '../../data/constants';
+import { Routes as ROUTES } from '../../data/constants';
 import DiscussionContext from '../common/context';
+import { useCourseConfig, useIsCourseConfigLoaded } from '../data/apiHooks';
 import {
   useContainerSize, useIsOnDesktop, useIsOnTablet, useIsOnXLDesktop,
 } from '../data/hooks';
-import { selectConfigLoadingStatus, selectEnableInContext } from '../data/selectors';
 
 const TopicPostsView = lazy(() => import('../in-context-topics/TopicPostsView'));
 const InContextTopicsView = lazy(() => import('../in-context-topics/TopicsView'));
@@ -30,8 +29,8 @@ const DiscussionSidebar = ({ displaySidebar, postActionBarRef }) => {
   const isOnXLDesktop = useIsOnXLDesktop();
   const isOnTablet = useIsOnTablet();
   const { enableInContextSidebar } = useContext(DiscussionContext);
-  const enableInContext = useSelector(selectEnableInContext);
-  const configStatus = useSelector(selectConfigLoadingStatus);
+  const { enableInContext } = useCourseConfig();
+  const isConfigLoaded = useIsCourseConfigLoaded();
   const sidebarRef = useRef(null);
   const postActionBarHeight = useContainerSize(postActionBarRef);
   const { height: windowHeight } = useWindowSize();
@@ -109,7 +108,7 @@ const DiscussionSidebar = ({ displaySidebar, postActionBarRef }) => {
             ))
           }
           <Route path={ROUTES.LEARNERS.PATH} element={<LearnersView />} />
-          {configStatus === RequestStatus.SUCCESSFUL && (
+          {isConfigLoaded && (
             <Route path={`${ROUTES.DISCUSSIONS.PATH}/*`} element={<Navigate to="posts" replace />} />
           )}
         </Routes>

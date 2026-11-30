@@ -1,46 +1,39 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
-import { IntlProvider } from 'react-intl';
 import { Context as ResponsiveContext } from 'react-responsive';
-import { MemoryRouter } from 'react-router';
 import { Factory } from 'rosie';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
+import { learnerPostsApiUrl } from '../learners/data/api';
 import messages from '../messages';
-import { getThreadsApiUrl } from '../posts/data/api';
-import { fetchThreads } from '../posts/data/thunks';
+import { useCurrentThreadList } from '../posts/data/apiHooks';
 import EmptyPosts from './EmptyPosts';
 
 import '../posts/data/__factories__';
 
-let store;
+let queryClient;
+let axiosMock;
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
-const threadsApiUrl = getThreadsApiUrl();
+
+// Stands in for `PostsList`, the fetching owner of the current thread list.
+const ThreadListOwner = () => {
+  useCurrentThreadList();
+  return null;
+};
 
 function renderComponent(location = `/${courseId}/`) {
-  return render(
-    <IntlProvider locale="en">
-      <ResponsiveContext.Provider value={{ width: 1280 }}>
-        <AppProvider store={store} wrapWithRouter={false}>
-          <MemoryRouter initialEntries={[location]}>
-            <EmptyPosts subTitleMessage={messages.emptyMyPosts} />
-          </MemoryRouter>
-        </AppProvider>
-      </ResponsiveContext.Provider>
-    </IntlProvider>,
+  return renderWithProviders(
+    <ResponsiveContext.Provider value={{ width: 1280 }}>
+      <ThreadListOwner />
+      <EmptyPosts subTitleMessage={messages.emptyMyPosts} />
+    </ResponsiveContext.Provider>,
+    { queryClient, route: location, discussionContext: { courseId, page: 'my-posts' } },
   );
-}
-
-function mockFetchThreads() {
-  const axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-  axiosMock.onGet(threadsApiUrl).reply(200, Factory.build('threadsResult'));
-
-  return executeThunk(fetchThreads(courseId), store.dispatch, store.getState);
 }
 
 describe('EmptyPage', () => {
@@ -54,7 +47,9 @@ describe('EmptyPage', () => {
       },
     });
 
-    store = initializeStore();
+    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    queryClient = createTestQueryClient();
+    seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, DEFAULT_CONFIG);
   });
 
   test('"posts you\'ve interacted with" message shown when no posts in system', async () => {
@@ -69,11 +64,11 @@ describe('EmptyPage', () => {
   });
 
   test('"no post selected" text shown when posts are in system', async () => {
-    await mockFetchThreads();
+    axiosMock.onGet(learnerPostsApiUrl(courseId)).reply(200, Factory.build('threadsResult'));
     renderComponent(`/${courseId}/my-posts/`);
 
     expect(
-      screen.queryByText(messages.noPostSelected.defaultMessage),
+      await screen.findByText(messages.noPostSelected.defaultMessage),
     ).toBeInTheDocument();
   });
 });

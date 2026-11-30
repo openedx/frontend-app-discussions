@@ -9,11 +9,10 @@ import {
   Form,
   ModalDialog,
 } from '@openedx/paragon';
-import { useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { selectModerationSettings } from '../../data/selectors';
+import { useCourseConfig } from '../../data/apiHooks';
 import messages from './messages';
 
 const ClosePostReasonModal = ({
@@ -24,7 +23,7 @@ const ClosePostReasonModal = ({
   const intl = useIntl();
   const scrollTo = useRef(null);
   const [reasonCode, setReasonCode] = useState(null);
-  const { postCloseReasons } = useSelector(selectModerationSettings);
+  const { postCloseReasons } = useCourseConfig();
 
   const onChange = useCallback(event => {
     if (event.target.value) {

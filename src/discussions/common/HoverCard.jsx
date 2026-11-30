@@ -19,8 +19,7 @@ import ActionsDropdown from './ActionsDropdown';
 import DiscussionContext from './context';
 
 const HoverCard = ({
-  id,
-  contentType,
+  content,
   actionHandlers,
   handleResponseCommentButton,
   addResponseCommentButtonMessage,
@@ -34,13 +33,13 @@ const HoverCard = ({
   const { enableInContextSidebar } = useContext(DiscussionContext);
   const { isClosed } = useContext(PostCommentsContext);
   const isUserPrivilegedInPostingRestriction = useUserPostingEnabled();
-  const userHasLikePermission = useHasLikePermission(contentType, id);
+  const userHasLikePermission = useHasLikePermission(content);
 
   return (
     <div
       className="flex-fill justify-content-end align-items-center hover-card bg-white mr-n4 position-absolute"
-      data-testid={`hover-card-${id}`}
-      id={`hover-card-${id}`}
+      data-testid={`hover-card-${content.id}`}
+      id={`hover-card-${content.id}`}
     >
       {isUserPrivilegedInPostingRestriction && (
         <div className="d-flex">
@@ -129,8 +128,7 @@ const HoverCard = ({
       )}
       <div className="hover-button ml-auto">
         <ActionsDropdown
-          id={id}
-          contentType={contentType}
+          content={content}
           actionHandlers={actionHandlers}
           dropDownIconSize
         />
@@ -140,8 +138,11 @@ const HoverCard = ({
 };
 
 HoverCard.propTypes = {
-  id: PropTypes.string.isRequired,
-  contentType: PropTypes.string.isRequired,
+  // The thread or comment the card is for.
+  content: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    editableFields: PropTypes.arrayOf(PropTypes.string).isRequired,
+  }).isRequired,
   actionHandlers: PropTypes.objectOf(PropTypes.func).isRequired,
   handleResponseCommentButton: PropTypes.func.isRequired,
   addResponseCommentButtonMessage: PropTypes.string.isRequired,

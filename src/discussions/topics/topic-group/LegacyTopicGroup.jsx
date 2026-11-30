@@ -1,13 +1,11 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-import { useSelector } from 'react-redux';
-
-import { selectTopicsInCategoryIds } from '../data/selectors';
+import { getTopicsInCategoryIds, useCourseTopics } from '../data/apiHooks';
 import TopicGroupBase from './TopicGroupBase';
 
 const LegacyTopicGroup = ({ categoryId }) => {
-  const topicsIds = useSelector(selectTopicsInCategoryIds(categoryId));
+  const topicsIds = getTopicsInCategoryIds(useCourseTopics(), categoryId);
 
   return (
     <TopicGroupBase groupId={categoryId} groupTitle={categoryId} topicsIds={topicsIds} />

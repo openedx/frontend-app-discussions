@@ -3,26 +3,19 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { Spinner } from '@openedx/paragon';
 import classNames from 'classnames';
 import isEmpty from 'lodash/isEmpty';
-import { useDispatch, useSelector } from 'react-redux';
 
 import SearchInfo from '../../components/SearchInfo';
-import { RequestStatus } from '../../data/constants';
-import { selectAreThreadsFiltered } from '../data/selectors';
-import { clearFilter, clearSort } from '../posts/data/slices';
+import { usePostsContext } from '../posts/data/PostsContext';
 import NoResults from '../posts/NoResults';
+import { useInContextTopicFilter, useTopicsContext } from '../topics/data/TopicsContext';
 import { handleKeyDown } from '../utils';
-import {
-  selectArchivedTopics, selectCoursewareTopics, selectFilteredTopics, selectLoadingStatus,
-  selectNonCoursewareTopics, selectTopicFilter, selectTopics,
-} from './data/selectors';
-import { setFilter } from './data/slices';
+import { getFilteredTopics, useCourseTopicsV3 } from './data/apiHooks';
 import { ArchivedBaseGroup, SectionBaseGroup, Topic } from './topic';
 
 const TopicsList = () => {
-  const loadingStatus = useSelector(selectLoadingStatus);
-  const coursewareTopics = useSelector(selectCoursewareTopics);
-  const nonCoursewareTopics = useSelector(selectNonCoursewareTopics);
-  const archivedTopics = useSelector(selectArchivedTopics);
+  const {
+    coursewareTopics, nonCoursewareTopics, archivedTopics, isLoading,
+  } = useCourseTopicsV3();
 
   const renderNonCoursewareTopics = useMemo(() => (
     nonCoursewareTopics?.map((topic, index) => (
@@ -56,7 +49,7 @@ const TopicsList = () => {
           showDivider={(!isEmpty(nonCoursewareTopics) || !isEmpty(coursewareTopics))}
         />
       )}
-      {loadingStatus === RequestStatus.IN_PROGRESS && (
+      {isLoading && (
         <div className="d-flex justify-content-center p-4">
           <Spinner animation="border" variant="primary" size="lg" />
         </div>
@@ -66,22 +59,26 @@ const TopicsList = () => {
 };
 
 const TopicsView = () => {
-  const dispatch = useDispatch();
-  const topicFilter = useSelector(selectTopicFilter);
-  const filteredTopics = useSelector(selectFilteredTopics);
-  const loadingStatus = useSelector(selectLoadingStatus);
-  const isPostsFiltered = useSelector(selectAreThreadsFiltered);
-  const topics = useSelector(selectTopics);
+  const { setInContextFilter } = useTopicsContext();
+  const topicFilter = useInContextTopicFilter();
+  const {
+    topics, units, nonCoursewareTopics, isLoading, isSuccess,
+  } = useCourseTopicsV3();
+  const filteredTopics = useMemo(
+    () => getFilteredTopics({ units, nonCoursewareTopics }, topicFilter),
+    [units, nonCoursewareTopics, topicFilter],
+  );
+  const { isFiltered: isPostsFiltered, clearFilter, clearSort } = usePostsContext();
 
   useEffect(() => {
     if (isPostsFiltered) {
-      dispatch(clearFilter());
-      dispatch(clearSort());
+      clearFilter();
+      clearSort();
     }
   }, [isPostsFiltered]);
 
   const handleOnClear = useCallback(() => {
-    dispatch(setFilter(''));
+    setInContextFilter('');
   }, []);
 
   return (
@@ -91,15 +88,15 @@ const TopicsView = () => {
           <SearchInfo
             text={topicFilter}
             count={filteredTopics.length}
-            loadingStatus={loadingStatus}
+            isLoading={isLoading}
             onClear={handleOnClear}
           />
-          {filteredTopics.length === 0 && loadingStatus === RequestStatus.SUCCESSFUL && <NoResults />}
+          {filteredTopics.length === 0 && isSuccess && <NoResults />}
         </>
       )}
       <div
         className={classNames('list-group list-group-flush flex-fill', {
-          'justify-content-center': loadingStatus === RequestStatus.IN_PROGRESS && isEmpty(topics),
+          'justify-content-center': isLoading && isEmpty(topics),
         })}
         role="list"
         onKeyDown={e => handleKeyDown(e)}

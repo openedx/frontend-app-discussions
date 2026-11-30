@@ -1,68 +1,47 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { Button, Spinner } from '@openedx/paragon';
-import { useDispatch, useSelector } from 'react-redux';
-import { useParams } from 'react-router-dom';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import SearchInfo from '../../components/SearchInfo';
-import { RequestStatus } from '../../data/constants';
-import { selectConfigLoadingStatus } from '../data/selectors';
+import { useIsCourseConfigLoaded } from '../data/apiHooks';
 import NoResults from '../posts/NoResults';
-import {
-  learnersLoadingStatus,
-  selectAllLearners,
-  selectLearnerNextPage,
-  selectLearnerSorting,
-  selectUsernameSearch,
-} from './data/selectors';
-import { setUsernameSearch } from './data/slices';
-import { fetchLearners } from './data/thunks';
+import { useLearners } from './data/apiHooks';
+import { useLearnersContext } from './data/LearnersContext';
 import { LearnerCard, LearnerFilterBar } from './learner';
 import messages from './messages';
 
+/**
+ * The learners list. The fetching owner of `useLearners()`, enabled once config is loaded.
+ */
 const LearnersView = () => {
   const intl = useIntl();
-  const { courseId } = useParams();
-  const dispatch = useDispatch();
-  const orderBy = useSelector(selectLearnerSorting());
-  const nextPage = useSelector(selectLearnerNextPage());
-  const loadingStatus = useSelector(learnersLoadingStatus());
-  const usernameSearch = useSelector(selectUsernameSearch());
-  const courseConfigLoadingStatus = useSelector(selectConfigLoadingStatus);
-  const learners = useSelector(selectAllLearners);
-
-  useEffect(() => {
-    if (usernameSearch) {
-      dispatch(fetchLearners(courseId, { orderBy, usernameSearch }));
-    } else {
-      dispatch(fetchLearners(courseId, { orderBy }));
-    }
-  }, [courseId, orderBy, usernameSearch]);
-
-  const loadPage = useCallback(async () => {
-    if (nextPage) {
-      dispatch(fetchLearners(courseId, {
-        orderBy,
-        page: nextPage,
-        usernameSearch,
-      }));
-    }
-  }, [courseId, orderBy, nextPage, usernameSearch]);
+  const { usernameSearch, setUsernameSearch } = useLearnersContext();
+  const isCourseConfigLoaded = useIsCourseConfigLoaded();
+  const {
+    learners, learnerProfiles, isPending, isSuccess, isFetchingNextPage, hasNextPage, fetchNextPage,
+  } = useLearners({ enabled: isCourseConfigLoaded });
+  // `isPending`, not `isLoading`: this is the owner, so a list that cannot be requested yet
+  // (config still loading) is a list that is on its way.
+  const isListLoading = isPending || isFetchingNextPage;
 
   const handleOnClear = useCallback(() => {
-    dispatch(setUsernameSearch(''));
+    setUsernameSearch('');
   }, []);
 
   const renderLearnersList = useMemo(() => {
-    if (courseConfigLoadingStatus === RequestStatus.SUCCESSFUL) {
+    if (isCourseConfigLoaded) {
       return learners.map((learner) => (
-        <LearnerCard learner={learner} key={learner.username} />
+        <LearnerCard
+          learner={learner}
+          avatarUrl={learnerProfiles[learner.username]?.profileImage?.imageUrlSmall}
+          key={learner.username}
+        />
       ));
     }
     return null;
-  }, [courseConfigLoadingStatus, learners]);
+  }, [isCourseConfigLoaded, learners, learnerProfiles]);
 
   return (
     <div className="d-flex flex-column border-right border-light-400">
@@ -72,24 +51,24 @@ const LearnersView = () => {
         <SearchInfo
           text={usernameSearch}
           count={learners.length}
-          loadingStatus={loadingStatus}
+          isLoading={!isSuccess}
           onClear={handleOnClear}
         />
       )}
       <div className="list-group list-group-flush learner" role="list">
         {renderLearnersList}
-        {loadingStatus === RequestStatus.IN_PROGRESS ? (
+        {isListLoading ? (
           <div className="d-flex justify-content-center p-4">
             <Spinner animation="border" variant="primary" size="lg" />
           </div>
         ) : (
-          nextPage && loadingStatus === RequestStatus.SUCCESSFUL && (
-            <Button onClick={() => loadPage()} variant="primary" size="md" data-testid="load-more-learners">
+          hasNextPage && isSuccess && (
+            <Button onClick={() => fetchNextPage()} variant="primary" size="md" data-testid="load-more-learners">
               {intl.formatMessage(messages.loadMore)}
             </Button>
           )
         )}
-        { usernameSearch !== '' && learners.length === 0 && loadingStatus === RequestStatus.SUCCESSFUL && <NoResults />}
+        { usernameSearch !== '' && learners.length === 0 && isSuccess && <NoResults />}
       </div>
     </div>
   );

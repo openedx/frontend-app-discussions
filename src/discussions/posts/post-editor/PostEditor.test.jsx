@@ -1,33 +1,30 @@
 import React from 'react';
 
 import {
-  fireEvent, render, screen, waitFor,
+  fireEvent, screen, waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
-import { IntlProvider } from 'react-intl';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { Factory } from 'rosie';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
 import { getCourseMetadataApiUrl } from '../../../components/NavigationBar/data/api';
-import fetchTab from '../../../components/NavigationBar/data/thunks';
+import { courseMetadataQuery } from '../../../components/NavigationBar/data/apiHooks';
 import { getApiBaseUrl, Routes as ROUTES } from '../../../data/constants';
-import { initializeStore } from '../../../store';
-import executeThunk from '../../../test-utils';
+import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
+import { renderWithProviders } from '../../../tests/render';
 import { getCohortsApiUrl } from '../../cohorts/data/api';
-import DiscussionContext from '../../common/context';
-import { getCourseConfigApiUrl } from '../../data/api';
-import fetchCourseConfig from '../../data/thunks';
-import fetchCourseTopics from '../../topics/data/thunks';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
+import { courseTopicsQuery } from '../../topics/data/apiHooks';
+import { useToursContext } from '../../tours/data/ToursContext';
 import { getThreadsApiUrl } from '../data/api';
-import * as selectors from '../data/selectors';
-import { fetchThread } from '../data/thunks';
+import { threadQuery } from '../data/apiHooks';
+import { PostsProvider, usePostsContext } from '../data/PostsContext';
 import PostEditor from './PostEditor';
 
 import '../../cohorts/data/__factories__';
@@ -38,9 +35,8 @@ import '../../../components/NavigationBar/data/__factories__';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const topicsApiUrl = `${getApiBaseUrl()}/api/discussion/v1/course_topics/${courseId}`;
-const courseConfigApiUrl = getCourseConfigApiUrl();
 const threadsApiUrl = getThreadsApiUrl();
-let store;
+let queryClient;
 let axiosMock;
 let container;
 
@@ -50,26 +46,59 @@ jest.mock('react-google-recaptcha-v3', () => ({
   GoogleReCaptchaProvider: ({ children }) => <div>{children}</div>,
 }));
 
+// Shows where the app is and the client state the editor changes.
+const StateProbe = () => {
+  const location = useLocation();
+  const { postEditorVisible } = usePostsContext();
+  const { enabledByName } = useToursContext();
+  return (
+    <>
+      <span data-testid="location">{location.pathname}</span>
+      <span data-testid="editor-visible">{String(postEditorVisible)}</span>
+      <span data-testid="tour-enabled">{String(enabledByName.notify_all_learners)}</span>
+    </>
+  );
+};
+
 async function renderComponent(editExisting = false, location = `/${courseId}/posts/`) {
   const paths = editExisting ? ROUTES.POSTS.EDIT_POST : [ROUTES.POSTS.NEW_POST];
-  const wrapper = await render(
-    <IntlProvider locale="en">
-      <AppProvider store={store} wrapWithRouter={false}>
-        <DiscussionContext.Provider
-          value={{ courseId, category: null }}
-        >
-          <MemoryRouter initialEntries={[location]}>
-            <Routes>
-              {paths.map((path) => (
-                <Route path={path} element={<PostEditor editExisting={editExisting} />} />
-              ))}
-            </Routes>
-          </MemoryRouter>
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+  const wrapper = await renderWithProviders(
+    <PostsProvider initialState={{ postEditorVisible: true }}>
+      <Routes>
+        {paths.map((path) => (
+          <Route key={path} path={path} element={<PostEditor editExisting={editExisting} />} />
+        ))}
+      </Routes>
+      <StateProbe />
+    </PostsProvider>,
+    { queryClient, route: location, discussionContext: { courseId, category: null } },
   );
   container = wrapper.container;
+}
+
+function seedConfig(config = {}) {
+  seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+    ...DEFAULT_CONFIG,
+    provider: 'legacy',
+    ...config,
+  });
+}
+
+async function fillAndSubmitForm() {
+  await act(async () => {
+    fireEvent.change(screen.getByTestId('topic-select'), {
+      target: { value: 'ncw-topic-1' },
+    });
+    const postTitle = await screen.findByTestId('post-title-input');
+    const tinymceEditor = await screen.findByTestId('tinymce-editor');
+
+    fireEvent.change(postTitle, { target: { value: 'Test Post Title' } });
+    fireEvent.change(tinymceEditor, { target: { value: 'Test Post Content' } });
+  });
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: /submit/i }));
+  });
 }
 
 describe('PostEditor submit Form', () => {
@@ -84,6 +113,7 @@ describe('PostEditor submit Form', () => {
     });
 
     Factory.resetAll();
+    queryClient = createTestQueryClient();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     const cwtopics = Factory.buildList('category', 2);
     Factory.reset('topic');
@@ -93,49 +123,33 @@ describe('PostEditor submit Form', () => {
     });
     axiosMock.onGet(`${getCourseMetadataApiUrl(courseId)}`).reply(200, (Factory.build('navigationBar', 1, { isEnrolled: true })));
 
-    store = initializeStore({
-      config: {
-        provider: 'legacy',
-        allowAnonymous: true,
-        allowAnonymousToPeers: true,
-        hasModerationPrivileges: false,
-        settings: {
-          dividedInlineDiscussions: ['category-1-topic-2'],
-          dividedCourseWideDiscussions: ['ncw-topic-2'],
-        },
-        captchaSettings: {
-          enabled: true,
-          siteKey: 'test-key',
-        },
+    seedConfig({
+      allowAnonymous: true,
+      allowAnonymousToPeers: true,
+      hasModerationPrivileges: false,
+      settings: {
+        ...DEFAULT_CONFIG.settings,
+        dividedInlineDiscussions: ['category-1-topic-2'],
+        dividedCourseWideDiscussions: ['ncw-topic-2'],
+      },
+      captchaSettings: {
+        enabled: true,
+        siteKey: 'test-key',
       },
     });
-    await executeThunk(fetchTab(courseId, 'outline'), store.dispatch, store.getState);
-    await executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseMetadataQuery(courseId));
+    await queryClient.fetchQuery(courseTopicsQuery(courseId));
     axiosMock.onGet(getCohortsApiUrl(courseId)).reply(200, Factory.buildList('cohort', 3));
   });
 
   test('successfully submits a new post with CAPTCHA', async () => {
     const mockExecuteRecaptcha = jest.fn(() => Promise.resolve('mock-token'));
     useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: mockExecuteRecaptcha });
-    const newThread = Factory.build('thread', { id: 'new-thread-1' });
+    const newThread = Factory.build('thread', { id: 'new-thread-1', topic_id: 'ncw-topic-1' });
     axiosMock.onPost(threadsApiUrl).reply(200, newThread);
 
     await renderComponent();
-
-    await act(async () => {
-      fireEvent.change(screen.getByTestId('topic-select'), {
-        target: { value: 'ncw-topic-1' },
-      });
-      const postTitle = await screen.findByTestId('post-title-input');
-      const tinymceEditor = await screen.findByTestId('tinymce-editor');
-
-      fireEvent.change(postTitle, { target: { value: 'Test Post Title' } });
-      fireEvent.change(tinymceEditor, { target: { value: 'Test Post Content' } });
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /submit/i }));
-    });
+    await fillAndSubmitForm();
 
     await waitFor(() => {
       expect(axiosMock.history.post).toHaveLength(1);
@@ -155,8 +169,34 @@ describe('PostEditor submit Form', () => {
     });
   });
 
+  test('hides the editor and navigates to the new post', async () => {
+    useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: jest.fn(() => Promise.resolve('mock-token')) });
+    axiosMock.onPost(threadsApiUrl).reply(200, Factory.build('thread', { id: 'new-thread-1', topic_id: 'ncw-topic-1' }));
+
+    await renderComponent();
+    expect(screen.getByTestId('editor-visible')).toHaveTextContent('true');
+    await fillAndSubmitForm();
+
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/${courseId}/my-posts/new-thread-1`));
+    expect(screen.getByTestId('editor-visible')).toHaveTextContent('false');
+  });
+
+  test('keeps the form when the post fails', async () => {
+    useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: jest.fn(() => Promise.resolve('mock-token')) });
+    axiosMock.onPost(threadsApiUrl).reply(500);
+
+    await renderComponent();
+    await fillAndSubmitForm();
+
+    await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
+    expect(screen.getByTestId('post-title-input')).toHaveValue('Test Post Title');
+    expect(screen.getByTestId('editor-visible')).toHaveTextContent('true');
+    expect(screen.getByTestId('location')).toHaveTextContent(`/${courseId}/posts/`);
+  });
+
   test('successfully updated a post', async () => {
     const mockThread = {
+      id: 'post1',
       courseId: 'course-v1:edX+DemoX+Demo_Course',
       topicId: 'ncw-topic-1',
       type: 'discussion',
@@ -169,12 +209,10 @@ describe('PostEditor submit Form', () => {
       notifyAllLearners: false,
       captchaToken: 'mock-token',
     };
-    jest
-      .spyOn(selectors, 'selectThread')
-      .mockImplementation(() => jest.fn(() => mockThread));
+    seedQueryData(queryClient, threadQuery('post1', courseId).queryKey, mockThread);
 
-    const newThread = Factory.build('thread', { id: 'new-thread-1' });
-    axiosMock.onPatch(threadsApiUrl).reply(200, newThread);
+    const newThread = Factory.build('thread', { id: 'post1' });
+    axiosMock.onPatch(`${threadsApiUrl}post1/`).reply(200, newThread);
 
     await renderComponent(true, `/${courseId}/posts/post1/edit`);
 
@@ -197,9 +235,9 @@ describe('PostEditor submit Form', () => {
       fireEvent.click(screen.getByRole('button', { name: /submit/i }));
     });
 
-    await act(async () => {
-      expect(axiosMock.history.patch).toHaveLength(1);
-    });
+    await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
+    // The editor goes back to the post.
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/${courseId}/posts/post1`));
   });
 
   test('successfully show captcha error if executeRecaptcha returns null token', async () => {
@@ -209,21 +247,7 @@ describe('PostEditor submit Form', () => {
     axiosMock.onPost(threadsApiUrl).reply(200, newThread);
 
     await renderComponent();
-
-    await act(async () => {
-      fireEvent.change(screen.getByTestId('topic-select'), {
-        target: { value: 'ncw-topic-1' },
-      });
-      const postTitle = await screen.findByTestId('post-title-input');
-      const tinymceEditor = await screen.findByTestId('tinymce-editor');
-
-      fireEvent.change(postTitle, { target: { value: 'Test Post Title' } });
-      fireEvent.change(tinymceEditor, { target: { value: 'Test Post Content' } });
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /submit/i }));
-    });
+    await fillAndSubmitForm();
 
     expect(screen.getByText('CAPTCHA verification failed.')).toBeInTheDocument();
   });
@@ -235,21 +259,7 @@ describe('PostEditor submit Form', () => {
     axiosMock.onPost(threadsApiUrl).reply(200, newThread);
 
     await renderComponent();
-
-    await act(async () => {
-      fireEvent.change(screen.getByTestId('topic-select'), {
-        target: { value: 'ncw-topic-1' },
-      });
-      const postTitle = await screen.findByTestId('post-title-input');
-      const tinymceEditor = await screen.findByTestId('tinymce-editor');
-
-      fireEvent.change(postTitle, { target: { value: 'Test Post Title' } });
-      fireEvent.change(tinymceEditor, { target: { value: 'Test Post Content' } });
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /submit/i }));
-    });
+    await fillAndSubmitForm();
 
     expect(screen.getByText('CAPTCHA verification failed.')).toBeInTheDocument();
   });
@@ -267,6 +277,7 @@ describe('PostEditor', () => {
     });
 
     Factory.resetAll();
+    queryClient = createTestQueryClient();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     const cwtopics = Factory.buildList('category', 2);
     Factory.reset('topic');
@@ -298,20 +309,9 @@ describe('PostEditor', () => {
     allowAnonymousToPeers,
   }) => {
     beforeEach(async () => {
-      store = initializeStore({
-        config: {
-          provider: 'legacy',
-          allowAnonymous,
-          allowAnonymousToPeers,
-          moderationSettings: {},
-          captchaSettings: {
-            enabled: false,
-            siteKey: '',
-          },
-        },
-      });
-      await executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
-      await executeThunk(fetchTab(courseId, 'outline'), store.dispatch, store.getState);
+      seedConfig({ allowAnonymous, allowAnonymousToPeers });
+      await queryClient.fetchQuery(courseTopicsQuery(courseId));
+      await queryClient.fetchQuery(courseMetadataQuery(courseId)).catch(() => {});
     });
 
     test(`new post when anonymous posts are ${allowAnonymous ? '' : 'not'} allowed and anonymous posts to peers are ${
@@ -333,14 +333,10 @@ describe('PostEditor', () => {
       }
     });
 
-    test('selectThread is not called while creating a new post', async () => {
-      const mockSelectThread = jest.fn();
-      jest.mock('../data/selectors', () => ({
-        selectThread: mockSelectThread,
-      }));
+    test('no thread is fetched while creating a new post', async () => {
       await renderComponent();
 
-      expect(mockSelectThread).not.toHaveBeenCalled();
+      expect(axiosMock.history.get.filter(({ url }) => url.startsWith(threadsApiUrl))).toHaveLength(0);
     });
   });
 
@@ -355,23 +351,7 @@ describe('PostEditor', () => {
     },
   ])('$description', ({ isNotifyAllLearnersEnabled }) => {
     beforeEach(async () => {
-      store = initializeStore({
-        config: {
-          provider: 'legacy',
-          is_notify_all_learners_enabled: isNotifyAllLearnersEnabled,
-          moderationSettings: {},
-          captchaSettings: {
-            enabled: false,
-            siteKey: '',
-          },
-        },
-      });
-
-      axiosMock
-        .onGet(`${courseConfigApiUrl}${courseId}/`)
-        .reply(200, { is_notify_all_learners_enabled: isNotifyAllLearnersEnabled });
-
-      await store.dispatch(fetchCourseConfig(courseId));
+      seedConfig({ isNotifyAllLearnersEnabled });
       renderComponent();
     });
 
@@ -384,6 +364,19 @@ describe('PostEditor', () => {
     });
   });
 
+  test('enables the "notify all learners" tour while mounted', async () => {
+    seedConfig();
+    await renderComponent();
+
+    expect(screen.getByTestId('tour-enabled')).toHaveTextContent('true');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    });
+
+    expect(screen.getByTestId('editor-visible')).toHaveTextContent('false');
+  });
+
   describe('cohorting', () => {
     const dividedncw = ['ncw-topic-2'];
     const dividedcw = ['category-1-topic-2', 'category-2-topic-1', 'category-2-topic-2'];
@@ -394,25 +387,19 @@ describe('PostEditor', () => {
     });
 
     async function setupData(config = {}, settings = {}) {
-      store = initializeStore({
-        config: {
-          provider: 'legacy',
-          userRoles: ['Student', 'Moderator'],
-          hasModerationPrivileges: true,
-          settings: {
-            dividedInlineDiscussions: dividedcw,
-            dividedCourseWideDiscussions: dividedncw,
-            ...settings,
-          },
-          captchaSettings: {
-            enabled: false,
-            siteKey: '',
-          },
-          ...config,
+      seedConfig({
+        userRoles: ['Student', 'Moderator'],
+        hasModerationPrivileges: true,
+        settings: {
+          ...DEFAULT_CONFIG.settings,
+          dividedInlineDiscussions: dividedcw,
+          dividedCourseWideDiscussions: dividedncw,
+          ...settings,
         },
+        ...config,
       });
-      await executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
-      await executeThunk(fetchTab(courseId, 'outline'), store.dispatch, store.getState);
+      await queryClient.fetchQuery(courseTopicsQuery(courseId));
+      await queryClient.fetchQuery(courseMetadataQuery(courseId));
     }
 
     test('test privileged user', async () => {
@@ -474,6 +461,23 @@ describe('PostEditor', () => {
       });
     });
 
+    test('lists the cohorts for a cohorted topic', async () => {
+      await setupData();
+      await renderComponent();
+
+      act(() => {
+        userEvent.selectOptions(
+          screen.getByRole('combobox', { name: /topic area/i }),
+          screen.getByRole('option', { name: 'ncw-topic 2' }),
+        );
+      });
+
+      // "All learners" and the 3 cohorts.
+      await waitFor(() => expect(
+        screen.getByRole('combobox', { name: /cohort visibility/i }).querySelectorAll('option'),
+      ).toHaveLength(4));
+    });
+
     test('test unprivileged user', async () => {
       await setupData({ hasModerationPrivileges: false });
       await renderComponent();
@@ -488,14 +492,15 @@ describe('PostEditor', () => {
         // If a cohorted topic is selected, the cohort visibility selector is displayed
         expect(screen.queryByRole('combobox', { name: /cohort visibility/i })).not.toBeInTheDocument();
       });
+      expect(axiosMock.history.get.filter(({ url }) => url === getCohortsApiUrl(courseId))).toHaveLength(0);
     });
 
     test('edit existing post should not show cohort selector to unprivileged users', async () => {
       const threadId = 'thread-1';
       await setupData({ hasModerationPrivileges: false });
+      axiosMock.onGet(`${threadsApiUrl}${threadId}/`).reply(200, Factory.build('thread'));
+      await queryClient.fetchQuery(threadQuery(threadId, courseId));
       await act(async () => {
-        axiosMock.onGet(`${threadsApiUrl}${threadId}/`).reply(200, Factory.build('thread'));
-        await executeThunk(fetchThread(threadId), store.dispatch, store.getState);
         await renderComponent(true, `/${courseId}/posts/${threadId}/edit`);
       });
 
@@ -527,9 +532,9 @@ describe('PostEditor', () => {
           },
         ],
       });
+      axiosMock.onGet(`${threadsApiUrl}${threadId}/`).reply(200, Factory.build('thread'));
+      await queryClient.fetchQuery(threadQuery(threadId, courseId));
       await act(async () => {
-        axiosMock.onGet(`${threadsApiUrl}${threadId}/`).reply(200, Factory.build('thread'));
-        await executeThunk(fetchThread(threadId), store.dispatch, store.getState);
         await renderComponent(true, `/${courseId}/posts/${threadId}/edit`);
       });
 
@@ -548,33 +553,27 @@ describe('PostEditor', () => {
       const dividedncw = ['ncw-topic-2'];
       const dividedcw = ['category-1-topic-2', 'category-2-topic-1', 'category-2-topic-2'];
 
-      store = initializeStore({
-        config: {
-          provider: 'legacy',
-          hasModerationPrivileges: true,
-          editReasons: [
-            {
-              code: 'reason-1',
-              label: 'Reason 1',
-            },
-            {
-              code: 'reason-2',
-              label: 'Reason 2',
-            },
-          ],
-          settings: {
-            dividedInlineDiscussions: dividedcw,
-            dividedCourseWideDiscussions: dividedncw,
+      seedConfig({
+        hasModerationPrivileges: true,
+        editReasons: [
+          {
+            code: 'reason-1',
+            label: 'Reason 1',
           },
-          captchaSettings: {
-            enabled: false,
-            siteKey: '',
+          {
+            code: 'reason-2',
+            label: 'Reason 2',
           },
+        ],
+        settings: {
+          ...DEFAULT_CONFIG.settings,
+          dividedInlineDiscussions: dividedcw,
+          dividedCourseWideDiscussions: dividedncw,
         },
       });
-      await executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
+      await queryClient.fetchQuery(courseTopicsQuery(courseId));
       axiosMock.onGet(`${threadsApiUrl}${threadId}/`).reply(200, Factory.build('thread'));
-      await executeThunk(fetchThread(threadId), store.dispatch, store.getState);
+      await queryClient.fetchQuery(threadQuery(threadId, courseId));
     });
 
     test('Edit post and see reasons', async () => {
@@ -584,6 +583,25 @@ describe('PostEditor', () => {
 
       expect(screen.queryByRole('combobox', { name: /reason for editing/i })).toBeInTheDocument();
       expect(screen.getAllByRole('option', { name: /reason \d/i })).toHaveLength(2);
+    });
+
+    test('refetches the post being edited', async () => {
+      await act(async () => {
+        await renderComponent(true, `/${courseId}/posts/${threadId}/edit`);
+      });
+
+      await waitFor(() => expect(
+        axiosMock.history.get.filter(({ url }) => url === `${threadsApiUrl}${threadId}/`),
+      ).toHaveLength(2));
+    });
+
+    test('shows a spinner, then "no thread found", for a post that cannot be loaded', async () => {
+      axiosMock.onGet(`${threadsApiUrl}missing-thread/`).reply(404);
+      await act(async () => {
+        await renderComponent(true, `/${courseId}/posts/missing-thread/edit`);
+      });
+
+      expect(await screen.findByText('Thread not found')).toBeInTheDocument();
     });
 
     it('should show Preview Panel', async () => {
@@ -653,23 +671,9 @@ describe('PostEditor', () => {
       axiosMock.onPost(threadsApiUrl).reply(429);
 
       await renderComponent();
+      await fillAndSubmitForm();
 
-      await act(async () => {
-        fireEvent.change(screen.getByTestId('topic-select'), {
-          target: { value: 'ncw-topic-1' },
-        });
-        const postTitle = await screen.findByTestId('post-title-input');
-        const tinymceEditor = await screen.findByTestId('tinymce-editor');
-
-        fireEvent.change(postTitle, { target: { value: 'Test Post Title' } });
-        fireEvent.change(tinymceEditor, { target: { value: 'Test Post Content' } });
-      });
-
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /submit/i }));
-      });
-
-      expect(screen.queryByText('Post limit reached')).toBeInTheDocument();
+      expect(await screen.findByText('Post limit reached')).toBeInTheDocument();
     });
   });
 });

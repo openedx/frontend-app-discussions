@@ -1,4 +1,5 @@
 import React, { useContext } from 'react';
+import PropTypes from 'prop-types';
 
 import capitalize from 'lodash/capitalize';
 import { Link } from 'react-router-dom';
@@ -10,7 +11,7 @@ import LearnerAvatar from './LearnerAvatar';
 import LearnerFooter from './LearnerFooter';
 import learnerShape from './proptypes';
 
-const LearnerCard = ({ learner }) => {
+const LearnerCard = ({ learner, avatarUrl }) => {
   const {
     username, threads, inactiveFlags, activeFlags, responses, replies,
   } = learner;
@@ -33,7 +34,7 @@ const LearnerCard = ({ learner }) => {
           borderRightStyle: 'solid',
         } : null}
       >
-        <LearnerAvatar username={username} />
+        <LearnerAvatar username={username} avatarUrl={avatarUrl} />
         <div className="d-flex flex-column flex-fill" style={{ minWidth: 0 }}>
           <div className="d-flex flex-column justify-content-start mw-100 flex-fill">
             <div className="d-flex align-items-center flex-fill">
@@ -62,6 +63,11 @@ const LearnerCard = ({ learner }) => {
 
 LearnerCard.propTypes = {
   learner: learnerShape.isRequired,
+  avatarUrl: PropTypes.string,
+};
+
+LearnerCard.defaultProps = {
+  avatarUrl: undefined,
 };
 
 export default React.memo(LearnerCard);

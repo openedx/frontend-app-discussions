@@ -6,15 +6,14 @@ import {
 } from '@openedx/paragon';
 import { Tune } from '@openedx/paragon/icons';
 import { capitalize, toString } from 'lodash';
-import { useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import {
-  PostsStatusFilter, RequestStatus,
+  PostsStatusFilter,
   ThreadOrdering, ThreadType,
 } from '../data/constants';
-import selectCourseCohorts from '../discussions/cohorts/data/selectors';
+import { useCourseCohorts } from '../discussions/cohorts/data/apiHooks';
 import messages from '../discussions/posts/post-filter-bar/messages';
 import { ActionItem } from '../discussions/posts/post-filter-bar/PostFilterBar';
 
@@ -26,8 +25,7 @@ const FilterBar = ({
 }) => {
   const intl = useIntl();
   const [isOpen, setOpen] = useState(false);
-  const cohorts = useSelector(selectCourseCohorts);
-  const { status } = useSelector(state => state.cohorts);
+  const { cohorts, isLoading: isLoadingCohorts } = useCourseCohorts();
   const selectedCohort = useMemo(
     () => cohorts.find(cohort => (
       toString(cohort.id) === selectedFilters.cohort)),
@@ -153,7 +151,7 @@ const FilterBar = ({
           {showCohortsFilter && (
             <>
               <div className="border-bottom my-2" />
-              {status === RequestStatus.IN_PROGRESS ? (
+              {isLoadingCohorts ? (
                 <div className="d-flex justify-content-center p-4">
                   <Spinner animation="border" variant="primary" size="lg" />
                 </div>

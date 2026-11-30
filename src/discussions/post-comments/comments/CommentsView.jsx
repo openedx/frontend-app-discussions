@@ -2,14 +2,13 @@ import React, { useCallback, useContext, useState } from 'react';
 import PropTypes from 'prop-types';
 
 import { Button, Spinner } from '@openedx/paragon';
-import { useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { ThreadType } from '../../../data/constants';
 import withPostingRestrictions from '../../common/withPostingRestrictions';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../../data/apiHooks';
 import { useUserPostingEnabled } from '../../data/hooks';
-import { selectContentCreationRateLimited, selectShouldShowEmailConfirmation } from '../../data/selectors';
 import { isLastElementOfList } from '../../utils';
 import { usePostComments } from '../data/hooks';
 import messages from '../messages';
@@ -21,12 +20,12 @@ const CommentsView = ({ threadType, openRestrictionDialogue }) => {
   const [addingResponse, setAddingResponse] = useState(false);
   const { isClosed } = useContext(PostCommentsContext);
   const isUserPrivilegedInPostingRestriction = useUserPostingEnabled();
-  const shouldShowEmailConfirmation = useSelector(selectShouldShowEmailConfirmation);
-  const contentCreationRateLimited = useSelector(selectContentCreationRateLimited);
+  const shouldShowEmailConfirmation = useShouldShowEmailConfirmation();
+  const contentCreationRateLimited = useContentCreationRateLimited();
 
   const {
-    endorsedCommentsIds,
-    unEndorsedCommentsIds,
+    endorsedComments,
+    unEndorsedComments,
     hasMorePages,
     isLoading,
     handleLoadMoreResponses,
@@ -54,13 +53,13 @@ const CommentsView = ({ threadType, openRestrictionDialogue }) => {
     </div>
   ), []);
 
-  const handleComments = useCallback((postCommentsIds) => (
+  const handleComments = useCallback((postComments) => (
     <div className="mx-4" role="list">
-      {postCommentsIds.map((commentId) => (
+      {postComments.map((comment) => (
         <Comment
-          commentId={commentId}
-          key={commentId}
-          marginBottom={isLastElementOfList(postCommentsIds, commentId)}
+          comment={comment}
+          key={comment.id}
+          marginBottom={isLastElementOfList(postComments, comment)}
         />
       ))}
     </div>
@@ -69,15 +68,15 @@ const CommentsView = ({ threadType, openRestrictionDialogue }) => {
   return (
     ((hasMorePages && isLoading) || !isLoading) && (
     <>
-      {endorsedCommentsIds.length > 0 && (
+      {endorsedComments.length > 0 && (
       <>
-        {handleDefinition(messages.endorsedResponseCount, endorsedCommentsIds.length)}
-        {handleComments(endorsedCommentsIds)}
+        {handleDefinition(messages.endorsedResponseCount, endorsedComments.length)}
+        {handleComments(endorsedComments)}
       </>
       )}
-      {handleDefinition(messages.responseCount, unEndorsedCommentsIds.length)}
-      {unEndorsedCommentsIds.length > 0 && handleComments(unEndorsedCommentsIds)}
-      {hasMorePages && !isLoading && (!!unEndorsedCommentsIds.length || !!endorsedCommentsIds.length) && (
+      {handleDefinition(messages.responseCount, unEndorsedComments.length)}
+      {unEndorsedComments.length > 0 && handleComments(unEndorsedComments)}
+      {hasMorePages && !isLoading && (!!unEndorsedComments.length || !!endorsedComments.length) && (
       <Button
         onClick={handleLoadMoreResponses}
         variant="link"
@@ -93,7 +92,7 @@ const CommentsView = ({ threadType, openRestrictionDialogue }) => {
         <Spinner animation="border" variant="primary" className="spinner-dimensions" />
       </div>
       )}
-      {(isUserPrivilegedInPostingRestriction && (!!unEndorsedCommentsIds.length || !!endorsedCommentsIds.length)
+      {(isUserPrivilegedInPostingRestriction && (!!unEndorsedComments.length || !!endorsedComments.length)
          && !isClosed) && (
          <div className="mx-4">
            {!addingResponse && (

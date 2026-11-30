@@ -5,19 +5,20 @@ import { Icon, OverlayTrigger, Tooltip } from '@openedx/paragon';
 import {
   Edit, QuestionAnswerOutline, Report, ReportGmailerrorred,
 } from '@openedx/paragon/icons';
-import { useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { selectUserHasModerationPrivileges, selectUserIsGroupTa } from '../../data/selectors';
+import { useCourseConfig } from '../../data/apiHooks';
 import messages from '../messages';
 
 const LearnerFooter = ({
   inactiveFlags, activeFlags, threads, responses, replies, username,
 }) => {
   const intl = useIntl();
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsGroupTa = useSelector(selectUserIsGroupTa);
+  const {
+    hasModerationPrivileges: userHasModerationPrivileges,
+    isGroupTa: userIsGroupTa,
+  } = useCourseConfig();
   const canSeeLearnerReportedStats = (activeFlags || inactiveFlags) && (userHasModerationPrivileges || userIsGroupTa);
 
   return (

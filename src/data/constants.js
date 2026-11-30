@@ -61,19 +61,6 @@ export const ContentActions = {
 };
 
 /**
- * Enum for request status.
- * @readonly
- * @enum {string}
- */
-export const RequestStatus = {
-  IDLE: 'idle',
-  IN_PROGRESS: 'in-progress',
-  SUCCESSFUL: 'successful',
-  FAILED: 'failed',
-  DENIED: 'denied',
-};
-
-/**
  * Enum for author label and avatar border color classes.
  * @readonly
  * @enum {string}
@@ -118,12 +105,6 @@ export const TopicsFilter = {
   ALL: 'allTopics',
   COURSE_SECTION: 'courseSectionTopics',
   GENERAL: 'generalTopics',
-};
-
-export const TopicOrdering = {
-  BY_COURSE_STRUCTURE: 'sortByCourseStructure',
-  BY_LAST_ACTIVITY: 'sortByLastActivity',
-  BY_COMMENT_COUNT: 'sortByCommentCount',
 };
 
 export const LearnersOrdering = {

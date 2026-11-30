@@ -8,13 +8,12 @@ import {
   People, QuestionAnswer, QuestionAnswerOutline,
   StarFilled, StarOutline, ThumbUpFilled, ThumbUpOutline,
 } from '@openedx/paragon/icons';
-import { useSelector } from 'react-redux';
 import * as timeago from 'timeago.js';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import timeLocale from '../../common/time-locale';
-import { selectUserHasModerationPrivileges } from '../../data/selectors';
+import { useCourseConfig } from '../../data/apiHooks';
 import messages from './messages';
 
 const PostSummaryFooter = ({
@@ -32,7 +31,7 @@ const PostSummaryFooter = ({
 }) => {
   timeago.register('time-locale', timeLocale);
   const intl = useIntl();
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
+  const { hasModerationPrivileges: userHasModerationPrivileges } = useCourseConfig();
 
   return (
     <div className="d-flex align-items-center text-gray-700" style={{ height: '24px' }}>

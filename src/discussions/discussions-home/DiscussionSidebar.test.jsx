@@ -1,41 +1,33 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
-import { IntlProvider } from 'react-intl';
 import { Context as ResponsiveContext } from 'react-responsive';
-import { MemoryRouter } from 'react-router-dom';
 import { Factory } from 'rosie';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
-import { initializeStore } from '../../store';
-import DiscussionContext from '../common/context';
-import { fetchConfigSuccess } from '../data/slices';
+import { courseBlocksQuery } from '../../data/apiHooks';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
 import { getThreadsApiUrl } from '../posts/data/api';
 import DiscussionSidebar from './DiscussionSidebar';
 
 import '../posts/data/__factories__';
 
-let store;
+let queryClient;
 let container;
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
+const username = 'abc123';
 const threadsApiUrl = getThreadsApiUrl();
 let axiosMock;
 
 function renderComponent(displaySidebar = true, location = `/${courseId}/`) {
-  const wrapper = render(
-    <IntlProvider locale="en">
-      <ResponsiveContext.Provider value={{ width: 1280 }}>
-        <AppProvider store={store} wrapWithRouter={false}>
-          <DiscussionContext.Provider value={{ courseId, page: 'posts' }}>
-            <MemoryRouter initialEntries={[location]}>
-              <DiscussionSidebar displaySidebar={displaySidebar} postActionBarRef={null} />
-            </MemoryRouter>
-          </DiscussionContext.Provider>
-        </AppProvider>
-      </ResponsiveContext.Provider>
-    </IntlProvider>,
+  const wrapper = renderWithProviders(
+    <ResponsiveContext.Provider value={{ width: 1280 }}>
+      <DiscussionSidebar displaySidebar={displaySidebar} postActionBarRef={null} />
+    </ResponsiveContext.Provider>,
+    { queryClient, route: location, discussionContext: { courseId, page: 'posts' } },
   );
   container = wrapper.container;
   return container;
@@ -46,16 +38,19 @@ describe('DiscussionSidebar', () => {
     initializeMockApp({
       authenticatedUser: {
         userId: 3,
-        username: 'abc123',
+        username,
         administrator: true,
         roles: [],
       },
     });
 
-    store = initializeStore({
-      blocks: { blocks: { 'test-usage-key': { topics: ['some-topic-2', 'some-topic-0'] } } },
+    queryClient = createTestQueryClient();
+    seedQueryData(queryClient, courseBlocksQuery(courseId, username).queryKey, {
+      blocks: { 'test-usage-key': { topics: ['some-topic-2', 'some-topic-0'] } },
+      topics: {},
+      chapters: [],
     });
-    store.dispatch(fetchConfigSuccess({}));
+    seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, DEFAULT_CONFIG);
     Factory.resetAll();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
   });

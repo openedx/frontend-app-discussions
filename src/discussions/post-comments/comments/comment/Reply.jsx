@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 
 import { Avatar, useToggle } from '@openedx/paragon';
-import { useDispatch, useSelector } from 'react-redux';
 import * as timeago from 'timeago.js';
 
 import { getConfig } from '@edx/frontend-platform';
@@ -14,22 +13,21 @@ import {
   ActionsDropdown, AlertBanner, AuthorLabel, Confirmation,
 } from '../../../common';
 import timeLocale from '../../../common/time-locale';
-import { ContentTypes } from '../../../data/constants';
 import { useAlertBannerVisible } from '../../../data/hooks';
-import { selectAuthorAvatar } from '../../../posts/data/selectors';
-import { selectCommentOrResponseById } from '../../data/selectors';
-import { editComment, removeComment } from '../../data/thunks';
+import { useAuthorAvatar } from '../../../posts/data/apiHooks';
+import { useDeleteComment, useEditComment } from '../../data/apiHooks';
 import messages from '../../messages';
 import CommentEditor from './CommentEditor';
 
-const Reply = ({ responseId }) => {
+const Reply = ({ reply }) => {
   timeago.register('time-locale', timeLocale);
   const {
     id, abuseFlagged, author, authorLabel, endorsed, lastEdit, closed, closedBy, users: replyUsers,
     closeReason, createdAt, threadId, parentId, rawBody, renderedBody, editByLabel, closedByLabel,
-  } = useSelector(selectCommentOrResponseById(responseId));
+  } = reply;
   const intl = useIntl();
-  const dispatch = useDispatch();
+  const { mutate: editComment } = useEditComment();
+  const { mutate: deleteComment } = useDeleteComment();
   const [isEditing, setEditing] = useState(false);
   const [isDeleting, showDeleteConfirmation, hideDeleteConfirmation] = useToggle(false);
   const [isReporting, showReportConfirmation, hideReportConfirmation] = useToggle(false);
@@ -40,15 +38,15 @@ const Reply = ({ responseId }) => {
     lastEdit,
     closed,
   });
-  const authorAvatar = useSelector(selectAuthorAvatar(author));
+  const authorAvatar = useAuthorAvatar(author);
 
   const handleDeleteConfirmation = useCallback(() => {
-    dispatch(removeComment(id));
+    deleteComment({ commentId: id });
     hideDeleteConfirmation();
   }, [id, hideDeleteConfirmation]);
 
   const handleReportConfirmation = useCallback(() => {
-    dispatch(editComment(id, { flagged: !abuseFlagged }));
+    editComment({ commentId: id, flagged: !abuseFlagged });
     hideReportConfirmation();
   }, [abuseFlagged, id, hideReportConfirmation]);
 
@@ -57,12 +55,13 @@ const Reply = ({ responseId }) => {
   }, []);
 
   const handleReplyEndorse = useCallback(() => {
-    dispatch(editComment(id, { endorsed: !endorsed }));
+    // Unlike a response, endorsing a reply does not refetch the thread.
+    editComment({ commentId: id, endorsed: !endorsed });
   }, [endorsed, id]);
 
   const handleAbusedFlag = useCallback(() => {
     if (abuseFlagged) {
-      dispatch(editComment(id, { flagged: !abuseFlagged }));
+      editComment({ commentId: id, flagged: !abuseFlagged });
     } else {
       showReportConfirmation();
     }
@@ -151,9 +150,8 @@ const Reply = ({ responseId }) => {
             <div className="ml-auto d-flex">
               <ActionsDropdown
                 actionHandlers={actionHandlers}
-                contentType={ContentTypes.COMMENT}
+                content={reply}
                 iconSize="inline"
-                id={id}
               />
             </div>
           </div>
@@ -184,7 +182,27 @@ const Reply = ({ responseId }) => {
 };
 
 Reply.propTypes = {
-  responseId: PropTypes.string.isRequired,
+  // The reply: a comment on a response.
+  reply: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    threadId: PropTypes.string.isRequired,
+    parentId: PropTypes.string,
+    author: PropTypes.string,
+    authorLabel: PropTypes.string,
+    abuseFlagged: PropTypes.bool,
+    endorsed: PropTypes.bool,
+    lastEdit: PropTypes.shape({}),
+    closed: PropTypes.bool,
+    closedBy: PropTypes.string,
+    closeReason: PropTypes.string,
+    users: PropTypes.shape({}),
+    createdAt: PropTypes.string,
+    rawBody: PropTypes.string,
+    renderedBody: PropTypes.string,
+    editByLabel: PropTypes.string,
+    closedByLabel: PropTypes.string,
+    editableFields: PropTypes.arrayOf(PropTypes.string),
+  }).isRequired,
 };
 
 export default React.memo(Reply);

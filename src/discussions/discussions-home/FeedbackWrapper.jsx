@@ -1,28 +1,21 @@
 import { useEffect } from 'react';
 
-import { useSelector } from 'react-redux';
-
 import { getConfig } from '@edx/frontend-platform';
 import { logError } from '@edx/frontend-platform/logging';
 
-import { RequestStatus } from '../../data/constants';
-import {
-  selectConfigLoadingStatus,
-  selectIsCourseAdmin,
-  selectIsCourseStaff,
-  selectUserIsGroupTa,
-  selectUserIsStaff,
-} from '../data/selectors';
+import { useCourseConfig, useIsCourseConfigLoaded } from '../data/apiHooks';
 
 export default function useFeedbackWrapper() {
-  const isStaff = useSelector(selectUserIsStaff);
-  const isUserGroupTA = useSelector(selectUserIsGroupTa);
-  const isCourseAdmin = useSelector(selectIsCourseAdmin);
-  const isCourseStaff = useSelector(selectIsCourseStaff);
-  const configStatus = useSelector(selectConfigLoadingStatus);
+  const {
+    isUserAdmin: isStaff,
+    isGroupTa: isUserGroupTA,
+    isCourseAdmin,
+    isCourseStaff,
+  } = useCourseConfig();
+  const isConfigLoaded = useIsCourseConfigLoaded();
 
   useEffect(() => {
-    if (configStatus === RequestStatus.SUCCESSFUL) {
+    if (isConfigLoaded) {
       let url = getConfig().LEARNER_FEEDBACK_URL;
       if (isStaff || isUserGroupTA || isCourseAdmin || isCourseStaff) {
         url = getConfig().STAFF_FEEDBACK_URL;
@@ -34,5 +27,5 @@ export default function useFeedbackWrapper() {
         logError(err);
       }
     }
-  }, [configStatus]);
+  }, [isConfigLoaded]);
 }

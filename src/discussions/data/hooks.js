@@ -4,50 +4,33 @@ import {
 } from 'react';
 
 import { breakpoints, useWindowSize } from '@openedx/paragon';
-import isEmpty from 'lodash/isEmpty';
-import { useDispatch, useSelector } from 'react-redux';
 import {
-  matchPath, useLocation, useMatch, useNavigate,
+  matchPath, useLocation, useMatch,
 } from 'react-router-dom';
 
 import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { AppContext } from '@edx/frontend-platform/react';
 
-import selectCourseTabs from '../../components/NavigationBar/data/selectors';
-import { LOADED } from '../../components/NavigationBar/data/slice';
-import fetchTab from '../../components/NavigationBar/data/thunks';
-import { ContentActions, RequestStatus, Routes } from '../../data/constants';
-import { selectTopicsUnderCategory } from '../../data/selectors';
-import fetchCourseBlocks from '../../data/thunks';
+import { useCourseMetadata, useCourseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
+import { LOADED } from '../../components/NavigationBar/data/constants';
+import { useCourseBlocksQuery, useTopicsUnderCategory } from '../../data/apiHooks';
+import { ContentActions, Routes } from '../../data/constants';
 import DiscussionContext from '../common/context';
-import { selectTopics as selectInContextTopics } from '../in-context-topics/data/selectors';
-import fetchCourseTopicsV3 from '../in-context-topics/data/thunks';
+import { useCourseTopicsV3Query } from '../in-context-topics/data/apiHooks';
 import PostCommentsContext from '../post-comments/postCommentsContext';
-import { clearRedirect } from '../posts/data';
-import { threadsLoadingStatus } from '../posts/data/selectors';
-import { selectTopics } from '../topics/data/selectors';
-import fetchCourseTopics from '../topics/data/thunks';
+import { useCurrentThreadList } from '../posts/data/apiHooks';
+import { usePostsContext } from '../posts/data/PostsContext';
+import { useCourseTopics, useCourseTopicsQuery } from '../topics/data/apiHooks';
 import tourCheckpoints from '../tours/constants';
-import selectTours from '../tours/data/selectors';
-import { updateTourShowStatus } from '../tours/data/thunks';
+import { useDiscussionTours, useDismissTour } from '../tours/data/apiHooks';
+import { useToursContext } from '../tours/data/ToursContext';
 import messages from '../tours/messages';
-import { checkPermissions, discussionsPath } from '../utils';
-import { ContentSelectors } from './constants';
-import {
-  selectAreThreadsFiltered,
-  selectDiscussionProvider,
-  selectEnableInContext,
-  selectIsPostingEnabled,
-  selectIsUserLearner,
-  selectPostThreadCount,
-  selectUserHasModerationPrivileges,
-  selectUserIsGroupTa,
-} from './selectors';
-import fetchCourseConfig from './thunks';
+import { checkPermissions } from '../utils';
+import { useCourseConfig, useCourseConfigQuery, useIsUserLearner } from './apiHooks';
 
 export function useTotalTopicThreadCount() {
-  const topics = useSelector(selectTopics);
+  const { topics } = useCourseTopics();
   const count = useMemo(
     () => (
       Object.keys(topics)?.reduce((total, topicId) => {
@@ -62,12 +45,12 @@ export function useTotalTopicThreadCount() {
 
 export const useSidebarVisible = () => {
   const location = useLocation();
-  const enableInContext = useSelector(selectEnableInContext);
+  const { enableInContext } = useCourseConfig();
   const isViewingTopics = useMatch(Routes.TOPICS.ALL);
   const isViewingLearners = useMatch(`${Routes.LEARNERS.PATH}/*`);
-  const isFiltered = useSelector(selectAreThreadsFiltered);
-  const totalThreads = useSelector(selectPostThreadCount);
-  const isThreadsEmpty = Boolean(useSelector(threadsLoadingStatus()) === RequestStatus.SUCCESSFUL && !totalThreads);
+  const { isFiltered } = usePostsContext();
+  const { isSuccess, totalThreads } = useCurrentThreadList({ enabled: false });
+  const isThreadsEmpty = Boolean(isSuccess && !totalThreads);
   const matchInContextTopicView = Routes.TOPICS.PATH.find((route) => matchPath({ path: `${route}/*` }, location.pathname));
   const isInContextTopicsView = Boolean(matchInContextTopicView && enableInContext);
   const hideSidebar = Boolean(isThreadsEmpty && !isFiltered && !(isViewingTopics || isViewingLearners));
@@ -79,73 +62,30 @@ export const useSidebarVisible = () => {
   return !hideSidebar;
 };
 
-export function useCourseDiscussionData(courseId) {
-  const dispatch = useDispatch();
-
-  useEffect(() => {
-    async function fetchBaseData() {
-      await dispatch(fetchCourseConfig(courseId));
-      await dispatch(fetchTab(courseId));
-    }
-
-    fetchBaseData();
-  }, [courseId]);
-}
-
-export function useCourseBlockData(courseId) {
-  const dispatch = useDispatch();
+/**
+ * The single fetching owner of the course's reference data: config, course metadata, blocks
+ * and topics (v1 or v3). Call it from inside `DiscussionContext.Provider`, once per page.
+ * @param {string} courseId
+ * @param {boolean} enableInContextSidebar
+ */
+export function useDiscussionsData(courseId, enableInContextSidebar) {
   const { authenticatedUser } = useContext(AppContext);
-  const { isEnrolled, courseStatus } = useSelector(selectCourseTabs);
-  const isUserLearner = useSelector(selectIsUserLearner);
 
-  useEffect(() => {
-    async function fetchBaseData() {
-      if (courseStatus === LOADED && (!isUserLearner || isEnrolled)) {
-        await dispatch(fetchCourseBlocks(courseId, authenticatedUser.username));
-      }
-    }
+  // Config first, then course metadata: `isUserLearner` needs both, and computing it from the
+  // default config would flash "content unavailable" for unenrolled staff.
+  const { isSuccess: isConfigLoaded, isError: isConfigFailed, data: config } = useCourseConfigQuery(courseId);
+  useCourseMetadataQuery(courseId, { enabled: isConfigLoaded || isConfigFailed });
 
-    fetchBaseData();
-  }, [courseId, isEnrolled, courseStatus, isUserLearner]);
-}
+  const { isEnrolled, courseStatus } = useCourseMetadata();
+  const isUserLearner = useIsUserLearner();
+  useCourseBlocksQuery(courseId, authenticatedUser?.username, {
+    enabled: courseStatus === LOADED && (!isUserLearner || isEnrolled),
+  });
 
-export function useTopicsData(courseId, enableInContextSidebar) {
-  const dispatch = useDispatch();
-  const enableInContext = useSelector(selectEnableInContext);
-  const provider = useSelector(selectDiscussionProvider);
-  const topics = useSelector(enableInContext ? selectInContextTopics : selectTopics);
-
-  useEffect(() => {
-    if (isEmpty(topics) && provider) {
-      dispatch((enableInContext || enableInContextSidebar)
-        ? fetchCourseTopicsV3(courseId)
-        : fetchCourseTopics(courseId));
-    }
-  }, [topics, provider, enableInContext, enableInContextSidebar]);
-}
-
-export function useRedirectToThread(courseId, enableInContextSidebar) {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const redirectToThread = useSelector(
-    (state) => state.threads.redirectToThread,
-  );
-
-  useEffect(() => {
-    // After posting a new thread we'd like to redirect users to it, the topic and post id are temporarily
-    // stored in redirectToThread
-    if (redirectToThread) {
-      dispatch(clearRedirect());
-      const newLocation = discussionsPath(Routes.COMMENTS.PAGES[enableInContextSidebar ? 'topics' : 'my-posts'], {
-        courseId,
-        postId: redirectToThread.threadId,
-        topicId: redirectToThread.topicId,
-      })(location);
-      navigate({ ...newLocation });
-    }
-  }, [redirectToThread]);
+  const provider = config?.provider;
+  const isInContext = Boolean(config?.enableInContext || enableInContextSidebar);
+  useCourseTopicsQuery(courseId, { enabled: Boolean(provider) && !isInContext });
+  useCourseTopicsV3Query(courseId, { enabled: Boolean(provider) && isInContext });
 }
 
 export function useIsOnDesktop() {
@@ -203,8 +143,10 @@ export const useAlertBannerVisible = (
     author, abuseFlagged, lastEdit, closed,
   } = {},
 ) => {
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsGroupTa = useSelector(selectUserIsGroupTa);
+  const {
+    hasModerationPrivileges: userHasModerationPrivileges,
+    isGroupTa: userIsGroupTa,
+  } = useCourseConfig();
   const userIsContentAuthor = getAuthenticatedUser().username === author;
   const canSeeLastEditOrClosedAlert = (userHasModerationPrivileges || userIsContentAuthor || userIsGroupTa);
   const canSeeReportedBanner = abuseFlagged;
@@ -225,7 +167,7 @@ export const useAlertBannerVisible = (
  */
 export const useCurrentDiscussionTopic = () => {
   const { topicId, category } = useContext(DiscussionContext);
-  const topics = useSelector(selectTopicsUnderCategory)(category);
+  const topics = useTopicsUnderCategory(category);
   if (topicId) {
     return topicId;
   }
@@ -236,9 +178,11 @@ export const useCurrentDiscussionTopic = () => {
 };
 
 export const useUserPostingEnabled = () => {
-  const isPostingEnabled = useSelector(selectIsPostingEnabled);
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const isUserGroupTA = useSelector(selectUserIsGroupTa);
+  const {
+    isPostingEnabled,
+    hasModerationPrivileges: userHasModerationPrivileges,
+    isGroupTa: isUserGroupTA,
+  } = useCourseConfig();
   const isPrivileged = userHasModerationPrivileges || isUserGroupTA;
 
   return (isPostingEnabled || isPrivileged);
@@ -246,16 +190,17 @@ export const useUserPostingEnabled = () => {
 
 export const useTourConfiguration = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
+  const { mutate: dismissTour } = useDismissTour();
   const { enableInContextSidebar } = useContext(DiscussionContext);
-  const tours = useSelector(selectTours);
+  const tours = useDiscussionTours();
+  const { enabledByName } = useToursContext();
 
   const handleOnDismiss = useCallback((id) => (
-    dispatch(updateTourShowStatus(id))
+    dismissTour(id)
   ), []);
 
   const handleOnEnd = useCallback((id) => (
-    dispatch(updateTourShowStatus(id))
+    dismissTour(id)
   ), []);
 
   const toursConfig = useMemo(() => (
@@ -265,13 +210,15 @@ export const useTourConfiguration = () => {
         advanceButtonText: intl.formatMessage(messages.advanceButtonText),
         dismissButtonText: intl.formatMessage(messages.dismissButtonText),
         endButtonText: intl.formatMessage(messages.endButtonText),
-        enabled: tour && Boolean(tour.enabled && tour.showTour && !enableInContextSidebar),
+        enabled: tour && Boolean(
+          (enabledByName[tour.tourName] ?? true) && tour.showTour && !enableInContextSidebar,
+        ),
         onDismiss: () => handleOnDismiss(tour.id),
         onEnd: () => handleOnEnd(tour.id),
         checkpoints: tourCheckpoints(intl)[tour.tourName],
       }
     ))
-  ), [tours, enableInContextSidebar]);
+  ), [tours, enabledByName, enableInContextSidebar]);
 
   return toursConfig;
 };
@@ -297,9 +244,12 @@ export const useDebounce = (value, delay) => {
   return debouncedValue;
 };
 
-export const useHasLikePermission = (contentType, id) => {
+/**
+ * Whether the user may like this thread or comment.
+ * @param {object} content The thread or comment.
+ */
+export const useHasLikePermission = (content) => {
   const { postType } = useContext(PostCommentsContext);
-  const content = { ...useSelector(ContentSelectors[contentType](id)), postType };
 
-  return checkPermissions(content, ContentActions.VOTE);
+  return checkPermissions({ ...content, postType }, ContentActions.VOTE);
 };

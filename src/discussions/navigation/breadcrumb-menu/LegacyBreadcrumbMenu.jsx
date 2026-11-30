@@ -1,15 +1,14 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 
-import { useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 
 import { Routes } from '../../../data/constants';
 import {
-  selectCategories,
-  selectNonCoursewareTopics,
-  selectTopic,
-  selectTopicsInCategory,
-} from '../../topics/data/selectors';
+  getNonCoursewareTopics,
+  getTopic,
+  getTopicsInCategory,
+  useCourseTopics,
+} from '../../topics/data/apiHooks';
 import { discussionsPath } from '../../utils';
 import BreadcrumbDropdown from './BreadcrumbDropdown';
 
@@ -19,12 +18,19 @@ const LegacyBreadcrumbMenu = () => {
     category,
     topicId: currentTopicId,
   } = useParams();
-  const currentTopic = useSelector(selectTopic(currentTopicId));
+  const courseTopics = useCourseTopics();
+  const currentTopic = getTopic(courseTopics, currentTopicId);
   const currentCategory = category || currentTopic?.categoryId;
   const decodedCurrentCategory = String(currentCategory).replace('%23', '#');
-  const topicsInCategory = useSelector(selectTopicsInCategory(decodedCurrentCategory));
-  const nonCoursewareTopics = useSelector(selectNonCoursewareTopics);
-  const categories = useSelector(selectCategories);
+  const topicsInCategory = useMemo(
+    () => getTopicsInCategory(courseTopics, decodedCurrentCategory),
+    [courseTopics.topicsInCategory, courseTopics.topics, decodedCurrentCategory],
+  );
+  const nonCoursewareTopics = useMemo(
+    () => getNonCoursewareTopics(courseTopics),
+    [courseTopics.nonCoursewareIds, courseTopics.topics],
+  );
+  const categories = courseTopics.categoryIds;
   const isNonCoursewareTopic = currentTopic && !currentCategory;
 
   const nonCoursewareItemLabel = useCallback((item) => (

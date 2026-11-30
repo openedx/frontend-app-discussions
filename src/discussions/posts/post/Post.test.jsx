@@ -1,20 +1,25 @@
 import React from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
-import { useSelector } from 'react-redux';
+import { QueryClientProvider } from '@tanstack/react-query';
+import {
+  fireEvent, render, screen, waitFor,
+} from '@testing-library/react';
+import MockAdapter from 'axios-mock-adapter';
 
+import { initializeMockApp } from '@edx/frontend-platform';
+import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+
+import { createTestQueryClient } from '../../../tests/queryClient';
+import { getThreadsApiUrl } from '../data/api';
+import { threadKeys } from '../data/apiHooks';
 import Post from './Post';
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useDispatch: () => jest.fn(),
-  useSelector: jest.fn(),
-}));
+const mockNavigate = jest.fn();
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
-  useLocation: () => ({ pathname: '/test' }),
-  useNavigate: () => jest.fn(),
+  useLocation: () => ({ pathname: '/test/123' }),
+  useNavigate: () => mockNavigate,
 }));
 
 jest.mock('@edx/frontend-platform/i18n', () => ({
@@ -43,11 +48,12 @@ jest.mock('../../common', () => {
   // eslint-disable-next-line global-require
   const PropTypes = require('prop-types');
 
-  const MockConfirmation = ({ confirmButtonVariant, isOpen }) => {
+  const MockConfirmation = ({ confirmButtonVariant, isOpen, confirmAction }) => {
     if (!isOpen) { return null; }
     return (
       <div data-testid="mock-confirmation" data-variant={confirmButtonVariant}>
         Mock Confirmation
+        <button type="button" data-testid="confirm" onClick={confirmAction}>Confirm</button>
       </div>
     );
   };
@@ -55,6 +61,7 @@ jest.mock('../../common', () => {
   MockConfirmation.propTypes = {
     confirmButtonVariant: PropTypes.string,
     isOpen: PropTypes.bool.isRequired,
+    confirmAction: PropTypes.func.isRequired,
   };
 
   // eslint-disable-next-line react/prop-types
@@ -105,9 +112,13 @@ jest.mock('../../common/HoverCard', () => {
 
 describe('Post Component - Delete/Report Confirmation', () => {
   const mockPostId = '123';
+  let queryClient;
 
   beforeEach(() => {
-    useSelector.mockReturnValue({
+    queryClient = createTestQueryClient();
+    // `Post` reads the thread passively from the cache.
+    queryClient.setQueryData(threadKeys.detail(mockPostId), {
+      id: mockPostId,
       topicId: 'topic-1',
       abuseFlagged: false,
       closed: false,
@@ -118,6 +129,7 @@ describe('Post Component - Delete/Report Confirmation', () => {
       title: 'Test Post',
       renderedBody: '<div>Hello</div>',
       users: {},
+      editableFields: [],
     });
   });
 
@@ -126,12 +138,14 @@ describe('Post Component - Delete/Report Confirmation', () => {
     const DiscussionContext = require('../../common/context').default;
 
     return render(
-      <DiscussionContext.Provider value={{ postId: mockPostId, enableInContextSidebar: false, courseId: 'course-1' }}>
-        <Post
-          handleAddResponseButton={jest.fn()}
-          openRestrictionDialogue={jest.fn()}
-        />
-      </DiscussionContext.Provider>,
+      <QueryClientProvider client={queryClient}>
+        <DiscussionContext.Provider value={{ postId: mockPostId, enableInContextSidebar: false, courseId: 'course-1' }}>
+          <Post
+            handleAddResponseButton={jest.fn()}
+            openRestrictionDialogue={jest.fn()}
+          />
+        </DiscussionContext.Provider>
+      </QueryClientProvider>,
     );
   };
 
@@ -153,5 +167,62 @@ describe('Post Component - Delete/Report Confirmation', () => {
 
     const confirmation = screen.getByTestId('mock-confirmation');
     expect(confirmation).not.toHaveAttribute('data-variant', 'danger');
+  });
+
+  describe('with the API', () => {
+    const threadUrl = `${getThreadsApiUrl()}${mockPostId}/`;
+    let axiosMock;
+
+    beforeEach(() => {
+      initializeMockApp({
+        authenticatedUser: {
+          userId: 3, username: 'abc123', administrator: true, roles: [],
+        },
+      });
+      axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+      mockNavigate.mockClear();
+    });
+
+    it('deletes the post, then navigates to the list', async () => {
+      axiosMock.onDelete(threadUrl).reply(204);
+      renderPost();
+
+      fireEvent.click(screen.getByTestId('trigger-delete'));
+      fireEvent.click(screen.getByTestId('confirm'));
+
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/test', search: false }));
+      expect(axiosMock.history.delete).toHaveLength(1);
+      expect(queryClient.getQueryData(threadKeys.detail(mockPostId))).toBeUndefined();
+    });
+
+    it('navigates to the list even when the delete fails', async () => {
+      axiosMock.onDelete(threadUrl).reply(500);
+      renderPost();
+
+      fireEvent.click(screen.getByTestId('trigger-delete'));
+      fireEvent.click(screen.getByTestId('confirm'));
+
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/test', search: false }));
+      expect(queryClient.getQueryData(threadKeys.detail(mockPostId))).toBeDefined();
+    });
+
+    it('reports the post on confirmation', async () => {
+      axiosMock.onPatch(threadUrl).reply(200, { id: mockPostId, abuse_flagged: true });
+      renderPost();
+
+      fireEvent.click(screen.getByTestId('trigger-report'));
+      fireEvent.click(screen.getByTestId('confirm'));
+
+      await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
+      expect(JSON.parse(axiosMock.history.patch[0].data)).toMatchObject({ abuse_flagged: true });
+      await waitFor(() => expect(queryClient.getQueryData(threadKeys.detail(mockPostId)).abuseFlagged).toBe(true));
+    });
+  });
+
+  it('renders nothing when the thread is not in the cache', () => {
+    queryClient.removeQueries({ queryKey: threadKeys.detail(mockPostId) });
+    renderPost();
+
+    expect(screen.queryByTestId(`post-${mockPostId}`)).not.toBeInTheDocument();
   });
 });

@@ -1,38 +1,40 @@
 import React, { useCallback, useContext } from 'react';
 import PropTypes from 'prop-types';
 
-import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import DiscussionContext from '../../common/context';
 import withPostingRestrictions from '../../common/withPostingRestrictions';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../../data/apiHooks';
 import { useIsOnTablet } from '../../data/hooks';
-import { selectContentCreationRateLimited, selectPostThreadCount, selectShouldShowEmailConfirmation } from '../../data/selectors';
 import EmptyPage from '../../empty-posts/EmptyPage';
 import messages from '../../messages';
-import { messages as postMessages, showPostEditor } from '../../posts';
-import { selectCourseWareThreadsCount, selectTotalTopicsThreadsCount } from '../data/selectors';
+import { messages as postMessages } from '../../posts';
+import { useCurrentThreadList } from '../../posts/data/apiHooks';
+import { usePostsContext } from '../../posts/data/PostsContext';
+import { getCourseWareThreadsCount, getTotalTopicsThreadsCount, useCourseTopicsV3 } from '../data/apiHooks';
 
 const EmptyTopics = ({ openRestrictionDialogue }) => {
   const intl = useIntl();
   const { category, topicId } = useParams();
-  const dispatch = useDispatch();
   const isOnTabletorDesktop = useIsOnTablet();
   const { enableInContextSidebar } = useContext(DiscussionContext);
-  const courseWareThreadsCount = useSelector(selectCourseWareThreadsCount(category));
-  const topicThreadsCount = useSelector(selectPostThreadCount);
+  const { showPostEditor } = usePostsContext();
+  const courseTopics = useCourseTopicsV3();
+  const courseWareThreadsCount = getCourseWareThreadsCount(courseTopics, category);
+  const { totalThreads: topicThreadsCount } = useCurrentThreadList({ enabled: false });
   // hasGlobalThreads is used to determine if there are any post available in courseware and non-courseware topics
-  const hasGlobalThreads = useSelector(selectTotalTopicsThreadsCount) > 0;
-  const shouldShowEmailConfirmation = useSelector(selectShouldShowEmailConfirmation);
-  const contentCreationRateLimited = useSelector(selectContentCreationRateLimited);
+  const hasGlobalThreads = getTotalTopicsThreadsCount(courseTopics) > 0;
+  const shouldShowEmailConfirmation = useShouldShowEmailConfirmation();
+  const contentCreationRateLimited = useContentCreationRateLimited();
 
   const addPost = useCallback(() => {
     if (shouldShowEmailConfirmation || contentCreationRateLimited) {
       openRestrictionDialogue();
     } else {
-      dispatch(showPostEditor());
+      showPostEditor();
     }
   }, [shouldShowEmailConfirmation, openRestrictionDialogue, contentCreationRateLimited]);
 

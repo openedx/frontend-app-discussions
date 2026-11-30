@@ -10,15 +10,13 @@ import { useIntl } from '@edx/frontend-platform/i18n';
 
 import Spinner from '../../components/Spinner';
 import { PostsPages } from '../../data/constants';
-import useDispatchWithState from '../../data/hooks';
 import DiscussionContext from '../common/context';
 import { useIsOnTablet } from '../data/hooks';
 import { EmptyPage } from '../empty-posts';
 import { Post } from '../posts';
-import { fetchThread } from '../posts/data/thunks';
 import { discussionsPath } from '../utils';
 import { ResponseEditor } from './comments/comment';
-import { useCommentsCount, usePost } from './data/hooks';
+import { useHasComments, usePost } from './data/hooks';
 import messages from './messages';
 import PostCommentsContext from './postCommentsContext';
 
@@ -31,24 +29,18 @@ const PostCommentsView = () => {
   const location = useLocation();
   const isOnTabletorDesktop = useIsOnTablet();
   const [addingResponse, setAddingResponse] = useState(false);
-  const [isLoading, submitDispatch] = useDispatchWithState();
   const {
     courseId, learnerUsername, category, topicId, page, enableInContextSidebar, postId,
   } = useContext(DiscussionContext);
-  const commentsCount = useCommentsCount(postId);
-  const { closed, id: threadId, type } = usePost(postId);
+  // This component owns the thread query: `Post` and the rest read it passively.
+  const { thread: { closed, id: threadId, type }, isLoading } = usePost(postId);
+  const hasComments = useHasComments(postId, type);
   const redirectUrl = discussionsPath(PostsPages[page], {
     courseId, learnerUsername, category, topicId,
   })(location);
 
-  useEffect(() => {
-    if (!threadId) {
-      submitDispatch(fetchThread(postId, courseId, true));
-    }
-
-    return () => {
-      setAddingResponse(false);
-    };
+  useEffect(() => () => {
+    setAddingResponse(false);
   }, [postId]);
 
   const handleAddResponseButton = useCallback(() => {
@@ -124,7 +116,7 @@ const PostCommentsView = () => {
         )}
       </div>
       <Suspense fallback={(<Spinner />)}>
-        {!!commentsCount && <CommentsSort />}
+        {hasComments && <CommentsSort />}
         <CommentsView threadType={type} />
       </Suspense>
     </PostCommentsContext.Provider>

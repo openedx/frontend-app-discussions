@@ -1,45 +1,53 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
-import { IntlProvider } from 'react-intl';
 import { Context as ResponsiveContext } from 'react-responsive';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { Factory } from 'rosie';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
 import { getApiBaseUrl, Routes as ROUTES } from '../../data/constants';
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
-import * as selectors from '../data/selectors';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
 import messages from '../messages';
-import { showPostEditor } from '../posts/data';
-import fetchCourseTopics from '../topics/data/thunks';
+import { usePostsContext } from '../posts/data/PostsContext';
+import { courseTopicsQuery } from '../topics/data/apiHooks';
 import EmptyTopics from './EmptyTopics';
 
 import '../topics/data/__factories__';
 
-let store;
+let queryClient;
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const topicsApiUrl = `${getApiBaseUrl()}/api/discussion/v1/course_topics/${courseId}`;
 
+const PostEditorVisibility = () => {
+  const { postEditorVisible } = usePostsContext();
+  return postEditorVisible ? <div data-testid="post-editor-visible" /> : null;
+};
+
 function renderComponent(location = `/${courseId}/topics/`) {
-  return render(
-    <IntlProvider locale="en">
-      <ResponsiveContext.Provider value={{ width: 1280 }}>
-        <AppProvider store={store} wrapWithRouter={false}>
-          <MemoryRouter initialEntries={[location]}>
-            <Routes>
-              <Route path={ROUTES.TOPICS.ALL} element={<EmptyTopics />} />
-              <Route path={ROUTES.TOPICS.TOPIC} element={<EmptyTopics />} />
-            </Routes>
-          </MemoryRouter>
-        </AppProvider>
-      </ResponsiveContext.Provider>
-    </IntlProvider>,
+  return renderWithProviders(
+    <ResponsiveContext.Provider value={{ width: 1280 }}>
+      <Routes>
+        <Route path={ROUTES.TOPICS.ALL} element={<EmptyTopics />} />
+        <Route path={ROUTES.TOPICS.TOPIC} element={<EmptyTopics />} />
+      </Routes>
+      <PostEditorVisibility />
+    </ResponsiveContext.Provider>,
+    { queryClient, route: location, discussionContext: { courseId } },
   );
+}
+
+function seedConfig(config = {}) {
+  seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+    ...DEFAULT_CONFIG,
+    provider: 'legacy',
+    onlyVerifiedUsersCanPost: true,
+    ...config,
+  });
 }
 
 async function setupMockResponse() {
@@ -50,7 +58,7 @@ async function setupMockResponse() {
       courseware_topics: Factory.buildList('category', 2),
       non_courseware_topics: Factory.buildList('topic.withThreads', 3, {}, { topicPrefix: 'ncw' }),
     });
-  await executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
+  await queryClient.fetchQuery(courseTopicsQuery(courseId));
 }
 
 describe('EmptyTopics', () => {
@@ -64,7 +72,8 @@ describe('EmptyTopics', () => {
       },
     });
 
-    store = initializeStore({ config: { provider: 'legacy', onlyVerifiedUsersCanPost: true } });
+    queryClient = createTestQueryClient();
+    seedConfig();
   });
 
   test('"no topic selected" text shown when viewing topics page', async () => {
@@ -88,16 +97,15 @@ describe('EmptyTopics', () => {
     expect(screen.queryByText('Send confirmation link')).toBeInTheDocument();
   });
 
-  it('should dispatch showPostEditor when email confirmation is not required and user clicks "Add a post"', async () => {
-    jest.spyOn(selectors, 'selectShouldShowEmailConfirmation').mockReturnValue(false);
-
-    const dispatchSpy = jest.spyOn(store, 'dispatch');
+  it('should show the post editor when email confirmation is not required and user clicks "Add a post"', async () => {
+    seedConfig({ onlyVerifiedUsersCanPost: false });
 
     renderComponent(`/${courseId}/topics/ncwtopic-1/`);
 
+    expect(screen.queryByTestId('post-editor-visible')).not.toBeInTheDocument();
     const addPostButton = await screen.findByRole('button', { name: 'Add a post' });
     await userEvent.click(addPostButton);
 
-    expect(dispatchSpy).toHaveBeenCalledWith(showPostEditor());
+    expect(screen.getByTestId('post-editor-visible')).toBeInTheDocument();
   });
 });

@@ -1,34 +1,39 @@
 import React, { useCallback } from 'react';
 import propTypes from 'prop-types';
 
-import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import withPostingRestrictions from '../common/withPostingRestrictions';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../data/apiHooks';
 import { useIsOnTablet, useTotalTopicThreadCount } from '../data/hooks';
-import { selectContentCreationRateLimited, selectShouldShowEmailConfirmation, selectTopicThreadCount } from '../data/selectors';
 import messages from '../messages';
-import { showPostEditor } from '../posts/data';
+import { usePostsContext } from '../posts/data/PostsContext';
 import postMessages from '../posts/post-actions-bar/messages';
+import { getTopic, useCourseTopics } from '../topics/data/apiHooks';
 import EmptyPage from './EmptyPage';
+
+const getTopicThreadCount = (topic) => (
+  topic ? topic.threadCounts.question + topic.threadCounts.discussion : 0
+);
 
 const EmptyTopics = ({ openRestrictionDialogue }) => {
   const intl = useIntl();
   const { topicId } = useParams();
-  const dispatch = useDispatch();
+  const { showPostEditor } = usePostsContext();
   const isOnTabletorDesktop = useIsOnTablet();
   const hasGlobalThreads = useTotalTopicThreadCount() > 0;
-  const topicThreadCount = useSelector(selectTopicThreadCount(topicId));
-  const shouldShowEmailConfirmation = useSelector(selectShouldShowEmailConfirmation);
-  const contentCreationRateLimited = useSelector(selectContentCreationRateLimited);
+  const courseTopics = useCourseTopics();
+  const topicThreadCount = getTopicThreadCount(topicId && getTopic(courseTopics, topicId));
+  const shouldShowEmailConfirmation = useShouldShowEmailConfirmation();
+  const contentCreationRateLimited = useContentCreationRateLimited();
 
   const addPost = useCallback(() => {
     if (shouldShowEmailConfirmation || contentCreationRateLimited) {
       openRestrictionDialogue();
     } else {
-      dispatch(showPostEditor());
+      showPostEditor();
     }
   }, [shouldShowEmailConfirmation, openRestrictionDialogue, contentCreationRateLimited]);
 

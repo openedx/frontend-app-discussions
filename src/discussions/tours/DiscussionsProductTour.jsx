@@ -1,19 +1,15 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 
 import { ProductTour } from '@openedx/paragon';
 import isEmpty from 'lodash/isEmpty';
-import { useDispatch } from 'react-redux';
 
 import { useTourConfiguration } from '../data/hooks';
-import { fetchDiscussionTours } from './data/thunks';
+import { useDiscussionToursQuery } from './data/apiHooks';
 
 const DiscussionsProductTour = () => {
-  const dispatch = useDispatch();
+  // The single fetching owner of the tours query.
+  useDiscussionToursQuery();
   const config = useTourConfiguration();
-
-  useEffect(() => {
-    dispatch(fetchDiscussionTours());
-  }, []);
 
   return (
     !isEmpty(config) && (

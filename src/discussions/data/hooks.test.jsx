@@ -1,172 +1,428 @@
-import { render } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
-import { IntlProvider } from 'react-intl';
 import { Factory } from 'rosie';
 
-import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { initializeMockApp } from '@edx/frontend-platform/testing';
 
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
-import DiscussionContext from '../common/context';
-import { getCourseConfigApiUrl } from './api';
-import { useCurrentDiscussionTopic, useUserPostingEnabled } from './hooks';
-import fetchCourseConfig from './thunks';
+import { getCourseMetadataApiUrl } from '../../components/NavigationBar/data/api';
+import { courseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
+import getBlocksAPIResponse from '../../data/__factories__/blocks';
+import { getBlocksAPIURL } from '../../data/api';
+import { courseBlocksQuery } from '../../data/apiHooks';
+import { ThreadOrdering } from '../../data/constants';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { createWrapper } from '../../tests/render';
+import { getCourseTopicsApiUrl as getCourseTopicsV3ApiUrl } from '../in-context-topics/data/api';
+import { courseTopicsV3Query } from '../in-context-topics/data/apiHooks';
+import PostCommentsContext from '../post-comments/postCommentsContext';
+import { threadListQuery } from '../posts/data/apiHooks';
+import { DEFAULT_POSTS_FILTERS } from '../posts/data/PostsContext';
+import { getCourseTopicsApiUrl } from '../topics/data/api';
+import { courseTopicsQuery, DEFAULT_COURSE_TOPICS } from '../topics/data/apiHooks';
+import { getDiscussionTourUrl } from '../tours/data/api';
+import { discussionToursQuery } from '../tours/data/apiHooks';
+import { useToursContext } from '../tours/data/ToursContext';
+import { getDiscussionsConfigUrl } from './api';
+import { courseConfigQuery, DEFAULT_CONFIG } from './apiHooks';
+import {
+  useAlertBannerVisible,
+  useCurrentDiscussionTopic,
+  useDiscussionsData,
+  useHasLikePermission,
+  useSidebarVisible,
+  useTotalTopicThreadCount,
+  useTourConfiguration,
+  useUserPostingEnabled,
+} from './hooks';
+
+import '../../components/NavigationBar/data/__factories__';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
-const courseConfigApiUrl = getCourseConfigApiUrl();
-let store;
+const username = 'abc123';
 let axiosMock;
+let queryClient;
 
-const generateApiResponse = (isPostingEnabled, hasModerationPrivileges = false) => ({
-  isPostingEnabled,
-  hasModerationPrivileges,
-  isGroupTa: false,
-  isCourseAdmin: false,
-  isCourseStaff: false,
-  isUserAdmin: false,
+const seedConfig = (config = {}) => seedQueryData(
+  queryClient,
+  courseConfigQuery(courseId).queryKey,
+  { ...DEFAULT_CONFIG, ...config },
+);
+
+const render = (hook, { discussionContext = {}, route } = {}) => renderHook(hook, {
+  wrapper: createWrapper({ queryClient, route, discussionContext: { courseId, ...discussionContext } }),
 });
 
+const requestedUrls = () => axiosMock.history.get.map(request => request.url);
+
 describe('Hooks', () => {
-  describe('useCurrentDiscussionTopic', () => {
-    const ComponentWithHook = () => {
-      const topic = useCurrentDiscussionTopic();
-      return (
-        <div>
-          {String(topic)}
-        </div>
-      );
+  beforeEach(() => {
+    initializeMockApp({
+      authenticatedUser: {
+        userId: 3,
+        username,
+        administrator: true,
+        roles: [],
+      },
+    });
+    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    Factory.resetAll();
+    queryClient = createTestQueryClient();
+  });
+
+  afterEach(() => {
+    axiosMock.reset();
+  });
+
+  describe('useDiscussionsData', () => {
+    const configUrl = getDiscussionsConfigUrl(courseId);
+    const metadataUrl = getCourseMetadataApiUrl(courseId);
+    const topicsUrl = `${getCourseTopicsApiUrl()}${courseId}`;
+    const topicsV3Url = `${getCourseTopicsV3ApiUrl()}${courseId}`;
+
+    const mockConfig = (config = {}) => axiosMock.onGet(configUrl).reply(200, {
+      provider: 'openedx',
+      has_moderation_privileges: false,
+      is_group_ta: false,
+      is_user_admin: false,
+      is_course_admin: false,
+      is_course_staff: false,
+      ...config,
+    });
+    const mockMetadata = (options = {}) => axiosMock.onGet(metadataUrl)
+      .reply(200, Factory.build('navigationBar', 1, { isEnrolled: true, ...options }));
+    const mockTopics = () => {
+      axiosMock.onGet(topicsUrl).reply(200, { courseware_topics: [], non_courseware_topics: [] });
+      axiosMock.onGet(topicsV3Url).reply(200, []);
     };
 
-    function renderComponent({ topicId, category }) {
-      return render(
-        <IntlProvider locale="en">
-          <AppProvider store={store}>
-            <DiscussionContext.Provider
-              value={{
-                topicId,
-                category,
-              }}
-            >
-              <ComponentWithHook />
-            </DiscussionContext.Provider>
-          </AppProvider>
-        </IntlProvider>,
-      );
-    }
+    const renderOwner = (enableInContextSidebar = false) => render(
+      () => useDiscussionsData(courseId, enableInContextSidebar),
+    );
 
+    it('loads the config, then the course metadata, the blocks and the v3 topics', async () => {
+      mockConfig();
+      mockMetadata();
+      axiosMock.onGet(getBlocksAPIURL()).reply(200, getBlocksAPIResponse());
+      mockTopics();
+
+      renderOwner();
+
+      await waitFor(() => expect(queryClient.getQueryData(courseBlocksQuery(courseId, username).queryKey))
+        .toBeDefined());
+      await waitFor(() => expect(queryClient.getQueryData(courseTopicsV3Query(courseId).queryKey)).toBeDefined());
+      const urls = requestedUrls();
+      expect(urls.indexOf(configUrl)).toBeLessThan(urls.indexOf(metadataUrl));
+      expect(urls.filter(url => url === configUrl)).toHaveLength(1);
+      expect(urls.filter(url => url === metadataUrl)).toHaveLength(1);
+      expect(urls.filter(url => url === getBlocksAPIURL())).toHaveLength(1);
+      expect(urls.filter(url => url === topicsV3Url)).toHaveLength(1);
+      expect(urls).not.toContain(topicsUrl);
+    });
+
+    it('waits for the config before requesting the course metadata', async () => {
+      let respond;
+      axiosMock.onGet(configUrl).reply(() => new Promise(resolve => { respond = resolve; }));
+      mockMetadata();
+      mockTopics();
+
+      renderOwner();
+
+      await waitFor(() => expect(requestedUrls()).toContain(configUrl));
+      expect(requestedUrls()).not.toContain(metadataUrl);
+
+      await act(async () => { respond([200, { provider: 'openedx' }]); });
+
+      await waitFor(() => expect(requestedUrls()).toContain(metadataUrl));
+    });
+
+    it('requests the course metadata after the config fails, and no topics', async () => {
+      axiosMock.onGet(configUrl).reply(403);
+      mockMetadata();
+      mockTopics();
+
+      renderOwner();
+
+      await waitFor(() => expect(queryClient.getQueryData(courseMetadataQuery(courseId).queryKey)).toBeDefined());
+      expect(requestedUrls()).not.toContain(topicsUrl);
+      expect(requestedUrls()).not.toContain(topicsV3Url);
+    });
+
+    it('loads the v1 topics for the legacy provider', async () => {
+      mockConfig({ provider: 'legacy' });
+      mockMetadata();
+      axiosMock.onGet(getBlocksAPIURL()).reply(200, getBlocksAPIResponse());
+      mockTopics();
+
+      renderOwner();
+
+      await waitFor(() => expect(queryClient.getQueryData(courseTopicsQuery(courseId).queryKey)).toBeDefined());
+      expect(requestedUrls()).not.toContain(topicsV3Url);
+    });
+
+    it('loads the v3 topics for the legacy provider in the in-context sidebar', async () => {
+      mockConfig({ provider: 'legacy' });
+      mockMetadata();
+      axiosMock.onGet(getBlocksAPIURL()).reply(200, getBlocksAPIResponse());
+      mockTopics();
+
+      renderOwner(true);
+
+      await waitFor(() => expect(queryClient.getQueryData(courseTopicsV3Query(courseId).queryKey)).toBeDefined());
+      expect(requestedUrls()).not.toContain(topicsUrl);
+    });
+
+    it('does not load the blocks for a learner who is not enrolled', async () => {
+      mockConfig();
+      mockMetadata({ isEnrolled: false });
+      mockTopics();
+
+      renderOwner();
+
+      await waitFor(() => expect(queryClient.getQueryData(courseMetadataQuery(courseId).queryKey)).toBeDefined());
+      await waitFor(() => expect(requestedUrls()).toContain(topicsV3Url));
+      expect(requestedUrls()).not.toContain(getBlocksAPIURL());
+    });
+
+    it('loads the blocks for staff who are not enrolled', async () => {
+      mockConfig({ is_course_staff: true });
+      mockMetadata({ isEnrolled: false });
+      axiosMock.onGet(getBlocksAPIURL()).reply(200, getBlocksAPIResponse());
+      mockTopics();
+
+      renderOwner();
+
+      await waitFor(() => expect(requestedUrls()).toContain(getBlocksAPIURL()));
+    });
+
+    it('does not load the blocks without course access', async () => {
+      mockConfig();
+      mockMetadata({ hasCourseAccess: false });
+      mockTopics();
+
+      renderOwner();
+
+      await waitFor(() => expect(queryClient.getQueryData(courseMetadataQuery(courseId).queryKey)).toBeDefined());
+      expect(requestedUrls()).not.toContain(getBlocksAPIURL());
+    });
+  });
+
+  describe('useCurrentDiscussionTopic', () => {
     beforeEach(() => {
-      initializeMockApp();
-      store = initializeStore({
+      seedConfig({ provider: 'openedx' });
+      seedQueryData(queryClient, courseBlocksQuery(courseId, username).queryKey, {
         blocks: {
-          blocks: {
-            'some-unit-key': { topics: ['some-topic-0'], parent: 'some-sequence-key' },
-            'some-sequence-key': { topics: ['some-topic-0'] },
-            'another-sequence-key': { topics: ['some-topic-1', 'some-topic-2'] },
-            'empty-key': { topics: [] },
-          },
+          'some-unit-key': { topics: ['some-topic-0'], parent: 'some-sequence-key' },
+          'some-sequence-key': { topics: ['some-topic-0'] },
+          'another-sequence-key': { topics: ['some-topic-1', 'some-topic-2'] },
+          'empty-key': { topics: [] },
         },
-        config: { provider: 'openedx' },
+        topics: {},
+        chapters: [],
       });
     });
 
+    const renderTopic = (discussionContext) => render(useCurrentDiscussionTopic, { discussionContext });
+
     test('when topicId is in context', () => {
-      const { queryByText } = renderComponent({ topicId: 'some-topic' });
-      expect(queryByText('some-topic')).toBeInTheDocument();
+      expect(renderTopic({ topicId: 'some-topic' }).result.current).toEqual('some-topic');
     });
 
     test('when the category is a unit', () => {
-      const { queryByText } = renderComponent({ category: 'some-unit-key' });
-      expect(queryByText('some-topic-0')).toBeInTheDocument();
+      expect(renderTopic({ category: 'some-unit-key' }).result.current).toEqual('some-topic-0');
     });
 
     test('when the category is a sequence with one unit', () => {
-      const { queryByText } = renderComponent({ category: 'some-sequence-key' });
-      expect(queryByText('some-topic-0')).toBeInTheDocument();
+      expect(renderTopic({ category: 'some-sequence-key' }).result.current).toEqual('some-topic-0');
     });
 
     test('when the category is a sequence with multiple units', () => {
-      const { queryByText } = renderComponent({ category: 'another-sequence-key' });
-      expect(queryByText('null')).toBeInTheDocument();
+      expect(renderTopic({ category: 'another-sequence-key' }).result.current).toBeNull();
     });
 
     test('when the category is invalid', () => {
-      const { queryByText } = renderComponent({ category: 'invalid-key' });
-      expect(queryByText('null')).toBeInTheDocument();
+      expect(renderTopic({ category: 'invalid-key' }).result.current).toBeNull();
     });
 
     test('when the category has no topics', () => {
-      const { queryByText } = renderComponent({ category: 'empty-key' });
-      expect(queryByText('null')).toBeInTheDocument();
+      expect(renderTopic({ category: 'empty-key' }).result.current).toBeNull();
     });
   });
 
   describe('useUserPostingEnabled', () => {
-    const ComponentWithHook = () => {
-      const isUserPrivilegedInPostingRestriction = useUserPostingEnabled();
-      return (
-        <div>
-          {String(isUserPrivilegedInPostingRestriction)}
-        </div>
-      );
+    test.each([
+      [true, false, true],
+      [true, true, true],
+      [false, false, false],
+      [false, true, true],
+    ])('when posting enabled is %s and moderator is %s, returns %s', (isPostingEnabled, hasModerationPrivileges, expected) => {
+      seedConfig({ isPostingEnabled, hasModerationPrivileges });
+
+      expect(render(useUserPostingEnabled).result.current).toBe(expected);
+    });
+
+    test('group TAs can post when posting is disabled', () => {
+      seedConfig({ isPostingEnabled: false, isGroupTa: true });
+
+      expect(render(useUserPostingEnabled).result.current).toBe(true);
+    });
+  });
+
+  describe('useTotalTopicThreadCount', () => {
+    it('adds up the discussions and questions of every v1 topic', () => {
+      seedQueryData(queryClient, courseTopicsQuery(courseId).queryKey, {
+        ...DEFAULT_COURSE_TOPICS,
+        topics: {
+          'topic-1': { threadCounts: { discussion: 2, question: 1 } },
+          'topic-2': { threadCounts: { discussion: 0, question: 4 } },
+        },
+      });
+
+      expect(render(useTotalTopicThreadCount).result.current).toEqual(7);
+    });
+
+    it('is 0 without topics', () => {
+      expect(render(useTotalTopicThreadCount).result.current).toEqual(0);
+    });
+  });
+
+  describe('useSidebarVisible', () => {
+    const postsParams = {
+      endpoint: 'threads',
+      topicIds: null,
+      orderBy: ThreadOrdering.BY_LAST_ACTIVITY,
+      filters: DEFAULT_POSTS_FILTERS,
+      author: null,
+      countFlagged: undefined,
     };
 
-    function renderComponent() {
-      return render(
-        <IntlProvider locale="en">
-          <AppProvider store={store}>
-            <ComponentWithHook />
-          </AppProvider>
-        </IntlProvider>,
-      );
-    }
-    describe('User can add Thread in Posting Restrictions ', () => {
-      beforeEach(() => {
-        initializeMockApp({
-          authenticatedUser: {
-            userId: 3,
-            username: 'abc123',
-            administrator: true,
-            roles: [],
-          },
-        });
-        axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-        Factory.resetAll();
-        store = initializeStore();
-      });
+    const seedList = (count) => seedQueryData(queryClient, threadListQuery(courseId, postsParams).queryKey, {
+      pages: [{ threads: [], pagination: { count, numPages: 1 }, textSearchRewrite: null }],
+      pageParams: [1],
+    });
 
-      test('when posting is not disabled and Role is Learner return true', async () => {
-        axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`)
-          .reply(200, generateApiResponse(true, false));
-        await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
-        const { queryByText } = renderComponent();
-        expect(queryByText('true')).toBeInTheDocument();
-      });
+    const renderSidebar = (route = `/${courseId}/posts`, page = 'posts') => render(useSidebarVisible, {
+      route,
+      discussionContext: { page },
+    });
 
-      test('when posting is not disabled and Role is not Learner return true', async () => {
-        axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`)
-          .reply(200, generateApiResponse(true, true));
-        await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
-        const { queryByText } = renderComponent();
-        expect(queryByText('true')).toBeInTheDocument();
-      });
+    it('is visible while the list has not loaded', () => {
+      seedConfig();
 
-      test('when posting is disabled and Role is Learner return false', async () => {
-        axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`)
-          .reply(200, generateApiResponse(false, false));
-        await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
-        const { queryByText } = renderComponent();
-        expect(queryByText('false')).toBeInTheDocument();
-      });
+      expect(renderSidebar().result.current).toBe(true);
+    });
 
-      test('when posting is disabled and Role is not Learner return true', async () => {
-        axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`)
-          .reply(200, generateApiResponse(false, true));
-        await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
-        const { queryByText } = renderComponent();
-        expect(queryByText('true')).toBeInTheDocument();
-      });
+    it('is visible when the list has threads', () => {
+      seedConfig();
+      seedList(3);
+
+      expect(renderSidebar().result.current).toBe(true);
+    });
+
+    it('is hidden when the list is empty and not filtered', () => {
+      seedConfig();
+      seedList(0);
+
+      expect(renderSidebar().result.current).toBe(false);
+    });
+
+    it('is visible when viewing the learners', () => {
+      seedConfig();
+      seedList(0);
+
+      expect(renderSidebar(`/${courseId}/learners`).result.current).toBe(true);
+    });
+
+    it('is visible in the in-context topics view', () => {
+      seedConfig({ enableInContext: true });
+      seedList(0);
+
+      expect(renderSidebar(`/${courseId}/category/some-category`).result.current).toBe(true);
+    });
+  });
+
+  describe('useAlertBannerVisible', () => {
+    it('shows the reported banner to anyone', () => {
+      seedConfig();
+
+      expect(render(() => useAlertBannerVisible({ author: 'other', abuseFlagged: true })).result.current)
+        .toBe(true);
+    });
+
+    it('hides an edit reason from other learners', () => {
+      seedConfig();
+
+      expect(render(() => useAlertBannerVisible({ author: 'other', lastEdit: { reason: 'x' } })).result.current)
+        .toBeFalsy();
+    });
+
+    it('shows an edit reason to moderators, and a closed post to the author', () => {
+      seedConfig({ hasModerationPrivileges: true });
+
+      expect(render(() => useAlertBannerVisible({ author: 'other', lastEdit: { reason: 'x' } })).result.current)
+        .toBe('x');
+      expect(render(() => useAlertBannerVisible({ author: username, closed: true })).result.current).toBe(true);
+    });
+  });
+
+  describe('useHasLikePermission', () => {
+    const renderPermission = (content) => renderHook(() => useHasLikePermission(content), {
+      wrapper: ({ children }) => (
+        <PostCommentsContext.Provider value={{ postType: 'discussion' }}>{children}</PostCommentsContext.Provider>
+      ),
+    });
+
+    it('is true when the content lets the user vote', () => {
+      expect(renderPermission({ id: '1', editableFields: ['voted'] }).result.current).toBe(true);
+    });
+
+    it('is false otherwise', () => {
+      expect(renderPermission({ id: '1', editableFields: ['abuse_flagged'] }).result.current).toBe(false);
+    });
+  });
+
+  describe('useTourConfiguration', () => {
+    const tours = [
+      { id: 1, tourName: 'notify_all_learners', showTour: true },
+      { id: 2, tourName: 'not_a_known_tour', showTour: true },
+    ];
+
+    const renderTours = (discussionContext = {}) => render(() => ({
+      config: useTourConfiguration(),
+      context: useToursContext(),
+    }), { discussionContext });
+
+    it('configures the known tours, enabled until a component disables them', () => {
+      seedQueryData(queryClient, discussionToursQuery().queryKey, tours);
+      const { result } = renderTours();
+
+      expect(result.current.config[0]).toMatchObject({ tourId: 'notify_all_learners', enabled: true });
+      expect(result.current.config[1]).toBe(false);
+
+      act(() => { result.current.context.setTourEnabled('notify_all_learners', false); });
+
+      expect(result.current.config[0].enabled).toBe(false);
+    });
+
+    it('disables every tour in the in-context sidebar', () => {
+      seedQueryData(queryClient, discussionToursQuery().queryKey, tours);
+
+      expect(renderTours({ enableInContextSidebar: true }).result.current.config[0].enabled).toBe(false);
+    });
+
+    it('dismisses a tour on the server and in the cache', async () => {
+      seedQueryData(queryClient, discussionToursQuery().queryKey, tours);
+      axiosMock.onPut(`${getDiscussionTourUrl()}1`).reply(200, { id: 1, tour_name: 'notify_all_learners', show_tour: false });
+      const { result } = renderTours();
+
+      act(() => { result.current.config[0].onDismiss(); });
+
+      await waitFor(() => expect(result.current.config[0].enabled).toBe(false));
+      expect(axiosMock.history.put).toHaveLength(1);
+    });
+
+    it('is empty without tours', () => {
+      expect(renderTours().result.current.config).toEqual([]);
     });
   });
 });

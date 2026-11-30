@@ -3,25 +3,23 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 
-import { useDispatch, useSelector } from 'react-redux';
-
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { RequestStatus } from '../../data/constants';
-import { selectConfirmEmailStatus, selectContentCreationRateLimited, selectShouldShowEmailConfirmation } from '../data/selectors';
-import { hidePostEditor } from '../posts/data';
-import { sendAccountActivationEmail } from '../posts/data/thunks';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../data/apiHooks';
+import { useAccountActivationEmailStatus, useSendAccountActivationEmail } from '../posts/data/apiHooks';
+import { usePostsContext } from '../posts/data/PostsContext';
 import postMessages from '../posts/post-actions-bar/messages';
 import { Confirmation } from '.';
 
 const withPostingRestrictions = (WrappedComponent) => {
   const EnhancedComponent = ({ onCloseEditor, ...rest }) => {
     const intl = useIntl();
-    const dispatch = useDispatch();
     const [isConfirming, setIsConfirming] = useState(false);
-    const shouldShowEmailConfirmation = useSelector(selectShouldShowEmailConfirmation);
-    const contentCreationRateLimited = useSelector(selectContentCreationRateLimited);
-    const confirmEmailStatus = useSelector(selectConfirmEmailStatus);
+    const shouldShowEmailConfirmation = useShouldShowEmailConfirmation();
+    const contentCreationRateLimited = useContentCreationRateLimited();
+    const confirmEmailStatus = useAccountActivationEmailStatus();
+    const { mutate: sendAccountActivationEmail } = useSendAccountActivationEmail();
+    const { hidePostEditor } = usePostsContext();
 
     const openConfirmation = useCallback(() => {
       setIsConfirming(true);
@@ -29,17 +27,17 @@ const withPostingRestrictions = (WrappedComponent) => {
 
     const closeConfirmation = useCallback(() => {
       setIsConfirming(false);
-      dispatch(hidePostEditor());
+      hidePostEditor();
       onCloseEditor?.();
     }, [onCloseEditor]);
 
     const handleConfirmation = useCallback(() => {
-      dispatch(sendAccountActivationEmail());
-    }, [dispatch]);
+      sendAccountActivationEmail();
+    }, [sendAccountActivationEmail]);
 
     const confirmButtonState = useMemo(() => {
-      if (confirmEmailStatus === RequestStatus.IN_PROGRESS) { return 'pending'; }
-      if (confirmEmailStatus === RequestStatus.SUCCESSFUL) { return 'complete'; }
+      if (confirmEmailStatus === 'pending') { return 'pending'; }
+      if (confirmEmailStatus === 'success') { return 'complete'; }
       return 'primary';
     }, [confirmEmailStatus]);
 

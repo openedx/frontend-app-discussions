@@ -4,10 +4,7 @@ import { Factory } from 'rosie';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { initializeMockApp } from '@edx/frontend-platform/testing';
 
-import { initializeStore } from '../../../store';
-import executeThunk from '../../../test-utils';
 import { getCourseTopicsApiUrl, getCourseTopicsV3 } from './api';
-import fetchCourseTopicsV3 from './thunks';
 
 import './__factories__';
 
@@ -16,7 +13,6 @@ const courseId2 = 'course-v1:edX+TestX+Test_Course2';
 const courseTopicsApiUrl = getCourseTopicsApiUrl();
 
 let axiosMock = null;
-let store;
 
 describe('In context topic api tests', () => {
   beforeEach(() => {
@@ -29,7 +25,6 @@ describe('In context topic api tests', () => {
       },
     });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    store = initializeStore();
   });
 
   afterEach(() => {
@@ -57,16 +52,14 @@ describe('In context topic api tests', () => {
   it('failed to fetch topics', async () => {
     axiosMock.onGet(`${courseTopicsApiUrl}${courseId2}`)
       .reply(404);
-    await executeThunk(fetchCourseTopicsV3(courseId2), store.dispatch, store.getState);
 
-    expect(store.getState().inContextTopics.status).toEqual('failed');
+    await expect(getCourseTopicsV3(courseId2)).rejects.toMatchObject({ response: { status: 404 } });
   });
 
   it('denied to fetch topics', async () => {
     axiosMock.onGet(`${courseTopicsApiUrl}${courseId}`)
       .reply(403, {});
-    await executeThunk(fetchCourseTopicsV3(courseId), store.dispatch);
 
-    expect(store.getState().inContextTopics.status).toEqual('denied');
+    await expect(getCourseTopicsV3(courseId)).rejects.toMatchObject({ response: { status: 403 } });
   });
 });

@@ -1,21 +1,20 @@
 import React from 'react';
 
 import classNames from 'classnames';
-import { useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { selectAreThreadsFiltered } from '../data/selectors';
-import { selectTopicFilter } from '../in-context-topics/data/selectors';
+import { useLearnersContext } from '../learners/data/LearnersContext';
 import messages from '../messages';
+import { useInContextTopicFilter, useTopicsContext } from '../topics/data/TopicsContext';
+import { usePostsContext } from './data/PostsContext';
 
 const NoResults = () => {
   const intl = useIntl();
-  const postsFiltered = useSelector(selectAreThreadsFiltered);
-  const inContextTopicsFilter = useSelector(selectTopicFilter);
-  const topicsFilter = useSelector(({ topics }) => topics.filter);
-  const filters = useSelector((state) => state.threads.filters);
-  const learnersFilter = useSelector(({ learners }) => learners.usernameSearch);
+  const { isFiltered: postsFiltered, filters } = usePostsContext();
+  const inContextTopicsFilter = useInContextTopicFilter();
+  const { legacyFilter: topicsFilter } = useTopicsContext();
+  const { usernameSearch: learnersFilter } = useLearnersContext();
   const isFiltered = postsFiltered || (topicsFilter !== '')
     || (learnersFilter !== null) || (inContextTopicsFilter !== '');
 

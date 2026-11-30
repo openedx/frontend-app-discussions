@@ -3,15 +3,12 @@ import PropTypes from 'prop-types';
 
 import { Alert } from '@openedx/paragon';
 import { Report } from '@openedx/paragon/icons';
-import { useSelector } from 'react-redux';
 
 import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { AvatarOutlineAndLabelColors } from '../../data/constants';
-import {
-  selectUserHasModerationPrivileges, selectUserIsGroupTa, selectUserIsStaff,
-} from '../data/selectors';
+import { useCourseConfig } from '../data/apiHooks';
 import messages from '../post-comments/messages';
 import AlertBar from './AlertBar';
 
@@ -26,9 +23,11 @@ const AlertBanner = ({
   closedByLabel,
 }) => {
   const intl = useIntl();
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsGroupTa = useSelector(selectUserIsGroupTa);
-  const userIsGlobalStaff = useSelector(selectUserIsStaff);
+  const {
+    hasModerationPrivileges: userHasModerationPrivileges,
+    isGroupTa: userIsGroupTa,
+    isUserAdmin: userIsGlobalStaff,
+  } = useCourseConfig();
   const userIsContentAuthor = getAuthenticatedUser().username === author;
   const canSeeReportedBanner = abuseFlagged;
   const canSeeLastEditOrClosedAlert = (userHasModerationPrivileges || userIsGroupTa

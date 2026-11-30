@@ -1,65 +1,55 @@
-import { fireEvent, render } from '@testing-library/react';
-import { useDispatch } from 'react-redux';
+import { fireEvent, screen } from '@testing-library/react';
 
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { initializeMockApp } from '@edx/frontend-platform/testing';
 
-import { setFilter } from '../data';
+import { renderWithProviders } from '../../../tests/render';
+import { useTopicsContext } from '../../topics/data/TopicsContext';
 import messages from '../messages';
 import TopicSearchResultBar from './TopicSearchResultBar';
 
-jest.mock('react-redux', () => ({
-  useDispatch: jest.fn(),
-}));
+const FilterReader = () => {
+  const { inContextFilter, legacyFilter } = useTopicsContext();
+  return (
+    <>
+      <div data-testid="in-context-filter">{inContextFilter}</div>
+      <div data-testid="legacy-filter">{legacyFilter}</div>
+    </>
+  );
+};
 
-jest.mock('../data', () => ({
-  setFilter: jest.fn(),
-}));
+const renderComponent = () => renderWithProviders(
+  <>
+    <TopicSearchResultBar />
+    <FilterReader />
+  </>,
+);
 
 describe('TopicSearchResultBar', () => {
-  const dispatch = jest.fn();
-
   beforeEach(() => {
-    useDispatch.mockReturnValue(dispatch);
-    setFilter.mockReturnValue({ type: 'SET_FILTER' });
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
+    initializeMockApp({ authenticatedUser: { userId: 3, username: 'abc123' } });
   });
 
   it('should render search field', () => {
-    const { getByPlaceholderText } = render(
-      <IntlProvider locale="en">
-        <TopicSearchResultBar />
-      </IntlProvider>,
-    );
-    expect(getByPlaceholderText(messages.searchTopics.defaultMessage)).toBeInTheDocument();
+    renderComponent();
+    expect(screen.getByPlaceholderText(messages.searchTopics.defaultMessage)).toBeInTheDocument();
   });
 
-  it('should dispatch setFilter on submit', () => {
-    const { getByPlaceholderText } = render(
-      <IntlProvider locale="en">
-        <TopicSearchResultBar />
-      </IntlProvider>,
-    );
-    const searchField = getByPlaceholderText(messages.searchTopics.defaultMessage);
+  it('should set the in-context filter on submit', () => {
+    renderComponent();
+    const searchField = screen.getByPlaceholderText(messages.searchTopics.defaultMessage);
     fireEvent.change(searchField, { target: { value: 'test query' } });
     fireEvent.submit(searchField);
 
-    expect(setFilter).toHaveBeenCalledWith('test query');
-    expect(dispatch).toHaveBeenCalled();
+    expect(screen.getByTestId('in-context-filter')).toHaveTextContent('test query');
+    expect(screen.getByTestId('legacy-filter')).toBeEmptyDOMElement();
   });
 
-  it('should dispatch setFilter on change', () => {
-    const { getByPlaceholderText } = render(
-      <IntlProvider locale="en">
-        <TopicSearchResultBar />
-      </IntlProvider>,
-    );
-    const searchField = getByPlaceholderText(messages.searchTopics.defaultMessage);
+  it('should set the in-context filter on change', () => {
+    renderComponent();
+    const searchField = screen.getByPlaceholderText(messages.searchTopics.defaultMessage);
     fireEvent.change(searchField, { target: { value: 'test' } });
 
-    expect(setFilter).toHaveBeenCalledWith('test');
-    expect(dispatch).toHaveBeenCalled();
+    expect(screen.getByTestId('in-context-filter')).toHaveTextContent('test');
+    expect(screen.getByTestId('legacy-filter')).toBeEmptyDOMElement();
   });
 });

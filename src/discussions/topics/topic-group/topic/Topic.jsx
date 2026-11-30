@@ -4,16 +4,15 @@ import PropTypes from 'prop-types';
 import { Icon, OverlayTrigger, Tooltip } from '@openedx/paragon';
 import { HelpOutline, PostOutline, Report } from '@openedx/paragon/icons';
 import classNames from 'classnames';
-import { useSelector } from 'react-redux';
 import { Link, useLocation, useParams } from 'react-router-dom';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { Routes } from '../../../../data/constants';
 import DiscussionContext from '../../../common/context';
-import { selectUserHasModerationPrivileges, selectUserIsGroupTa } from '../../../data/selectors';
+import { useCourseConfig } from '../../../data/apiHooks';
 import { discussionsPath } from '../../../utils';
-import { selectTopic } from '../../data/selectors';
+import { getTopic, useCourseTopics } from '../../data/apiHooks';
 import messages from '../../messages';
 
 const Topic = ({ topicId, showDivider, index }) => {
@@ -21,12 +20,14 @@ const Topic = ({ topicId, showDivider, index }) => {
   const { search } = useLocation();
   const { enableInContextSidebar } = useContext(DiscussionContext);
   const { courseId } = useParams();
-  const topic = useSelector(selectTopic(topicId));
+  const topic = getTopic(useCourseTopics(), topicId);
   const {
     id, inactiveFlags, activeFlags, name, threadCounts,
   } = topic;
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsGroupTa = useSelector(selectUserIsGroupTa);
+  const {
+    hasModerationPrivileges: userHasModerationPrivileges,
+    isGroupTa: userIsGroupTa,
+  } = useCourseConfig();
   const canSeeReportedStats = (activeFlags || inactiveFlags) && (userHasModerationPrivileges || userIsGroupTa);
   const { pathname } = discussionsPath(Routes.TOPICS.TOPIC, { courseId, topicId })();
 

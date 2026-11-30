@@ -3,6 +3,7 @@ import 'regenerator-runtime/runtime';
 
 import React, { StrictMode } from 'react';
 
+import { QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line import/no-unresolved
 import { createRoot } from 'react-dom/client';
 
@@ -13,9 +14,10 @@ import {
 import { AppProvider, ErrorPage } from '@edx/frontend-platform/react';
 
 import Head from './components/Head/Head';
+import { queryClient } from './data/queryClient';
+import DiscussionsProviders from './discussions/DiscussionsProviders';
 import { DiscussionsHome } from './discussions';
 import messages from './i18n';
-import store from './store';
 
 import './index.scss';
 
@@ -23,9 +25,13 @@ const rootNode = createRoot(document.getElementById('root'));
 subscribe(APP_READY, () => {
   rootNode.render(
     <StrictMode>
-      <AppProvider store={store}>
+      <AppProvider>
         <Head />
-        <DiscussionsHome />
+        <QueryClientProvider client={queryClient}>
+          <DiscussionsProviders>
+            <DiscussionsHome />
+          </DiscussionsProviders>
+        </QueryClientProvider>
       </AppProvider>
     </StrictMode>,
   );

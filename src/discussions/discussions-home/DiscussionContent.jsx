@@ -1,19 +1,19 @@
 import React, { lazy, Suspense } from 'react';
 
 import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
-import { useSelector } from 'react-redux';
 import { Route, Routes } from 'react-router-dom';
 
 import Spinner from '../../components/Spinner';
 import { Routes as ROUTES } from '../../data/constants';
-import { selectCaptchaSettings } from '../data/selectors';
+import { useCourseConfig } from '../data/apiHooks';
+import { usePostsContext } from '../posts/data/PostsContext';
 
 const PostEditor = lazy(() => import('../posts/post-editor/PostEditor'));
 const PostCommentsView = lazy(() => import('../post-comments/PostCommentsView'));
 
 const DiscussionContent = () => {
-  const postEditorVisible = useSelector((state) => state.threads.postEditorVisible);
-  const captchaSettings = useSelector(selectCaptchaSettings);
+  const { postEditorVisible } = usePostsContext();
+  const { captchaSettings } = useCourseConfig();
 
   return (
     <GoogleReCaptchaProvider

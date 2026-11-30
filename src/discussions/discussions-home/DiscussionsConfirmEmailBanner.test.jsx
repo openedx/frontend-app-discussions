@@ -1,35 +1,30 @@
 import {
-  fireEvent, render, screen, waitFor,
+  fireEvent, screen, waitFor,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
-import { IntlProvider } from 'react-intl';
 import { Context as ResponsiveContext } from 'react-responsive';
 
 import { getConfig, initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
+import { createTestQueryClient } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
 import { getDiscussionsConfigUrl } from '../data/api';
-import fetchCourseConfig from '../data/thunks';
+import { courseConfigQuery } from '../data/apiHooks';
 import DiscussionsConfirmEmailBanner from './DiscussionsConfirmEmailBanner';
 import messages from './messages';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 let axiosMock;
-let store;
+let queryClient;
 
 function renderComponent() {
-  render(
-    <IntlProvider locale="en">
-      <ResponsiveContext.Provider value={{ width: 1280 }}>
-        <AppProvider store={store}>
-          <DiscussionsConfirmEmailBanner />
-        </AppProvider>
-      </ResponsiveContext.Provider>
-    </IntlProvider>,
+  renderWithProviders(
+    <ResponsiveContext.Provider value={{ width: 1280 }}>
+      <DiscussionsConfirmEmailBanner />
+    </ResponsiveContext.Provider>,
+    { queryClient, discussionContext: { courseId } },
   );
 }
 
@@ -44,13 +39,13 @@ describe('DiscussionsConfirmEmailBanner', () => {
       },
     });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    store = initializeStore();
+    queryClient = createTestQueryClient();
   });
 
   describe('render', () => {
     it('does not show when email is verified', async () => {
       axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, { isEmailVerified: true });
-      await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+      await queryClient.fetchQuery(courseConfigQuery(courseId));
       renderComponent();
       expect(screen.queryByRole('alert')).toBeNull();
     });
@@ -61,7 +56,7 @@ describe('DiscussionsConfirmEmailBanner', () => {
         resendEmailUrl = `${getConfig().LMS_BASE_URL}/api/send_account_activation_email`;
         axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, { isEmailVerified: false });
         axiosMock.onPost(resendEmailUrl).reply(200);
-        await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+        await queryClient.fetchQuery(courseConfigQuery(courseId));
         renderComponent();
       });
 

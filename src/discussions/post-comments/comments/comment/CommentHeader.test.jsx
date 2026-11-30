@@ -1,19 +1,26 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
-import { IntlProvider } from 'react-intl';
-import { useSelector } from 'react-redux';
-import { MemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 
 import { getConfig } from '@edx/frontend-platform';
+import { initializeMockApp } from '@edx/frontend-platform/testing';
 
-import DiscussionContext from '../../../common/context';
+import { createTestQueryClient, seedQueryData } from '../../../../tests/queryClient';
+import { renderWithProviders } from '../../../../tests/render';
 import { useAlertBannerVisible } from '../../../data/hooks';
+import { threadKeys } from '../../../posts/data/apiHooks';
 import CommentHeader from './CommentHeader';
 
-jest.mock('react-redux', () => ({ useSelector: jest.fn() }));
-jest.mock('@edx/frontend-platform', () => ({ getConfig: jest.fn() }));
-jest.mock('../../../data/hooks', () => ({ useAlertBannerVisible: jest.fn() }));
+jest.mock('@edx/frontend-platform', () => ({
+  ...jest.requireActual('@edx/frontend-platform'),
+  getConfig: jest.fn(),
+}));
+jest.mock('../../../data/hooks', () => ({
+  ...jest.requireActual('../../../data/hooks'),
+  useAlertBannerVisible: jest.fn(),
+}));
+
+const { getConfig: actualGetConfig } = jest.requireActual('@edx/frontend-platform');
 
 const defaultProps = {
   author: 'test-user',
@@ -32,22 +39,30 @@ const defaultProps = {
 const renderComponent = (
   props = {},
   ctx = { courseId: 'course-v1:edX+DemoX+Demo_Course', enableInContextSidebar: false },
-) => render(
-  <IntlProvider locale="en">
-    <MemoryRouter>
-      <DiscussionContext.Provider value={ctx}>
-        <CommentHeader {...defaultProps} {...props} />
-      </DiscussionContext.Provider>
-    </MemoryRouter>
-  </IntlProvider>,
-);
+) => {
+  const queryClient = createTestQueryClient();
+  // The avatars seen in threads, the fallback when the comment carries no profile image.
+  seedQueryData(queryClient, threadKeys.avatars(), {
+    testUser: { profile: { image: { imageUrlSmall: 'http://fallback-avatar.png' } } },
+  });
+  return renderWithProviders(<CommentHeader {...defaultProps} {...props} />, {
+    queryClient, route: '/', discussionContext: ctx,
+  });
+};
 
 describe('CommentHeader', () => {
+  beforeAll(() => {
+    initializeMockApp({
+      authenticatedUser: {
+        userId: 3, username: 'abc123', administrator: true, roles: [],
+      },
+    });
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
-    useSelector.mockReturnValue('http://fallback-avatar.png');
     useAlertBannerVisible.mockReturnValue(false);
-    getConfig.mockReturnValue({ ENABLE_PROFILE_IMAGE: 'true' });
+    getConfig.mockReturnValue({ ...actualGetConfig(), ENABLE_PROFILE_IMAGE: 'true' });
   });
 
   it('renders author and avatar with profile image when ENABLE_PROFILE_IMAGE=true', () => {
@@ -57,11 +72,12 @@ describe('CommentHeader', () => {
     expect(screen.getByText('test-user')).toBeInTheDocument();
   });
 
-  it('uses redux avatar if profile image is disabled by config', () => {
-    getConfig.mockReturnValue({ ENABLE_PROFILE_IMAGE: 'false' });
+  it('uses the thread avatars if profile image is disabled by config', () => {
+    getConfig.mockReturnValue({ ...actualGetConfig(), ENABLE_PROFILE_IMAGE: 'false' });
     const { container } = renderComponent();
     const avatar = container.querySelector('.outline-staff, .outline-anonymous');
     expect(avatar).toBeInTheDocument();
+    expect(screen.getByAltText('test-user')).toHaveAttribute('src', 'http://fallback-avatar.png');
   });
 
   it('applies anonymous class if no color class is found', () => {
@@ -71,7 +87,7 @@ describe('CommentHeader', () => {
 
   it('adds margin-top if alert banner is visible', () => {
     useAlertBannerVisible.mockReturnValue(true);
-    const { container } = renderComponent();
-    expect(container.firstChild).toHaveClass('mt-2');
+    renderComponent();
+    expect(screen.getByAltText('test-user').closest('.justify-content-between')).toHaveClass('mt-2');
   });
 });

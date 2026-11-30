@@ -1,64 +1,57 @@
 import React from 'react';
 
 import {
-  fireEvent, render, screen, waitFor, within,
+  fireEvent, screen, waitFor, within,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
-import { IntlProvider } from 'react-intl';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { Factory } from 'rosie';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
 import { PostActionsBar } from '../../components';
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
-import DiscussionContext from '../common/context';
-import { getDiscussionsConfigUrl } from '../data/api';
-import fetchCourseConfig from '../data/thunks';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
 import { getUserProfileApiUrl, learnersApiUrl } from './data/api';
-import { fetchLearners } from './data/thunks';
 import LearnersView from './LearnersView';
 
 import './data/__factories__';
 
-let store;
+let queryClient;
 let axiosMock;
 const courseId = 'course-v1:edX+TestX+Test_Course';
 let container;
 
 function renderComponent() {
-  const wrapper = render(
-    <IntlProvider locale="en">
-      <AppProvider store={store} wrapWithRouter={false}>
-        <DiscussionContext.Provider value={{
-          page: 'learners',
-          learnerUsername: 'learner-1',
-          courseId,
-        }}
-        >
-          <MemoryRouter initialEntries={[`/${courseId}/`]}>
-            <Routes>
-              <Route
-                path="/:courseId/"
-                element={(
-                  <>
-                    <PostActionsBar />
-                    <LearnersView />
-                  </>
-                )}
-              />
-            </Routes>
-          </MemoryRouter>
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+  const wrapper = renderWithProviders(
+    <Routes>
+      <Route
+        path="/:courseId/"
+        element={(
+          <>
+            <PostActionsBar />
+            <LearnersView />
+          </>
+        )}
+      />
+    </Routes>,
+    {
+      queryClient,
+      route: `/${courseId}/`,
+      discussionContext: {
+        page: 'learners',
+        learnerUsername: 'learner-1',
+        courseId,
+      },
+    },
   );
   container = wrapper.container;
 }
+
+const learnerRequests = () => axiosMock.history.get.filter(request => request.url === learnersApiUrl(courseId));
 
 describe('LearnersView', () => {
   beforeEach(async () => {
@@ -71,59 +64,98 @@ describe('LearnersView', () => {
       },
     });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    store = initializeStore();
+    queryClient = createTestQueryClient();
     Factory.resetAll();
   });
 
-  async function setUpLearnerMockResponse(
+  afterEach(() => {
+    axiosMock.reset();
+  });
+
+  /**
+   * Mock the learners list. The list without a search is built once, so every page and
+   * every refetch returns the same learners. A search returns `search.count` learners.
+   */
+  function setUpLearnerMockResponse({
     count = 3,
     pageSize = 6,
-    page = 1,
-    username = ['learner-1', 'learner-2', 'learner-3'],
-    searchText = null,
     activeFlags = null,
     inactiveFlags = null,
-  ) {
+    search = { count: 0 },
+  } = {}) {
     Factory.resetAll();
     const learnersData = Factory.build('learnersResult', {}, {
       count,
       pageSize,
-      page,
+      page: 1,
       activeFlags,
       inactiveFlags,
     });
     axiosMock.onGet(learnersApiUrl(courseId))
-      .reply(() => [200, learnersData]);
+      .reply((config) => {
+        if (config.params.username) {
+          return [200, Factory.build('learnersResult', {}, {
+            count: search.count,
+            pageSize: search.count,
+            page: 1,
+            activeFlags: 1,
+          })];
+        }
+        return [200, learnersData];
+      });
 
-    axiosMock.onGet(`${getUserProfileApiUrl()}?username=${username.join()}`)
-      .reply(() => [200, Factory.build('learnersProfile', {}, {
-        username,
-      }).profiles]);
-    await executeThunk(fetchLearners(courseId, { usernameSearch: searchText }), store.dispatch, store.getState);
+    axiosMock.onGet(new RegExp(`^${getUserProfileApiUrl()}`))
+      .reply((config) => {
+        const usernames = new URL(config.url).searchParams.get('username').split(',').filter(Boolean);
+        return [200, Factory.build('learnersProfile', {}, { usernames }).profiles];
+      });
   }
 
-  async function assignPrivilages(hasModerationPrivileges = false) {
-    axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, {
-      user_is_privileged: true,
+  function assignPrivilages(hasModerationPrivileges = false) {
+    seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+      ...DEFAULT_CONFIG,
       hasModerationPrivileges,
     });
-
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
   }
 
   test('Learners tab is enabled', async () => {
-    await setUpLearnerMockResponse();
-    await assignPrivilages();
-    await waitFor(() => {
-      renderComponent();
-    });
+    setUpLearnerMockResponse();
+    assignPrivilages();
+    renderComponent();
 
-    expect(screen.queryByText('Learner-1')).toBeInTheDocument();
+    expect(await screen.findByText('Learner-1')).toBeInTheDocument();
   });
 
+  test('Waits for the config before requesting learners', async () => {
+    setUpLearnerMockResponse();
+    renderComponent();
+
+    expect(container.querySelector('.spinner-border')).toBeInTheDocument();
+    expect(learnerRequests()).toHaveLength(0);
+  });
+
+  it.each([
+    { hasModerationPrivileges: false, orderBy: 'activity' },
+    { hasModerationPrivileges: true, orderBy: 'flagged' },
+  ])(
+    'requests learners once, ordered by $orderBy, when moderation privileges are $hasModerationPrivileges',
+    async ({ hasModerationPrivileges, orderBy }) => {
+      setUpLearnerMockResponse();
+      assignPrivilages(hasModerationPrivileges);
+      renderComponent();
+
+      await waitFor(() => {
+        expect(container.querySelectorAll('.discussion-post')).toHaveLength(3);
+      });
+      expect(learnerRequests()).toHaveLength(1);
+      expect(learnerRequests()[0].params).toEqual({ order_by: orderBy, page: 1 });
+    },
+  );
+
   test('Most activity should be selected by default for the non-moderator role.', async () => {
-    await setUpLearnerMockResponse();
-    await renderComponent();
+    setUpLearnerMockResponse();
+    assignPrivilages();
+    renderComponent();
 
     const filterBar = container.querySelector('.collapsible-trigger');
 
@@ -139,48 +171,52 @@ describe('LearnersView', () => {
   });
 
   it.each([
-    { searchBy: 'sort-recency', result: 3 },
-    { searchBy: 'sort-activity', result: 3 },
-    { searchBy: 'sort-reported', result: 3 },
-  ])('successfully display learners by %s.', async ({ searchBy, result }) => {
-    await setUpLearnerMockResponse();
-    await assignPrivilages(true);
-    await renderComponent();
+    { searchBy: 'sort-recency', result: 3, orderBy: 'recency' },
+    { searchBy: 'sort-activity', result: 3, orderBy: 'activity' },
+    { searchBy: 'sort-reported', result: 3, orderBy: 'flagged' },
+  ])('successfully display learners by %s.', async ({ searchBy, result, orderBy }) => {
+    setUpLearnerMockResponse();
+    assignPrivilages(true);
+    renderComponent();
+    await waitFor(() => {
+      expect(container.querySelectorAll('.discussion-post')).toHaveLength(3);
+    });
 
     const filterBar = container.querySelector('.collapsible-trigger');
     await act(async () => {
       fireEvent.click(filterBar);
     });
 
-    await waitFor(async () => {
-      const activity = container.querySelector(`#${searchBy}`);
-
-      await act(async () => {
-        fireEvent.click(activity);
-      });
-      await waitFor(() => {
-        const learners = container.querySelectorAll('.discussion-post');
-
-        expect(learners).toHaveLength(result);
-      });
+    const activity = container.querySelector(`#${searchBy}`);
+    await act(async () => {
+      fireEvent.click(activity);
     });
+
+    await waitFor(() => {
+      const learners = container.querySelectorAll('.discussion-post');
+
+      expect(learners).toHaveLength(result);
+    });
+    expect(learnerRequests()[learnerRequests().length - 1].params.order_by).toEqual(orderBy);
   });
 
   it('should display a learner\'s list.', async () => {
-    await setUpLearnerMockResponse();
-    await assignPrivilages();
+    setUpLearnerMockResponse();
+    assignPrivilages();
+    renderComponent();
+
     await waitFor(() => {
-      renderComponent();
+      expect(container.querySelectorAll('.discussion-post')).toHaveLength(3);
     });
 
-    const learners = await container.querySelectorAll('.discussion-post');
+    const learners = container.querySelectorAll('.discussion-post');
     const firstLearner = learners.item(0);
     const learnerAvatar = firstLearner.querySelector('[alt=learner-1]');
     const learnerTitle = within(firstLearner).queryByText('Learner-1');
     const stats = firstLearner.querySelectorAll('.icon-size');
 
-    expect(learners).toHaveLength(3);
     expect(learnerAvatar).toBeInTheDocument();
+    expect(learnerAvatar).toHaveAttribute('src', 'http://localhost:18000/static/images/profiles/default_30.png');
     expect(learnerTitle).toBeInTheDocument();
     expect(stats).toHaveLength(2);
   });
@@ -190,31 +226,27 @@ describe('LearnersView', () => {
       searchText: 'hello world',
       output: 'Showing 0 results for',
       learnersCount: 0,
-      username: [],
     },
     {
       searchText: 'learner',
       output: 'Showing 2 results for',
       learnersCount: 2,
-      username:
-        ['learner-1', 'learner-2'],
     },
   ])(
     'should have a search bar with a clear button and \'$output\' results found text.',
     async ({
-      searchText, output, learnersCount, username,
+      searchText, output, learnersCount,
     }) => {
-      await setUpLearnerMockResponse();
-      await assignPrivilages();
-      await renderComponent();
+      setUpLearnerMockResponse({ search: { count: learnersCount } });
+      assignPrivilages();
+      renderComponent();
 
       const searchField = within(container).getByPlaceholderText('Search learners');
       const searchButton = within(container).getByTestId('search-icon');
 
-      await fireEvent.change(searchField, { target: { value: searchText } });
+      fireEvent.change(searchField, { target: { value: searchText } });
       await act(async () => {
         fireEvent.click(searchButton);
-        setUpLearnerMockResponse(learnersCount, learnersCount, 1, username, searchText, 1);
       });
 
       await waitFor(() => {
@@ -226,72 +258,96 @@ describe('LearnersView', () => {
         expect(clearButton).toBeInTheDocument();
         expect(leaners).toHaveLength(learnersCount);
       });
+      expect(learnerRequests()[learnerRequests().length - 1].params.username).toEqual(searchText);
     },
   );
 
+  test('Shows "Searching" while a search is loading, and when it fails', async () => {
+    // Registered first, so it takes precedence over the catch-all handler.
+    axiosMock.onGet(learnersApiUrl(courseId), { params: { order_by: 'activity', page: 1, username: 'oops' } })
+      .reply(500);
+    setUpLearnerMockResponse();
+    assignPrivilages();
+    renderComponent();
+
+    fireEvent.change(within(container).getByPlaceholderText('Search learners'), { target: { value: 'oops' } });
+    await act(async () => {
+      fireEvent.click(within(container).getByTestId('search-icon'));
+    });
+
+    expect(within(container).getByText('Searching...')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(queryClient.getQueryCache().find({
+        queryKey: ['org.openedx.frontend.app.discussions', 'learners', courseId, {
+          orderBy: 'activity', usernameSearch: 'oops',
+        }],
+      }).state.status).toEqual('error');
+    });
+    expect(within(container).getByText('Searching...')).toBeInTheDocument();
+  });
+
   test('When click on the clear button it should move to a list of all learners.', async () => {
-    await setUpLearnerMockResponse();
-    await assignPrivilages(true);
-    await renderComponent();
+    setUpLearnerMockResponse({ search: { count: 2 } });
+    assignPrivilages(true);
+    renderComponent();
 
     const searchField = within(container).getByPlaceholderText('Search learners');
     const searchButton = within(container).getByTestId('search-icon');
-    let clearButton;
 
-    await fireEvent.change(searchField, { target: { value: 'learner' } });
+    fireEvent.change(searchField, { target: { value: 'learner' } });
     await act(async () => {
       fireEvent.click(searchButton);
-      setUpLearnerMockResponse(2, 2, 1, ['learner-1', 'learner-2'], 'learner');
     });
 
+    const clearButton = await within(container).findByText('Clear results');
     await waitFor(() => {
-      clearButton = within(container).queryByText('Clear results');
+      expect(container.querySelectorAll('.discussion-post')).toHaveLength(2);
     });
     await act(async () => fireEvent.click(clearButton));
+
     await waitFor(() => {
-      setUpLearnerMockResponse();
+      expect(container.querySelectorAll('.discussion-post')).toHaveLength(3);
     });
-
-    const learners = container.querySelectorAll('.discussion-post');
-
-    expect(learners).toHaveLength(3);
+    expect(within(container).queryByText('Clear results')).not.toBeInTheDocument();
   });
 
   it(
     'should display reported and previously reported message by passing activeFlags or inactiveFlags',
     async () => {
-      await setUpLearnerMockResponse(2, 2, 1, ['learner-1', 'learner-2'], '', 1, 1);
-      await assignPrivilages(true);
-      await renderComponent();
-      await waitFor(() => container.querySelector('.text-danger'));
+      setUpLearnerMockResponse({
+        count: 2, pageSize: 2, activeFlags: 1, inactiveFlags: 1,
+      });
+      assignPrivilages(true);
+      renderComponent();
 
-      const reportedIcon = container.querySelector('.text-danger');
+      const reportedIcon = await waitFor(() => {
+        const icon = container.querySelector('.text-danger');
+        expect(icon).toBeInTheDocument();
+        return icon;
+      });
 
       await act(async () => fireEvent.mouseEnter(reportedIcon));
 
-      const reported = await screen.getByText('2 reported');
-      const previouslyReported = screen.getByText('1 previously reported');
-
-      expect(reportedIcon).toBeInTheDocument();
-      expect(reported).toBeInTheDocument();
-      expect(previouslyReported).toBeInTheDocument();
+      expect(screen.getByText('2 reported')).toBeInTheDocument();
+      expect(screen.getByText('1 previously reported')).toBeInTheDocument();
     },
   );
 
   it('should display load more button and display more learners by clicking on button.', async () => {
-    await setUpLearnerMockResponse();
-    await assignPrivilages(true);
-    await renderComponent();
+    setUpLearnerMockResponse();
+    assignPrivilages(true);
+    renderComponent();
 
-    await waitFor(() => container.querySelector('[data-testid="load-more-learners"]'));
-
-    const loadMoreButton = container.querySelector('[data-testid="load-more-learners"]');
+    const loadMoreButton = await screen.findByTestId('load-more-learners');
 
     await act(async () => {
       fireEvent.click(loadMoreButton);
     });
 
+    await waitFor(() => {
+      expect(container.querySelectorAll('.discussion-post')).toHaveLength(6);
+    });
     expect(loadMoreButton).not.toBeInTheDocument();
-    expect(container.querySelectorAll('.discussion-post')).toHaveLength(6);
+    expect(learnerRequests()[learnerRequests().length - 1].params.page).toEqual(2);
   });
 });

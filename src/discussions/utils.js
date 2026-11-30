@@ -7,18 +7,16 @@ import {
 } from '@openedx/paragon/icons';
 import { getIn } from 'formik';
 import { uniqBy } from 'lodash';
-import { useSelector } from 'react-redux';
 import {
   generatePath, matchPath, useLocation,
 } from 'react-router-dom';
 
 import { getConfig } from '@edx/frontend-platform';
 
-import { DENIED, LOADED } from '../components/NavigationBar/data/slice';
+import { DENIED, LOADED } from '../components/NavigationBar/data/constants';
 import {
   ContentActions, Routes, ThreadType,
 } from '../data/constants';
-import { ContentSelectors } from './data/constants';
 import PostCommentsContext from './post-comments/postCommentsContext';
 import messages from './messages';
 
@@ -186,9 +184,13 @@ export const ACTIONS_LIST = [
   },
 ];
 
-export function useActions(contentType, id) {
+/**
+ * The actions the user may take on a thread or comment.
+ * @param {object} contentObject The thread or comment.
+ */
+export function useActions(contentObject) {
   const { postType } = useContext(PostCommentsContext);
-  const content = { ...useSelector(ContentSelectors[contentType](id)), postType };
+  const content = { ...contentObject, postType };
 
   const checkConditions = useCallback((item, conditions) => (
     conditions

@@ -6,13 +6,12 @@ import { Search } from '@openedx/paragon/icons';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { RequestStatus } from '../data/constants';
 import messages from '../discussions/posts/post-actions-bar/messages';
 
 const SearchInfo = ({
   count,
   text,
-  loadingStatus,
+  isLoading,
   onClear,
   textSearchRewrite,
 }) => {
@@ -22,7 +21,7 @@ const SearchInfo = ({
     <div className="d-flex flex-row border-bottom border-light-400">
       <Icon src={Search} className="justify-content-start ml-3.5 mr-2 mb-2 mt-2.5" />
       <Button variant="" size="inline" className="text-justify p-2">
-        {loadingStatus === RequestStatus.SUCCESSFUL && (
+        {!isLoading && (
           textSearchRewrite ? (
             intl.formatMessage(messages.searchRewriteInfo, {
               searchString: text,
@@ -33,7 +32,7 @@ const SearchInfo = ({
             intl.formatMessage(messages.searchInfo, { count, text })
           )
         )}
-        {loadingStatus !== RequestStatus.SUCCESSFUL && intl.formatMessage(messages.searchInfoSearching)}
+        {isLoading && intl.formatMessage(messages.searchInfoSearching)}
       </Button>
       <Button variant="link" size="inline" className="ml-auto mr-3" onClick={onClear} style={{ minWidth: '26%' }}>
         {intl.formatMessage(messages.clearSearch)}
@@ -45,7 +44,7 @@ const SearchInfo = ({
 SearchInfo.propTypes = {
   count: PropTypes.number.isRequired,
   text: PropTypes.string.isRequired,
-  loadingStatus: PropTypes.string.isRequired,
+  isLoading: PropTypes.bool.isRequired,
   textSearchRewrite: PropTypes.string,
   onClear: PropTypes.func,
 };
