@@ -1,15 +1,13 @@
 import React from 'react';
 
-import { useSelector } from 'react-redux';
-
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { selectTopics } from '../data/selectors';
+import { useCourseTopicsV3 } from '../data/apiHooks';
 import messages from '../messages';
 
 const NoResults = () => {
   const intl = useIntl();
-  const topics = useSelector(selectTopics);
+  const { topics } = useCourseTopicsV3();
 
   const title = messages.nothingHere;
   let helpMessage = '';

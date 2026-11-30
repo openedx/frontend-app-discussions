@@ -1,20 +1,25 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
-import { IntlProvider } from 'react-intl';
-import { useSelector } from 'react-redux';
-import { MemoryRouter } from 'react-router-dom';
+import { screen } from '@testing-library/react';
 
-import { getConfig } from '@edx/frontend-platform';
+import { getConfig, initializeMockApp } from '@edx/frontend-platform';
 
 import { AvatarOutlineAndLabelColors, ThreadType } from '../../../data/constants';
-import DiscussionContext from '../../common/context';
+import { createTestQueryClient } from '../../../tests/queryClient';
+import { renderWithProviders } from '../../../tests/render';
 import { useAlertBannerVisible } from '../../data/hooks';
+import { threadKeys } from '../data/apiHooks';
 import PostHeader, { PostAvatar } from './PostHeader';
 
-jest.mock('react-redux', () => ({ useSelector: jest.fn() }));
-jest.mock('@edx/frontend-platform', () => ({ getConfig: jest.fn() }));
-jest.mock('../../data/hooks', () => ({ useAlertBannerVisible: jest.fn() }));
+// Only `getConfig` is mocked: other modules call the rest of the package (`ensureConfig`...) on import.
+jest.mock('@edx/frontend-platform', () => {
+  const actual = jest.requireActual('@edx/frontend-platform');
+  return { ...actual, getConfig: jest.fn(actual.getConfig) };
+});
+jest.mock('../../data/hooks', () => ({
+  ...jest.requireActual('../../data/hooks'),
+  useAlertBannerVisible: jest.fn(),
+}));
 
 const defaultPostUsers = {
   'test-user': {
@@ -25,21 +30,22 @@ const defaultPostUsers = {
 const ctxValue = { courseId: 'course-v1:edX+DemoX+Demo_Course', enableInContextSidebar: false };
 
 function renderWithContext(ui) {
-  return render(
-    <IntlProvider locale="en">
-      <MemoryRouter>
-        <DiscussionContext.Provider value={ctxValue}>
-          {ui}
-        </DiscussionContext.Provider>
-      </MemoryRouter>
-    </IntlProvider>,
-  );
+  const queryClient = createTestQueryClient();
+  // The avatars seen in threads, keyed by camel-cased username.
+  queryClient.setQueryData(threadKeys.avatars(), {
+    testUser: { profile: { image: { imageUrlSmall: 'http://cached-avatar.png' } } },
+  });
+  return renderWithProviders(ui, { queryClient, route: '/', discussionContext: ctxValue });
 }
 
 describe('PostAvatar', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useSelector.mockReturnValue({ imageUrlSmall: 'http://redux-avatar.png' });
+    initializeMockApp({
+      authenticatedUser: {
+        userId: 3, username: 'abc123', administrator: true, roles: [],
+      },
+    });
     getConfig.mockReturnValue({ ENABLE_PROFILE_IMAGE: 'true' });
   });
 
@@ -57,7 +63,7 @@ describe('PostAvatar', () => {
     expect(avatarImg).toHaveAttribute('src', 'http://avatar.test/img.png');
   });
 
-  it('falls back to redux avatar if no profile image', () => {
+  it('falls back to the cached avatar if no profile image', () => {
     renderWithContext(
       <PostAvatar
         author="test-user"
@@ -68,7 +74,7 @@ describe('PostAvatar', () => {
     );
 
     const avatarImg = screen.getByAltText('test-user');
-    expect(avatarImg).toHaveAttribute('src', 'http://redux-avatar.png');
+    expect(avatarImg).toHaveAttribute('src', 'http://cached-avatar.png');
   });
 
   it('applies Staff outline class if authorLabel provided', () => {
@@ -102,7 +108,11 @@ describe('PostAvatar', () => {
 describe('PostHeader', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useSelector.mockReturnValue({ imageUrlSmall: 'http://redux-avatar.png' });
+    initializeMockApp({
+      authenticatedUser: {
+        userId: 3, username: 'abc123', administrator: true, roles: [],
+      },
+    });
     getConfig.mockReturnValue({ ENABLE_PROFILE_IMAGE: 'true' });
     useAlertBannerVisible.mockReturnValue(false);
   });

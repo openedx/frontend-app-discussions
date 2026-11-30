@@ -6,35 +6,33 @@ import {
 } from '@openedx/paragon';
 import { Close } from '@openedx/paragon/icons';
 import classNames from 'classnames';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import Search from '../../../components/Search';
-import { RequestStatus } from '../../../data/constants';
 import DiscussionContext from '../../common/context';
 import withPostingRestrictions from '../../common/withPostingRestrictions';
-import { useUserPostingEnabled } from '../../data/hooks';
 import {
-  selectConfigLoadingStatus,
-  selectContentCreationRateLimited,
-  selectEnableInContext,
-  selectShouldShowEmailConfirmation,
-} from '../../data/selectors';
+  useContentCreationRateLimited,
+  useCourseConfig,
+  useIsCourseConfigLoaded,
+  useShouldShowEmailConfirmation,
+} from '../../data/apiHooks';
+import { useUserPostingEnabled } from '../../data/hooks';
 import { TopicSearchBar as IncontextSearch } from '../../in-context-topics/topic-search';
 import { postMessageToParent } from '../../utils';
-import { showPostEditor } from '../data';
+import { usePostsContext } from '../data/PostsContext';
 import messages from './messages';
 
 import './actionBar.scss';
 
 const PostActionsBar = ({ openRestrictionDialogue }) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
-  const loadingStatus = useSelector(selectConfigLoadingStatus);
-  const enableInContext = useSelector(selectEnableInContext);
-  const shouldShowEmailConfirmation = useSelector(selectShouldShowEmailConfirmation);
-  const contentCreationRateLimited = useSelector(selectContentCreationRateLimited);
+  const { showPostEditor } = usePostsContext();
+  const isConfigLoaded = useIsCourseConfigLoaded();
+  const { enableInContext } = useCourseConfig();
+  const shouldShowEmailConfirmation = useShouldShowEmailConfirmation();
+  const contentCreationRateLimited = useContentCreationRateLimited();
   const isUserPrivilegedInPostingRestriction = useUserPostingEnabled();
   const { enableInContextSidebar, page } = useContext(DiscussionContext);
 
@@ -46,7 +44,7 @@ const PostActionsBar = ({ openRestrictionDialogue }) => {
     if (shouldShowEmailConfirmation || contentCreationRateLimited) {
       openRestrictionDialogue();
     } else {
-      dispatch(showPostEditor());
+      showPostEditor();
     }
   }, [shouldShowEmailConfirmation, openRestrictionDialogue, contentCreationRateLimited]);
 
@@ -62,7 +60,7 @@ const PostActionsBar = ({ openRestrictionDialogue }) => {
           {intl.formatMessage(messages.title)}
         </h4>
       )}
-      {loadingStatus === RequestStatus.SUCCESSFUL && isUserPrivilegedInPostingRestriction && (
+      {isConfigLoaded && isUserPrivilegedInPostingRestriction && (
         <>
           {!enableInContextSidebar && <div className="border-right border-light-400 mx-3" />}
           <Button

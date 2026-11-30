@@ -1,164 +1,133 @@
 import {
-  fireEvent, render, screen, waitFor, within,
+  fireEvent, screen, within,
 } from '@testing-library/react';
-import MockAdapter from 'axios-mock-adapter';
-import { IntlProvider } from 'react-intl';
-import { MemoryRouter } from 'react-router-dom';
 import { Factory } from 'rosie';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { camelCaseObject, initializeMockApp } from '@edx/frontend-platform';
 
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
-import { getCourseConfigApiUrl } from '../data/api';
-import fetchCourseConfig from '../data/thunks';
-import DiscussionContent from '../discussions-home/DiscussionContent';
-import { getCommentsApiUrl } from '../post-comments/data/api';
-import { fetchCommentResponses } from '../post-comments/data/thunks';
-import { getThreadsApiUrl } from '../posts/data/api';
-import { fetchThreads } from '../posts/data/thunks';
-import DiscussionContext from './context';
+import { ContentActions } from '../../data/constants';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
+import PostCommentsContext from '../post-comments/postCommentsContext';
+import { ACTIONS_LIST } from '../utils';
+import HoverCard from './HoverCard';
 
 import '../posts/data/__factories__';
 import '../post-comments/data/__factories__';
 
-const commentsApiUrl = getCommentsApiUrl();
-const threadsApiUrl = getThreadsApiUrl();
-const discussionPostId = 'thread-1';
 const courseId = 'course-v1:edX+TestX+Test_Course';
-let store;
-let axiosMock;
-let container;
+const endorseIcons = ACTIONS_LIST.find(({ id }) => id === 'endorse');
+let queryClient;
 
-async function mockAxiosReturnPagedCommentsResponses() {
-  const parentId = 'comment-1';
-  const commentsResponsesApiUrl = `${commentsApiUrl}${parentId}/`;
-  const paramsTemplate = {
-    page: undefined,
-    page_size: undefined,
-    requested_fields: 'profile_image',
-    reverse_order: true,
+const buildThread = (params = {}) => camelCaseObject(Factory.build('thread', { id: 'thread-1', ...params }, null));
+const buildComment = (params = {}) => camelCaseObject(Factory.build('comment', { id: 'comment-1', ...params }, null));
+
+function renderComponent(content, {
+  config = { isPostingEnabled: true },
+  isClosed = false,
+  ...props
+} = {}) {
+  seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, { ...DEFAULT_CONFIG, ...config });
+  const handlers = {
+    actionHandlers: { [ContentActions.ENDORSE]: jest.fn() },
+    handleResponseCommentButton: jest.fn(),
+    onLike: jest.fn(),
+    onFollow: jest.fn(),
   };
-
-  [1, 2].forEach(async (page) => {
-    axiosMock.onGet(commentsResponsesApiUrl, { params: { ...paramsTemplate, page } }).reply(
-      200,
-      Factory.build('commentsResult', null, {
-        parentId,
-        page,
-        pageSize: 1,
-        count: 2,
-      }),
-    );
-
-    await executeThunk(fetchCommentResponses(parentId), store.dispatch, store.getState);
-  });
-}
-
-function renderComponent(postId) {
-  const wrapper = render(
-    <IntlProvider locale="en">
-      <AppProvider store={store} wrapWithRouter={false}>
-        <DiscussionContext.Provider
-          value={{ courseId, postId, page: 'posts' }}
-        >
-          <MemoryRouter initialEntries={[`/${courseId}/posts/${postId}`]}>
-            <DiscussionContent />
-          </MemoryRouter>
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+  renderWithProviders(
+    <PostCommentsContext.Provider value={{ isClosed, postType: 'discussion' }}>
+      <HoverCard
+        content={content}
+        addResponseCommentButtonMessage="Add response"
+        voted={false}
+        {...handlers}
+        {...props}
+      />
+    </PostCommentsContext.Provider>,
+    { queryClient, discussionContext: { courseId } },
   );
-  container = wrapper.container;
-  return container;
+  return { hoverCard: screen.getByTestId(`hover-card-${content.id}`), ...handlers };
 }
 
 describe('HoverCard', () => {
-  beforeEach(async () => {
+  beforeEach(() => {
     initializeMockApp({
       authenticatedUser: {
         userId: 3,
         username: 'abc123',
         administrator: true,
         roles: [],
-        isPostingEnabled: true,
       },
     });
-
-    store = initializeStore();
     Factory.resetAll();
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    axiosMock.onGet(threadsApiUrl).reply(200, Factory.build('threadsResult'));
-    axiosMock.onGet(`${getCourseConfigApiUrl()}${courseId}/`).reply(200, { isPostingEnabled: true });
-    axiosMock.onGet(commentsApiUrl).reply(200, Factory.build('commentsResult', { can_delete: true }, {
-      threadId: discussionPostId,
-      endorsed: false,
-      pageSize: 1,
-      count: 2,
-      childCount: 2,
-    }));
-
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
-    await executeThunk(fetchThreads(courseId), store.dispatch, store.getState);
-    await mockAxiosReturnPagedCommentsResponses();
+    queryClient = createTestQueryClient();
   });
 
-  test('it should have hover card on post', async () => {
-    renderComponent(discussionPostId);
-    const post = await screen.findByTestId('post-thread-1');
-    expect(within(post).getByTestId('hover-card-thread-1')).toBeInTheDocument();
-  });
+  it('shows add response, like, follow and actions menu for a post', () => {
+    const { hoverCard } = renderComponent(buildThread(), { following: false });
 
-  test('it should have hover card on comment', async () => {
-    await waitFor(() => renderComponent(discussionPostId));
-    const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
-    expect(within(comment).getByTestId('hover-card-comment-1')).toBeInTheDocument();
-  });
-
-  test('it should show add response, like, follow and actions menu for hovered post', async () => {
-    await waitFor(() => renderComponent(discussionPostId));
-    const post = screen.getByTestId('post-thread-1');
-    const hoverCard = within(post).getByTestId('hover-card-thread-1');
-
-    expect(within(hoverCard).queryByRole('button', { name: /Add response/i })).toBeInTheDocument();
+    expect(hoverCard).toHaveAttribute('id', 'hover-card-thread-1');
+    expect(within(hoverCard).getByRole('button', { name: /Add response/i })).toBeInTheDocument();
     expect(within(hoverCard).getByRole('button', { name: /like/i })).toBeInTheDocument();
-    expect(within(hoverCard).queryByRole('button', { name: /follow/i })).toBeInTheDocument();
-    expect(within(hoverCard).queryByRole('button', { name: /actions menu/i })).toBeInTheDocument();
+    expect(within(hoverCard).getByRole('button', { name: /follow/i })).toBeInTheDocument();
+    expect(within(hoverCard).getByRole('button', { name: /actions menu/i })).toBeInTheDocument();
   });
 
-  test('it should show add comment, Endorse, like and actions menu Buttons for hovered comment', async () => {
-    await waitFor(() => renderComponent(discussionPostId));
-    const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
-    const hoverCard = within(comment).getByTestId('hover-card-comment-1');
+  it('shows add comment, endorse, like and actions menu for a comment, without follow', () => {
+    const { hoverCard } = renderComponent(buildComment(), {
+      addResponseCommentButtonMessage: 'Add comment',
+      endorseIcons,
+    });
 
-    expect(within(hoverCard).queryByRole('button', { name: /Add comment/i })).toBeInTheDocument();
+    expect(within(hoverCard).getByRole('button', { name: /Add comment/i })).toBeInTheDocument();
     expect(within(hoverCard).getByRole('button', { name: /Endorse/i })).toBeInTheDocument();
-    expect(within(hoverCard).queryByRole('button', { name: /like/i })).toBeInTheDocument();
-    expect(within(hoverCard).queryByRole('button', { name: /actions menu/i })).toBeInTheDocument();
+    expect(within(hoverCard).getByRole('button', { name: /like/i })).toBeInTheDocument();
+    expect(within(hoverCard).queryByRole('button', { name: /follow/i })).not.toBeInTheDocument();
+    expect(within(hoverCard).getByRole('button', { name: /actions menu/i })).toBeInTheDocument();
   });
 
-  test('it should call onFollow when follow button is clicked', async () => {
-    await waitFor(() => renderComponent(discussionPostId));
-    const post = screen.getByTestId('post-thread-1');
-    const hoverCard = within(post).getByTestId('hover-card-thread-1');
+  it('calls the handlers', () => {
+    const {
+      hoverCard, actionHandlers, handleResponseCommentButton, onLike, onFollow,
+    } = renderComponent(buildComment({ editable_fields: ['voted'] }), { endorseIcons, following: true });
 
-    const followBtn = within(hoverCard).getByRole('button', { name: /follow/i });
-    fireEvent.click(followBtn);
+    fireEvent.click(within(hoverCard).getByRole('button', { name: /Add response/i }));
+    fireEvent.click(within(hoverCard).getByRole('button', { name: /Endorse/i }));
+    fireEvent.click(within(hoverCard).getByRole('button', { name: /like/i }));
+    fireEvent.click(within(hoverCard).getByRole('button', { name: /follow/i }));
 
-    expect(followBtn).toBeEnabled();
+    expect(handleResponseCommentButton).toHaveBeenCalledTimes(1);
+    expect(actionHandlers[ContentActions.ENDORSE]).toHaveBeenCalledTimes(1);
+    expect(onLike).toHaveBeenCalledTimes(1);
+    expect(onFollow).toHaveBeenCalledTimes(1);
   });
 
-  test('it should call onLike when Like button is clicked', async () => {
-    await waitFor(() => renderComponent(discussionPostId));
+  it('enables like only when the content can be voted on', () => {
+    renderComponent(buildThread({ editable_fields: ['voted'] }));
+    renderComponent(buildThread({ id: 'thread-2', editable_fields: [] }));
 
-    const post = screen.getByTestId('post-thread-1');
-    const hoverCard = within(post).getByTestId('hover-card-thread-1');
+    expect(within(screen.getByTestId('hover-card-thread-1')).getByRole('button', { name: /like/i })).toBeEnabled();
+    expect(within(screen.getByTestId('hover-card-thread-2')).getByRole('button', { name: /like/i })).toBeDisabled();
+  });
 
-    const likeBtn = within(hoverCard).getByRole('button', { name: /like/i });
-    fireEvent.click(likeBtn);
+  it('disables add response in a closed post', () => {
+    const { hoverCard } = renderComponent(buildThread(), { isClosed: true });
 
-    expect(likeBtn).toBeEnabled();
+    expect(within(hoverCard).getByRole('button', { name: /Add response/i })).toBeDisabled();
+  });
+
+  it('hides add response from learners when posting is disabled', () => {
+    const { hoverCard } = renderComponent(buildThread(), { config: { isPostingEnabled: false } });
+
+    expect(within(hoverCard).queryByRole('button', { name: /Add response/i })).not.toBeInTheDocument();
+  });
+
+  it('shows add response to moderators when posting is disabled', () => {
+    const { hoverCard } = renderComponent(buildThread(), {
+      config: { isPostingEnabled: false, hasModerationPrivileges: true },
+    });
+
+    expect(within(hoverCard).getByRole('button', { name: /Add response/i })).toBeInTheDocument();
   });
 });

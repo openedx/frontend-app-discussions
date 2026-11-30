@@ -7,11 +7,10 @@ import {
 import {
   Locked, People, StarFilled, StarOutline,
 } from '@openedx/paragon/icons';
-import { useDispatch } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { updateExistingThread } from '../data/thunks';
+import { useUpdateThread } from '../data/apiHooks';
 import LikeButton from './LikeButton';
 import messages from './messages';
 
@@ -25,11 +24,11 @@ const PostFooter = ({
   voted,
   voteCount,
 }) => {
-  const dispatch = useDispatch();
+  const { mutate: updateThread } = useUpdateThread();
   const intl = useIntl();
 
   const handlePostLike = useCallback(() => {
-    dispatch(updateExistingThread(id, { voted: !voted }));
+    updateThread({ threadId: id, voted: !voted });
   }, [id, voted]);
 
   return (
@@ -53,7 +52,7 @@ const PostFooter = ({
             src={following ? StarFilled : StarOutline}
             onClick={(e) => {
               e.preventDefault();
-              dispatch(updateExistingThread(id, { following: !following }));
+              updateThread({ threadId: id, following: !following });
               return true;
             }}
             iconAs={Icon}

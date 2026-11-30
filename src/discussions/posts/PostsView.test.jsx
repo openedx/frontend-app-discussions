@@ -1,25 +1,25 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
-import { IntlProvider } from 'react-intl';
 import {
-  generatePath, MemoryRouter, Route, Routes,
+  generatePath, Route, Routes,
 } from 'react-router-dom';
 import { Factory } from 'rosie';
 
-import { initializeMockApp } from '@edx/frontend-platform';
+import { camelCaseObject, initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
+import { courseBlocksQuery } from '../../data/apiHooks';
 import { getApiBaseUrl, Routes as ROUTES, ThreadType } from '../../data/constants';
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
 import { getCohortsApiUrl } from '../cohorts/data/api';
-import DiscussionContext from '../common/context';
-import { fetchConfigSuccess } from '../data/slices';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
 import { getCoursesApiUrl } from '../learners/data/api';
-import fetchCourseTopics from '../topics/data/thunks';
+import { courseTopicsQuery } from '../topics/data/apiHooks';
 import { getThreadsApiUrl } from './data/api';
+import { threadKeys } from './data/apiHooks';
+import { PostsProvider } from './data/PostsContext';
 import { PostsView } from './index';
 
 import './data/__factories__';
@@ -30,12 +30,12 @@ const courseId = 'course-v1:edX+TestX+Test_Course';
 const coursesApiUrl = getCoursesApiUrl();
 const threadsApiUrl = getThreadsApiUrl();
 const topicsApiUrl = `${getApiBaseUrl()}/api/discussion/v1/course_topics/${courseId}`;
-let store;
+let queryClient;
 let axiosMock;
 const username = 'abc123';
 
 async function renderComponent({
-  postId, topicId, category, myPosts, enableInContextSidebar = false,
+  postId, topicId, category, myPosts, enableInContextSidebar = false, postsState,
 } = { myPosts: false }) {
   let path = generatePath(ROUTES.POSTS.ALL_POSTS, { courseId });
   let page = 'posts';
@@ -52,35 +52,33 @@ async function renderComponent({
     path = generatePath(ROUTES.POSTS.MY_POSTS, { courseId });
     page = 'my-posts';
   }
-  await render(
-    <IntlProvider locale="en">
-      <AppProvider store={store} wrapWithRouter={false}>
-        <MemoryRouter initialEntries={[path]}>
-          <DiscussionContext.Provider value={{
-            courseId,
-            postId,
-            topicId,
-            category,
-            page,
-            enableInContextSidebar,
-          }}
-          >
-            <Routes>
-              {
-                [
-                  ROUTES.POSTS.PATH,
-                  ROUTES.POSTS.MY_POSTS,
-                  ROUTES.POSTS.ALL_POSTS,
-                  ROUTES.TOPICS.CATEGORY,
-                ].map((route) => (
-                  <Route key={route} path={route} element={<PostsView />} />
-                ))
-              }
-            </Routes>
-          </DiscussionContext.Provider>
-        </MemoryRouter>
-      </AppProvider>
-    </IntlProvider>,
+  await renderWithProviders(
+    <PostsProvider initialState={postsState}>
+      <Routes>
+        {
+          [
+            ROUTES.POSTS.PATH,
+            ROUTES.POSTS.MY_POSTS,
+            ROUTES.POSTS.ALL_POSTS,
+            ROUTES.TOPICS.CATEGORY,
+          ].map((route) => (
+            <Route key={route} path={route} element={<PostsView />} />
+          ))
+        }
+      </Routes>
+    </PostsProvider>,
+    {
+      queryClient,
+      route: path,
+      discussionContext: {
+        courseId,
+        postId,
+        topicId,
+        category,
+        page,
+        enableInContextSidebar,
+      },
+    },
   );
 }
 
@@ -96,6 +94,7 @@ describe('PostsView', () => {
       },
     });
     Factory.resetAll();
+    queryClient = createTestQueryClient();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     axiosMock.onGet(getCohortsApiUrl(courseId)).reply(200, Factory.buildList('cohort', 1));
     axiosMock.onGet(threadsApiUrl)
@@ -104,12 +103,18 @@ describe('PostsView', () => {
         if (args.params.author) {
           threadAttrs.author = args.params.author;
         }
-        return [200, Factory.build('threadsResult', {}, {
+        const result = Factory.build('threadsResult', {}, {
           topicId: undefined,
           count: threadCount,
           threadAttrs,
           pageSize: 6,
-        })];
+        });
+        // Like the server, only return the threads of the requested topics.
+        if (args.params.topic_id) {
+          const topicIds = args.params.topic_id.split(',');
+          result.results = result.results.filter(thread => topicIds.includes(thread.topic_id));
+        }
+        return [200, result];
       });
     axiosMock
       .onGet(topicsApiUrl)
@@ -119,27 +124,30 @@ describe('PostsView', () => {
       });
   });
 
-  function setupStore(data = {}) {
-    const storeData = {
-      blocks: { blocks: { 'test-usage-key': { topics: ['some-topic-2', 'some-topic-0'] } } },
-      config: { hasModerationPrivileges: true },
-      ...data,
-    };
-    store = initializeStore(storeData);
-    store.dispatch(fetchConfigSuccess({}));
+  function setupData({ config = {}, blocks = {} } = {}) {
+    seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+      ...DEFAULT_CONFIG,
+      hasModerationPrivileges: true,
+      ...config,
+    });
+    seedQueryData(queryClient, courseBlocksQuery(courseId, username).queryKey, {
+      blocks: { 'test-usage-key': { topics: ['some-topic-2', 'some-topic-0'] }, ...blocks },
+      topics: {},
+      chapters: [],
+    });
   }
 
   describe('Basic', () => {
     test('displays a list of all posts', async () => {
-      setupStore();
+      setupData();
       await act(async () => {
         await renderComponent();
       });
-      expect(screen.getAllByText(/this is thread-\d+/i)).toHaveLength(threadCount);
+      expect(await screen.findAllByText(/this is thread-\d+/i)).toHaveLength(threadCount);
     });
 
     test('displays a list of user posts', async () => {
-      setupStore();
+      setupData();
       axiosMock.onGet(`${coursesApiUrl}${courseId}/learner/`, { username, count_flagged: true })
         .reply(() => {
           const threadAttrs = { previewBody: 'thread preview body', author: username };
@@ -155,30 +163,29 @@ describe('PostsView', () => {
         await renderComponent({ myPosts: true });
       });
 
-      expect(screen.getAllByText('abc123')).toHaveLength(threadCount);
+      expect(await screen.findAllByText('abc123')).toHaveLength(threadCount);
     });
 
     test('displays a list of posts in a topic', async () => {
-      setupStore();
+      setupData();
       await act(async () => {
         await renderComponent({ topicId: 'test-topic-1' });
       });
-      expect(screen.getAllByText(/this is thread-\d+ in topic test-topic-1/i)).toHaveLength(Math.ceil(threadCount / 3));
+      expect(await screen.findAllByText(/this is thread-\d+ in topic test-topic-1/i))
+        .toHaveLength(Math.ceil(threadCount / 3));
     });
 
     test.each([true, false])(
       'displays a list of posts in a category with grouping at subsection = %s',
       async (grouping) => {
-        setupStore({
+        setupData({
           blocks: {
-            blocks: {
-              'test-usage-key': {
-                type: 'vertical',
-                topics: ['test-topic-2', 'test-topic-0'],
-                parent: 'test-seq-key',
-              },
-              'test-seq-key': { type: 'sequential', topics: ['test-topic-0', 'test-topic-1', 'test-topic-2'] },
+            'test-usage-key': {
+              type: 'vertical',
+              topics: ['test-topic-2', 'test-topic-0'],
+              parent: 'test-seq-key',
             },
+            'test-seq-key': { type: 'sequential', topics: ['test-topic-0', 'test-topic-1', 'test-topic-2'] },
           },
           config: { groupAtSubsection: grouping, hasModerationPrivileges: true, provider: 'openedx' },
         });
@@ -186,15 +193,107 @@ describe('PostsView', () => {
           await renderComponent({ category: 'test-usage-key', enableInContextSidebar: true, p: true });
         });
         const topicThreadCount = Math.ceil(threadCount / 3);
-        expect(screen.queryAllByText(/this is thread-\d+ in topic test-topic-2/i))
+        expect(await screen.findAllByText(/this is thread-\d+ in topic test-topic-2/i))
           .toHaveLength(topicThreadCount);
         expect(screen.queryAllByText(/this is thread-\d+ in topic test-topic-0/i))
           .toHaveLength(topicThreadCount);
         // When grouping is enabled, topic 1 will be shown, but not otherwise.
         expect(screen.queryAllByText(/this is thread-\d+ in topic test-topic-1/i))
-          .toHaveLength(grouping ? topicThreadCount : 2);
+          .toHaveLength(grouping ? topicThreadCount : 0);
       },
     );
+
+    test('shows the search results and clears the search', async () => {
+      setupData();
+      await act(async () => {
+        await renderComponent({ postsState: { filters: { search: 'thread' } } });
+      });
+
+      expect(await screen.findByText('Showing 6 results for "thread"')).toBeInTheDocument();
+      expect(axiosMock.history.get[axiosMock.history.get.length - 1].params).toMatchObject({ text_search: 'thread' });
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Clear results'));
+      });
+
+      expect(screen.queryByText(/Showing 6 results/i)).not.toBeInTheDocument();
+      expect(axiosMock.history.get[axiosMock.history.get.length - 1].params.text_search).toBeUndefined();
+    });
+
+    test('shows "Searching..." while a search fails', async () => {
+      setupData();
+      axiosMock.reset();
+      axiosMock.onGet(threadsApiUrl).reply(500);
+      await act(async () => {
+        await renderComponent({ postsState: { filters: { search: 'thread' } } });
+      });
+
+      await waitFor(() => expect(axiosMock.history.get.length).toBeGreaterThanOrEqual(4));
+      expect(screen.getByText('Searching...')).toBeInTheDocument();
+    });
+
+    test.each([
+      { postsState: undefined, shown: true },
+      { postsState: { filters: { search: 'thread' } }, shown: false },
+      { postsState: { filters: { cohort: '1' } }, shown: false },
+      { postsState: { sortedBy: 'voteCount' }, shown: false },
+    ])('puts a direct-linked post below the pinned ones, unless filtered or sorted ($postsState)', async ({ postsState, shown }) => {
+      setupData();
+      queryClient.setQueryData(threadKeys.detail('direct-thread'), camelCaseObject(Factory.build('thread', {
+        id: 'direct-thread', title: 'Direct thread', pinned: false,
+      })));
+      Factory.reset('thread');
+      await act(async () => {
+        await renderComponent({ postId: 'direct-thread', postsState });
+      });
+      await screen.findAllByText(/this is thread-\d+/i);
+
+      const titles = screen.getAllByText(/this is thread-\d+|direct thread/i).map(node => node.textContent);
+      if (shown) {
+        // Threads 1 and 2 are pinned.
+        expect(titles.slice(0, 2)).toEqual([
+          'This is Thread-1 in topic test-topic-1', 'This is Thread-2 in topic test-topic-2',
+        ]);
+        expect(titles.indexOf('Direct thread')).toEqual(2);
+        expect(titles).toHaveLength(threadCount + 1);
+      } else {
+        expect(titles).not.toContain('Direct thread');
+      }
+    });
+
+    test('shows no results for a filtered empty list', async () => {
+      setupData();
+      axiosMock.reset();
+      axiosMock.onGet(threadsApiUrl).reply(200, Factory.build('threadsResult', {}, { count: 0 }));
+      await act(async () => {
+        await renderComponent({ postsState: { filters: { search: 'nothing' } } });
+      });
+
+      expect(await screen.findByText('No results found')).toBeInTheDocument();
+    });
+
+    test('loads more posts', async () => {
+      setupData();
+      axiosMock.reset();
+      axiosMock.onGet(threadsApiUrl).reply((args) => [200, Factory.build('threadsResult', {}, {
+        topicId: undefined,
+        count: 4,
+        page: args.params.page,
+        pageSize: 2,
+      })]);
+      await act(async () => {
+        await renderComponent();
+      });
+      expect(await screen.findAllByText(/this is thread-\d+/i)).toHaveLength(2);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /load more posts/i }));
+      });
+
+      await waitFor(() => expect(screen.getAllByText(/this is thread-\d+/i)).toHaveLength(4));
+      expect(axiosMock.history.get[axiosMock.history.get.length - 1].params).toMatchObject({ page: 2 });
+      expect(screen.queryByRole('button', { name: /load more posts/i })).not.toBeInTheDocument();
+    });
   });
 
   describe('Filtering', () => {
@@ -206,8 +305,8 @@ describe('PostsView', () => {
     }
 
     beforeEach(async () => {
-      setupStore();
-      await executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
+      setupData();
+      await queryClient.fetchQuery(courseTopicsQuery(courseId));
 
       await act(async () => {
         await renderComponent();
@@ -218,6 +317,7 @@ describe('PostsView', () => {
       await act(async () => {
         fireEvent.click(dropDownButton);
       });
+      await screen.findByLabelText('cohort 1');
     });
 
     test('test that the filter bar works', async () => {

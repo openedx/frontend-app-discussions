@@ -2,22 +2,17 @@ import {
   useCallback, useContext, useEffect, useMemo,
 } from 'react';
 
-import { useDispatch, useSelector } from 'react-redux';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { v4 as uuidv4 } from 'uuid';
 
 import { sendTrackEvent } from '@edx/frontend-platform/analytics';
 
-import { EndorsementStatus } from '../../../data/constants';
-import useDispatchWithState from '../../../data/hooks';
 import DiscussionContext from '../../common/context';
-import { selectThread } from '../../posts/data/selectors';
-import { markThreadAsRead } from '../../posts/data/thunks';
+import { useMarkThreadAsRead, useThread } from '../../posts/data/apiHooks';
 import { filterPosts } from '../../utils';
-import {
-  selectCommentSortOrder, selectDraftComments, selectDraftResponses,
-  selectThreadComments, selectThreadCurrentPage, selectThreadHasMorePages,
-} from './selectors';
-import { fetchThreadComments } from './thunks';
+import { threadCommentsQuery, useThreadComments } from './apiHooks';
+import { useCommentsContext } from './CommentsContext';
+import { useDraftsContext } from './DraftsContext';
 
 const trackLoadMoreEvent = (postId, params) => (
   sendTrackEvent(
@@ -29,33 +24,45 @@ const trackLoadMoreEvent = (postId, params) => (
   )
 );
 
+const NO_THREAD = {};
+
+/**
+ * The open thread. The caller (`PostCommentsView`) is the fetching owner of its query.
+ * Marks the thread as read when it is opened.
+ * @returns {{thread: object, isLoading: boolean}} `thread` is `{}` until it is loaded.
+ */
 export function usePost(postId) {
-  const dispatch = useDispatch();
-  const thread = useSelector(selectThread(postId));
+  const { data: thread, isLoading } = useThread(postId);
+  const { mutate: markThreadAsRead } = useMarkThreadAsRead();
 
   useEffect(() => {
     if (thread && !thread.read) {
-      dispatch(markThreadAsRead(postId));
+      markThreadAsRead(postId);
     }
   }, [postId]);
 
-  return thread || {};
+  return { thread: thread || NO_THREAD, isLoading };
 }
 
+/**
+ * The responses to the open thread. The caller (`CommentsView`) is the fetching owner of
+ * their query.
+ */
 export function usePostComments(threadType) {
-  const { enableInContextSidebar, postId } = useContext(DiscussionContext);
-  const [isLoading, dispatch] = useDispatchWithState();
-  const comments = useSelector(selectThreadComments(postId));
-  const reverseOrder = useSelector(selectCommentSortOrder);
-  const hasMorePages = useSelector(selectThreadHasMorePages(postId));
-  const currentPage = useSelector(selectThreadCurrentPage(postId));
+  const { postId } = useContext(DiscussionContext);
+  const { sortOrder: reverseOrder } = useCommentsContext();
+  const {
+    comments, data, isLoading: isLoadingFirstPage, isFetchingNextPage, hasNextPage, fetchNextPage,
+  } = useThreadComments(postId, { threadType });
+  const pageParams = data?.pageParams;
+  const currentPage = pageParams?.[pageParams.length - 1] ?? null;
 
-  const endorsedCommentsIds = useMemo(() => (
-    [...filterPosts(comments, 'endorsed')].map(comment => comment.id)
+  const endorsedComments = useMemo(() => (
+    [...filterPosts(comments, 'endorsed')]
   ), [comments]);
 
-  const unEndorsedCommentsIds = useMemo(() => (
-    [...filterPosts(comments, 'unendorsed')].map(comment => comment.id)
+  const unEndorsedComments = useMemo(() => (
+    [...filterPosts(comments, 'unendorsed')]
   ), [comments]);
 
   const handleLoadMoreResponses = useCallback(async () => {
@@ -64,50 +71,42 @@ export function usePostComments(threadType) {
       page: currentPage + 1,
       reverseOrder,
     };
-    await dispatch(fetchThreadComments(postId, params));
+    await fetchNextPage();
     trackLoadMoreEvent(postId, params);
-  }, [currentPage, threadType, postId, reverseOrder]);
-
-  useEffect(() => {
-    const abortController = new AbortController();
-
-    dispatch(fetchThreadComments(postId, {
-      threadType,
-      page: 1,
-      reverseOrder,
-      enableInContextSidebar,
-      signal: abortController.signal,
-    }));
-
-    return () => {
-      abortController.abort();
-    };
-  }, [postId, threadType, reverseOrder, enableInContextSidebar]);
+  }, [currentPage, threadType, postId, reverseOrder, fetchNextPage]);
 
   return {
-    endorsedCommentsIds,
-    unEndorsedCommentsIds,
-    hasMorePages,
-    isLoading,
+    endorsedComments,
+    unEndorsedComments,
+    hasMorePages: Boolean(hasNextPage),
+    isLoading: isLoadingFirstPage || isFetchingNextPage,
     handleLoadMoreResponses,
   };
 }
 
-export function useCommentsCount(postId) {
-  const discussions = useSelector(selectThreadComments(postId, EndorsementStatus.DISCUSSION));
-  const endorsedQuestions = useSelector(selectThreadComments(postId, EndorsementStatus.ENDORSED));
-  const unendorsedQuestions = useSelector(selectThreadComments(postId, EndorsementStatus.UNENDORSED));
-
-  const commentsLength = useMemo(() => (
-    [...discussions, ...endorsedQuestions, ...unendorsedQuestions].length
-  ), [discussions, endorsedQuestions, unendorsedQuestions]);
-
-  return commentsLength;
+/**
+ * Whether the thread has any responses loaded. Reads `CommentsView`'s query passively.
+ * While the responses load in a new sort order, answers for the previous order, so the
+ * sort dropdown stays put until the new list arrives.
+ */
+export function useHasComments(postId, threadType) {
+  const { enableInContextSidebar } = useContext(DiscussionContext);
+  const { sortOrder } = useCommentsContext();
+  const listParams = { threadType, enableInContextSidebar };
+  const { data: current } = useInfiniteQuery({
+    ...threadCommentsQuery(postId, { ...listParams, reverseOrder: sortOrder }),
+    enabled: false,
+  });
+  const { data: previous } = useInfiniteQuery({
+    ...threadCommentsQuery(postId, { ...listParams, reverseOrder: !sortOrder }),
+    enabled: false,
+  });
+  const data = current ?? previous;
+  return Boolean(data?.pages.some(page => page.comments.length > 0));
 }
 
 export const useDraftContent = () => {
-  const comments = useSelector(selectDraftComments);
-  const responses = useSelector(selectDraftResponses);
+  const { draftComments: comments, draftResponses: responses } = useDraftsContext();
 
   const getObjectByParentId = (data, parentId, isComment, id) => Object.values(data)
     .find(draft => (isComment ? draft.parentId === parentId && (id ? draft.id === id : draft.isNewContent === true)

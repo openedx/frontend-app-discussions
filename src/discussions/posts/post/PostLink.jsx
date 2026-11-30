@@ -4,7 +4,6 @@ import PropTypes from 'prop-types';
 import { Badge, Icon } from '@openedx/paragon';
 import { CheckCircle, PushPin } from '@openedx/paragon/icons';
 import classNames from 'classnames';
-import { useSelector } from 'react-redux';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
@@ -13,14 +12,13 @@ import { AvatarOutlineAndLabelColors, Routes, ThreadType } from '../../../data/c
 import AuthorLabel from '../../common/AuthorLabel';
 import DiscussionContext from '../../common/context';
 import { discussionsPath, isPostPreviewAvailable } from '../../utils';
-import { selectThread } from '../data/selectors';
 import messages from './messages';
 import { PostAvatar } from './PostHeader';
 import PostSummaryFooter from './PostSummaryFooter';
 
 const PostLink = ({
   idx,
-  postId,
+  post,
   showDivider,
 }) => {
   const intl = useIntl();
@@ -37,7 +35,8 @@ const PostLink = ({
     topicId, hasEndorsed, type, author, authorLabel, abuseFlagged, abuseFlaggedCount, read, commentCount,
     unreadCommentCount, id, pinned, previewBody, title, voted, voteCount, following, groupId, groupName, createdAt,
     users: postUsers,
-  } = useSelector(selectThread(postId));
+  } = post;
+  const postId = id;
   const { pathname } = discussionsPath(Routes.COMMENTS.PAGES[page], {
     0: enableInContextSidebar ? 'in-context' : undefined,
     courseId,
@@ -158,7 +157,30 @@ const PostLink = ({
 
 PostLink.propTypes = {
   idx: PropTypes.number,
-  postId: PropTypes.string.isRequired,
+  // The thread to link to.
+  post: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    topicId: PropTypes.string,
+    hasEndorsed: PropTypes.bool,
+    type: PropTypes.string,
+    author: PropTypes.string,
+    authorLabel: PropTypes.string,
+    abuseFlagged: PropTypes.bool,
+    abuseFlaggedCount: PropTypes.oneOfType([PropTypes.number, PropTypes.bool]),
+    read: PropTypes.bool,
+    commentCount: PropTypes.number,
+    unreadCommentCount: PropTypes.number,
+    pinned: PropTypes.bool,
+    previewBody: PropTypes.string,
+    title: PropTypes.string,
+    voted: PropTypes.bool,
+    voteCount: PropTypes.number,
+    following: PropTypes.bool,
+    groupId: PropTypes.number,
+    groupName: PropTypes.string,
+    createdAt: PropTypes.string,
+    users: PropTypes.shape({}),
+  }).isRequired,
   showDivider: PropTypes.bool,
 };
 

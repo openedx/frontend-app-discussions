@@ -1,27 +1,21 @@
 import {
-  fireEvent, render, screen, waitFor,
+  fireEvent, screen, waitFor,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
-import { IntlProvider } from 'react-intl';
 import { Factory } from 'rosie';
 
 import { camelCaseObject, initializeMockApp, snakeCaseObject } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { logError } from '@edx/frontend-platform/logging';
-import { AppProvider } from '@edx/frontend-platform/react';
 
 import { ContentActions } from '../../data/constants';
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
 import { getCourseConfigApiUrl } from '../data/api';
-import fetchCourseConfig from '../data/thunks';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
 import messages from '../messages';
-import { getCommentsApiUrl } from '../post-comments/data/api';
-import { addComment, fetchThreadComments } from '../post-comments/data/thunks';
 import PostCommentsContext from '../post-comments/postCommentsContext';
-import { getThreadsApiUrl } from '../posts/data/api';
-import { fetchThread } from '../posts/data/thunks';
 import { ACTIONS_LIST } from '../utils';
 import ActionsDropdown from './ActionsDropdown';
 
@@ -33,14 +27,11 @@ jest.mock('@edx/frontend-platform/logging', () => ({
   logError: jest.fn(),
 }));
 
-let store;
+let queryClient;
 let axiosMock;
-const commentsApiUrl = getCommentsApiUrl();
-const threadsApiUrl = getThreadsApiUrl();
 const courseId = 'course-v1:edX+TestX+Test_Course';
 const discussionThreadId = 'thread-1';
 const questionThreadId = 'thread-2';
-const commentContent = 'This is a comment for thread-1';
 let discussionThread;
 let questionThread;
 let comment;
@@ -54,36 +45,21 @@ const buildTestContent = (buildParams, testMeta) => {
   return {
     discussion: {
       testFor: 'discussion threads',
-      contentType: 'POST',
       ...camelCaseObject(discussionThread),
       ...testMeta,
     },
     question: {
       testFor: 'question threads',
-      contentType: 'POST',
       ...camelCaseObject(questionThread),
       ...testMeta,
     },
     comment: {
       testFor: 'comments',
-      contentType: 'COMMENT',
       type: 'discussion',
       ...camelCaseObject(comment),
       ...testMeta,
     },
   };
-};
-
-const mockThreadAndComment = async (response) => {
-  axiosMock.onGet(`${threadsApiUrl}${discussionThreadId}/`).reply(200, response);
-  axiosMock.onGet(`${threadsApiUrl}${questionThreadId}/`).reply(200, response);
-  axiosMock.onGet(commentsApiUrl).reply(200, Factory.build('commentsResult'));
-  axiosMock.onPost(commentsApiUrl).reply(200, response);
-
-  await executeThunk(fetchThread(discussionThreadId), store.dispatch, store.getState);
-  await executeThunk(fetchThread(questionThreadId), store.dispatch, store.getState);
-  await executeThunk(fetchThreadComments(discussionThreadId), store.dispatch, store.getState);
-  await executeThunk(addComment(commentContent, discussionThreadId, null), store.dispatch, store.getState);
 };
 
 const canPerformActionTestData = ACTIONS_LIST.flatMap(({
@@ -144,33 +120,28 @@ const canNotPerformActionTestData = ACTIONS_LIST.flatMap(({ action, conditions, 
   return [content.discussion, content.question, content.comment];
 });
 
+// Everything but the render options is the thread or comment.
 const renderComponent = ({
-  id = '',
-  contentType = 'POST',
-  closed = false,
-  type = 'discussion',
   postId = '',
   disabled = false,
   actionHandlers = {},
+  ...content
 } = {}) => {
-  render(
-    <IntlProvider locale="en">
-      <AppProvider store={store}>
-        <PostCommentsContext.Provider value={{
-          isClosed: closed,
-          postType: type,
-          postId,
-        }}
-        >
-          <ActionsDropdown
-            id={id}
-            disabled={disabled}
-            actionHandlers={actionHandlers}
-            contentType={contentType}
-          />
-        </PostCommentsContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+  const { closed = false, type = 'discussion' } = content;
+  renderWithProviders(
+    <PostCommentsContext.Provider value={{
+      isClosed: closed,
+      postType: type,
+      postId,
+    }}
+    >
+      <ActionsDropdown
+        content={content}
+        disabled={disabled}
+        actionHandlers={actionHandlers}
+      />
+    </PostCommentsContext.Provider>,
+    { queryClient, discussionContext: { courseId } },
   );
 };
 
@@ -188,18 +159,17 @@ describe('ActionsDropdown', () => {
         roles: [],
       },
     });
-    store = initializeStore();
+    queryClient = createTestQueryClient();
     Factory.resetAll();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
 
     axiosMock.onGet(`${getCourseConfigApiUrl()}${courseId}/`)
       .reply(200, { isPostingEnabled: true });
 
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseConfigQuery(courseId));
   });
 
   it.each(Object.values(buildTestContent()))('can open drop down if enabled', async (commentOrPost) => {
-    await mockThreadAndComment(commentOrPost);
     renderComponent({ ...commentOrPost });
 
     const openButton = await findOpenActionsDropdownButton();
@@ -211,7 +181,6 @@ describe('ActionsDropdown', () => {
   });
 
   it.each(Object.values(buildTestContent()))('can not open drop down if disabled', async (commentOrPost) => {
-    await mockThreadAndComment(commentOrPost);
     renderComponent({ ...commentOrPost, disabled: true });
 
     const openButton = await findOpenActionsDropdownButton();
@@ -224,7 +193,6 @@ describe('ActionsDropdown', () => {
 
   it('copy link action should be visible on posts', async () => {
     const discussionObject = buildTestContent({ editable_fields: ['copy_link'] }).discussion;
-    await mockThreadAndComment(discussionObject);
     renderComponent({ ...camelCaseObject(discussionObject) });
 
     const openButton = await findOpenActionsDropdownButton();
@@ -237,7 +205,6 @@ describe('ActionsDropdown', () => {
 
   it('copy link action should not be visible on a comment', async () => {
     const commentObject = buildTestContent().comment;
-    await mockThreadAndComment(commentObject);
     renderComponent({ ...camelCaseObject(commentObject) });
 
     const openButton = await findOpenActionsDropdownButton();
@@ -250,7 +217,6 @@ describe('ActionsDropdown', () => {
 
   it('should close the dropdown when pressing escape', async () => {
     const discussionObject = buildTestContent({ editable_fields: ['copy_link'] }).discussion;
-    await mockThreadAndComment(discussionObject);
     renderComponent({ ...camelCaseObject(discussionObject) });
 
     const openButton = await findOpenActionsDropdownButton();
@@ -272,7 +238,6 @@ describe('ActionsDropdown', () => {
   }) => {
     describe(`for ${testFor}`, () => {
       it(`can "${label}" when allowed`, async () => {
-        await mockThreadAndComment(commentOrPost);
         const mockHandler = jest.fn();
         renderComponent({ ...commentOrPost, actionHandlers: { [action]: mockHandler } });
 
@@ -297,7 +262,6 @@ describe('ActionsDropdown', () => {
   }) => {
     describe(`for ${testFor}`, () => {
       it(`can't "${label}" when ${reason}`, async () => {
-        await mockThreadAndComment(commentOrPost);
         renderComponent({ ...commentOrPost });
 
         const openButton = await findOpenActionsDropdownButton();
@@ -316,7 +280,6 @@ describe('ActionsDropdown', () => {
     window.location = { ...originalLocation, search: '?inContextSidebar=true' };
 
     const discussionObject = buildTestContent().discussion;
-    await mockThreadAndComment(discussionObject);
 
     renderComponent({ ...camelCaseObject(discussionObject) });
 
@@ -337,7 +300,6 @@ describe('ActionsDropdown', () => {
     window.location = { ...originalLocation, search: '' };
 
     const discussionObject = buildTestContent().discussion;
-    await mockThreadAndComment(discussionObject);
 
     renderComponent({ ...camelCaseObject(discussionObject) });
 
@@ -380,7 +342,6 @@ describe('ActionsDropdown', () => {
 
   it('calls logError for unknown action', async () => {
     const discussionObject = buildTestContent().discussion;
-    await mockThreadAndComment(discussionObject);
 
     logError.mockClear();
 
@@ -410,12 +371,7 @@ describe('ActionsDropdown', () => {
         editable_fields: ['raw_body'],
       }).discussion;
 
-      await mockThreadAndComment(discussionObject);
-
-      axiosMock.onGet(`${getCourseConfigApiUrl()}${courseId}/`)
-        .reply(200, { isPostingEnabled: false });
-
-      await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+      seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, { ...DEFAULT_CONFIG, isPostingEnabled: false });
 
       renderComponent({ ...discussionObject });
 
@@ -434,12 +390,7 @@ describe('ActionsDropdown', () => {
         editable_fields: ['raw_body'],
       }).discussion;
 
-      await mockThreadAndComment(discussionObject);
-
-      axiosMock.onGet(`${getCourseConfigApiUrl()}${courseId}/`)
-        .reply(200, { isPostingEnabled: true });
-
-      await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+      seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, { ...DEFAULT_CONFIG, isPostingEnabled: true });
 
       renderComponent({ ...discussionObject });
 

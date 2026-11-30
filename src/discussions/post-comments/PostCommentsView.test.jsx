@@ -1,11 +1,13 @@
+import React, { useMemo } from 'react';
+import PropTypes from 'prop-types';
+
 import {
-  act, fireEvent, render, screen, waitFor, within,
+  act, fireEvent, screen, waitFor, within,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
-import { IntlProvider } from 'react-intl';
 import {
-  MemoryRouter, Route, Routes, useLocation,
+  Route, Routes, useLocation,
 } from 'react-router-dom';
 import { Factory } from 'rosie';
 
@@ -13,29 +15,22 @@ import {
   camelCaseObject, getConfig, initializeMockApp, setConfig,
 } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
 import { getCourseMetadataApiUrl } from '../../components/NavigationBar/data/api';
-import fetchTab from '../../components/NavigationBar/data/thunks';
-import { getApiBaseUrl, ThreadType } from '../../data/constants';
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
+import { courseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
+import { getApiBaseUrl, Routes as ROUTES, ThreadType } from '../../data/constants';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
 import { getCohortsApiUrl } from '../cohorts/data/api';
-import fetchCourseCohorts from '../cohorts/data/thunks';
+import { courseCohortsQuery } from '../cohorts/data/apiHooks';
 import DiscussionContext from '../common/context';
-import { getCourseConfigApiUrl, getCourseSettingsApiUrl } from '../data/api';
-import fetchCourseConfig from '../data/thunks';
-import DiscussionContent from '../discussions-home/DiscussionContent';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
 import { getThreadsApiUrl } from '../posts/data/api';
-import { fetchThread, fetchThreads } from '../posts/data/thunks';
-import fetchCourseTopics from '../topics/data/thunks';
-import { getDiscussionTourUrl } from '../tours/data/api';
-import selectTours from '../tours/data/selectors';
-import { fetchDiscussionTours } from '../tours/data/thunks';
-import discussionTourFactory from '../tours/data/tours.factory';
+import { threadListQuery, threadQuery } from '../posts/data/apiHooks';
+import { courseTopicsQuery } from '../topics/data/apiHooks';
+import { useToursContext } from '../tours/data/ToursContext';
 import { getCommentsApiUrl } from './data/api';
-import * as selectors from './data/selectors';
-import { fetchCommentResponses, removeComment } from './data/thunks';
+import PostCommentsView from './PostCommentsView';
 
 import '../posts/data/__factories__';
 import './data/__factories__';
@@ -43,8 +38,6 @@ import '../topics/data/__factories__';
 import '../cohorts/data/__factories__';
 import '../../components/NavigationBar/data/__factories__';
 
-const courseConfigApiUrl = getCourseConfigApiUrl();
-const courseSettingsApiUrl = getCourseSettingsApiUrl();
 const commentsApiUrl = getCommentsApiUrl();
 const threadsApiUrl = getThreadsApiUrl();
 const discussionPostId = 'thread-1';
@@ -52,11 +45,12 @@ const questionPostId = 'thread-2';
 const closedPostId = 'thread-2';
 const courseId = 'course-v1:edX+TestX+Test_Course';
 const topicsApiUrl = `${getApiBaseUrl()}/api/discussion/v1/course_topics/${courseId}`;
-let store;
+const configQueryKey = courseConfigQuery(courseId).queryKey;
+let queryClient;
 let axiosMock;
 let testLocation;
 let container;
-let unmount;
+let rerender;
 
 jest.mock('react-google-recaptcha-v3', () => ({
   useGoogleReCaptcha: jest.fn(),
@@ -74,7 +68,8 @@ async function mockAxiosReturnPagedComments(threadId, threadType = ThreadType.DI
   }));
 }
 
-async function mockAxiosReturnPagedCommentsResponses() {
+// The responses to `comment-1`, one per page. `Comment` fetches them when it mounts.
+function mockAxiosReturnPagedCommentsResponses({ pageSize = 1, count = 2 } = {}) {
   const parentId = 'comment-1';
   const commentsResponsesApiUrl = `${commentsApiUrl}${parentId}/`;
   const paramsTemplate = {
@@ -84,7 +79,7 @@ async function mockAxiosReturnPagedCommentsResponses() {
     reverse_order: true,
   };
 
-  [1, 2].forEach(async (page) => {
+  [1, 2].forEach((page) => {
     axiosMock.onGet(commentsResponsesApiUrl, { params: { ...paramsTemplate, page } }).reply(
       200,
       Factory.build('commentsResult', null, {
@@ -92,18 +87,26 @@ async function mockAxiosReturnPagedCommentsResponses() {
         parentId,
         endorsed: false,
         page,
-        pageSize: 1,
-        count: 2,
+        pageSize,
+        count,
       }),
     );
-
-    await executeThunk(fetchCommentResponses(parentId), store.dispatch, store.getState);
   });
 }
 
 async function getThreadAPIResponse(attr = null) {
-  axiosMock.onGet(`${threadsApiUrl}${discussionPostId}/`).reply(200, Factory.build('thread', attr));
-  await executeThunk(fetchThread(discussionPostId), store.dispatch, store.getState);
+  const thread = Factory.build('thread', attr);
+  axiosMock.onGet(`${threadsApiUrl}${thread.id}/`).reply(200, thread);
+  await queryClient.fetchQuery(threadQuery(thread.id, courseId));
+}
+
+// Seed the course config, merged over what is already cached.
+function seedCourseConfig(config) {
+  seedQueryData(queryClient, configQueryKey, {
+    ...DEFAULT_CONFIG,
+    ...queryClient.getQueryData(configQueryKey),
+    ...config,
+  });
 }
 
 async function setupCourseConfig(
@@ -112,7 +115,7 @@ async function setupCourseConfig(
   hasModerationPrivileges = true,
   contentCreationRateLimited = false,
 ) {
-  axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`).reply(200, {
+  seedCourseConfig({
     hasModerationPrivileges,
     isPostingEnabled: true,
     editReasons: [
@@ -127,8 +130,6 @@ async function setupCourseConfig(
     onlyVerifiedUsersCanPost,
     contentCreationRateLimited,
   });
-  axiosMock.onGet(`${courseSettingsApiUrl}${courseId}/settings`).reply(200, {});
-  await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
 }
 
 const LocationComponent = () => {
@@ -136,58 +137,85 @@ const LocationComponent = () => {
   return null;
 };
 
+const ResponseSortTourStatus = () => {
+  const { enabledByName } = useToursContext();
+  return <div data-testid="response-sort-tour">{String(enabledByName.response_sort)}</div>;
+};
+
+const TestView = ({
+  postId, isClosed, page, showView,
+}) => {
+  const discussionContext = useMemo(() => ({
+    courseId, postId, page, isClosed, topicId: 'topic-id',
+  }), [postId, page, isClosed]);
+
+  return (
+    <DiscussionContext.Provider value={discussionContext}>
+      {showView && (
+        <Routes>
+          {ROUTES.COMMENTS.PATH.map(route => (
+            <Route key={route} path={route} element={<PostCommentsView />} />
+          ))}
+        </Routes>
+      )}
+      <LocationComponent />
+      <ResponseSortTourStatus />
+    </DiscussionContext.Provider>
+  );
+};
+
+TestView.propTypes = {
+  postId: PropTypes.string.isRequired,
+  isClosed: PropTypes.bool,
+  page: PropTypes.string,
+  showView: PropTypes.bool,
+};
+
+TestView.defaultProps = {
+  isClosed: false,
+  page: 'posts',
+  showView: true,
+};
+
 function renderComponent(postId, isClosed = false, page = 'posts', path = `/${courseId}/posts/${postId}`) {
-  const wrapper = render(
-    <IntlProvider locale="en">
-      <AppProvider store={store} wrapWithRouter={false}>
-        <DiscussionContext.Provider
-          value={{
-            courseId, postId, page, isClosed, topicId: 'topic-id',
-          }}
-        >
-          <MemoryRouter initialEntries={[path]}>
-            <DiscussionContent />
-            <Routes>
-              <Route
-                path="*"
-                element={<LocationComponent />}
-              />
-            </Routes>
-          </MemoryRouter>
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+  const wrapper = renderWithProviders(
+    <TestView postId={postId} isClosed={isClosed} page={page} />,
+    { queryClient, route: path },
   );
   container = wrapper.container;
-  unmount = wrapper.unmount;
+  rerender = (props) => wrapper.rerender(<TestView isClosed={isClosed} page={page} {...props} />);
 }
 
-describe('PostView', () => {
-  beforeEach(() => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
+const initializeApp = () => {
+  initializeMockApp({
+    authenticatedUser: {
+      userId: 3,
+      username: 'abc123',
+      administrator: true,
+      roles: [],
+    },
+  });
+};
 
-    store = initializeStore();
+describe('PostView', () => {
+  beforeEach(async () => {
+    initializeApp();
+    queryClient = createTestQueryClient();
     Factory.resetAll();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: jest.fn(() => Promise.resolve('mock-token')) });
 
     axiosMock.onGet(topicsApiUrl)
       .reply(200, {
         non_courseware_topics: Factory.buildList('topic', 1, {}, { topicPrefix: 'non-courseware-' }),
         courseware_topics: Factory.buildList('category', 1, {}, { name: 'courseware' }),
       });
-    executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseTopicsQuery(courseId));
   });
 
   it('should show Topic Info for non-courseware topics', async () => {
     await getThreadAPIResponse({ id: 'thread-1', topic_id: 'non-courseware-topic-1' });
-    await waitFor(() => renderComponent(discussionPostId));
+    renderComponent(discussionPostId);
     expect(await screen.findByText('Related to')).toBeInTheDocument();
     expect(await screen.findByText('non-courseware-topic 1')).toBeInTheDocument();
   });
@@ -195,26 +223,51 @@ describe('PostView', () => {
   it('should show Topic Info for courseware topics with category', async () => {
     await getThreadAPIResponse({ id: 'thread-2', topic_id: 'courseware-topic-2' });
 
-    await waitFor(() => renderComponent('thread-2'));
+    renderComponent('thread-2');
     expect(await screen.findByText('Related to')).toBeInTheDocument();
     expect(await screen.findByText('category-1 / courseware-topic 2')).toBeInTheDocument();
+  });
+
+  it('fetches a thread that is in no list, showing the spinner first', async () => {
+    const thread = Factory.build('thread', { id: 'thread-9' });
+    axiosMock.onGet(`${threadsApiUrl}thread-9/`).reply(200, thread);
+
+    renderComponent('thread-9');
+
+    expect(screen.getByTestId('spinner')).toBeInTheDocument();
+    expect(screen.queryByText('Thread not found', { exact: true })).not.toBeInTheDocument();
+    expect(await screen.findByTestId('post-thread-9')).toBeInTheDocument();
+    expect(axiosMock.history.get.filter(request => request.url === `${threadsApiUrl}thread-9/`)).toHaveLength(1);
+  });
+
+  it('marks an unread thread as read when it is opened', async () => {
+    await getThreadAPIResponse({ id: 'thread-1', read: false });
+    axiosMock.onPatch(`${threadsApiUrl}thread-1/`).reply(200, Factory.build('thread', { id: 'thread-1', read: true }));
+
+    renderComponent(discussionPostId);
+
+    await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
+    expect(JSON.parse(axiosMock.history.patch[0].data)).toEqual({ read: true });
+    expect(queryClient.getQueryData(threadQuery('thread-1', courseId).queryKey).read).toBe(true);
+  });
+
+  it('does not mark a thread that was already read', async () => {
+    await getThreadAPIResponse({ id: 'thread-1', read: true });
+
+    renderComponent(discussionPostId);
+
+    expect(await screen.findByTestId('post-thread-1')).toBeInTheDocument();
+    expect(axiosMock.history.patch).toHaveLength(0);
   });
 });
 
 describe('ThreadView', () => {
   beforeEach(async () => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-
-    store = initializeStore();
+    initializeApp();
+    queryClient = createTestQueryClient();
     Factory.resetAll();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: jest.fn(() => Promise.resolve('mock-token')) });
     axiosMock.onGet(`${getCourseMetadataApiUrl(courseId)}`).reply(200, (Factory.build('navigationBar', 1, { isEnrolled: true })));
     axiosMock.onGet(threadsApiUrl).reply(200, Factory.build('threadsResult'));
     axiosMock.onGet(getCohortsApiUrl(courseId)).reply(200, Factory.buildList('cohort', 3));
@@ -237,21 +290,21 @@ describe('ThreadView', () => {
         endorsed: false,
       })];
     });
-    axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`).reply(200, {
+    window.HTMLElement.prototype.scrollIntoView = jest.fn();
+
+    await queryClient.fetchQuery(courseMetadataQuery(courseId));
+    seedCourseConfig({
       isPostingEnabled: true,
       captchaSettings: {
         enabled: true,
         siteKey: 'test-key',
       },
     });
-    window.HTMLElement.prototype.scrollIntoView = jest.fn();
-
-    await executeThunk(fetchTab(courseId, 'outline'), store.dispatch, store.getState);
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
-    await executeThunk(fetchCourseCohorts(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseCohortsQuery(courseId));
     await mockAxiosReturnPagedComments(discussionPostId);
-    await executeThunk(fetchThreads(courseId), store.dispatch, store.getState);
-    await mockAxiosReturnPagedCommentsResponses();
+    // A thread list: opening one of its threads makes no request for it.
+    await queryClient.fetchInfiniteQuery(threadListQuery(courseId, { endpoint: 'threads', filters: {} }));
+    mockAxiosReturnPagedCommentsResponses();
   });
 
   afterEach(() => {
@@ -266,23 +319,23 @@ describe('ThreadView', () => {
     it('should not allow posting a reply on a closed post', async () => {
       axiosMock.reset();
       await mockAxiosReturnPagedComments(closedPostId, ThreadType.QUESTION);
-      await waitFor(() => renderComponent(closedPostId, true));
-      const comments = await waitFor(() => screen.findAllByTestId('comment-comment-4'));
+      renderComponent(closedPostId, true);
+      const comments = await screen.findAllByTestId('comment-comment-4');
       const hoverCard = within(comments[0]).getByTestId('hover-card-comment-4');
 
       expect(within(hoverCard).getByRole('button', { name: /Add comment/i })).toBeDisabled();
     });
 
     it('should display post content', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
-      const post = await waitFor(() => screen.getByTestId('post-thread-1'));
+      renderComponent(discussionPostId);
+      const post = await screen.findByTestId('post-thread-1');
 
       expect(within(post).queryByTestId(discussionPostId)).toBeInTheDocument();
     });
 
     it('should display comment content', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      renderComponent(discussionPostId);
+      const comment = await screen.findByTestId('comment-comment-1');
 
       expect(within(comment).queryByTestId('comment-1')).toBeInTheDocument();
     });
@@ -292,7 +345,8 @@ describe('ThreadView', () => {
       await getThreadAPIResponse({
         vote_count: 0, following: false, closed: false, group_id: null,
       });
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
+      await screen.findByTestId('post-thread-1');
 
       expect(screen.queryByTestId('post-footer')).not.toBeInTheDocument();
     });
@@ -302,18 +356,26 @@ describe('ThreadView', () => {
       await getThreadAPIResponse({
         vote_count: 4, following: true, closed: false, group_id: null,
       });
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
+      await screen.findByTestId('post-thread-1');
 
       expect(screen.queryByTestId('post-footer')).toBeInTheDocument();
+    });
+
+    it('opens a thread from a list without requesting it', async () => {
+      renderComponent(discussionPostId);
+      await screen.findByTestId('post-thread-1');
+
+      expect(axiosMock.history.get.filter(request => request.url === `${threadsApiUrl}thread-1/`)).toHaveLength(0);
     });
 
     it('should show and hide the editor', async () => {
       await setupCourseConfig();
       const mockExecuteRecaptchaNew = jest.fn(() => Promise.resolve('mock-token'));
       useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: mockExecuteRecaptchaNew });
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const post = screen.getByTestId('post-thread-1');
+      const post = await screen.findByTestId('post-thread-1');
       const hoverCard = within(post).getByTestId('hover-card-thread-1');
       const addResponseButton = within(hoverCard).getByRole('button', { name: /Add response/i });
 
@@ -326,9 +388,9 @@ describe('ThreadView', () => {
 
     it('should open the confirmation link dialogue box by clicking on add comment button.', async () => {
       await setupCourseConfig(false, true);
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
       const hoverCard = within(comment).getByTestId('hover-card-comment-1');
       await act(async () => { fireEvent.click(within(hoverCard).getByRole('button', { name: /Add comment/i })); });
 
@@ -337,7 +399,7 @@ describe('ThreadView', () => {
 
     it('should open the confirmation link dialogue box by clicking on add response.', async () => {
       await setupCourseConfig(false, true);
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
       const post = await screen.findByTestId('post-thread-1');
       const hoverCard = within(post).getByTestId('hover-card-thread-1');
@@ -352,9 +414,9 @@ describe('ThreadView', () => {
       const mockExecuteRecaptcha = jest.fn(() => Promise.resolve('mock-token'));
       useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: mockExecuteRecaptcha });
 
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
       const hoverCard = within(comment).getByTestId('hover-card-comment-1');
 
       await act(async () => { fireEvent.click(within(hoverCard).getByRole('button', { name: /Add comment/i })); });
@@ -381,15 +443,16 @@ describe('ThreadView', () => {
       const mockExecuteRecaptcha = jest.fn().mockResolvedValue(null);
       useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: mockExecuteRecaptcha });
 
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
       const hoverCard = within(comment).getByTestId('hover-card-comment-1');
       await act(async () => { fireEvent.click(within(hoverCard).getByRole('button', { name: /Add comment/i })); });
       await act(async () => { fireEvent.change(screen.getByTestId('tinymce-editor'), { target: { value: 'New comment with CAPTCHA' } }); });
       await act(async () => { fireEvent.click(screen.getByText(/submit/i)); });
 
       expect(screen.getByText('CAPTCHA verification failed.')).toBeInTheDocument();
+      expect(axiosMock.history.post).toHaveLength(0);
     });
 
     it('should show captcha error if executeRecaptcha throws', async () => {
@@ -398,20 +461,21 @@ describe('ThreadView', () => {
       const mockExecuteRecaptcha = jest.fn().mockRejectedValue(new Error('recaptcha failed'));
       useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: mockExecuteRecaptcha });
 
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
       const hoverCard = within(comment).getByTestId('hover-card-comment-1');
       await act(async () => { fireEvent.click(within(hoverCard).getByRole('button', { name: /Add comment/i })); });
       await act(async () => { fireEvent.change(screen.getByTestId('tinymce-editor'), { target: { value: 'New comment with CAPTCHA' } }); });
       await act(async () => { fireEvent.click(screen.getByText(/submit/i)); });
 
       expect(screen.getByText('CAPTCHA verification failed.')).toBeInTheDocument();
+      expect(axiosMock.history.post).toHaveLength(0);
     });
 
     it('should allow posting a comment', async () => {
       await setupCourseConfig();
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
       const post = await screen.findByTestId('post-thread-1');
       const hoverCard = within(post).getByTestId('hover-card-thread-1');
@@ -420,12 +484,31 @@ describe('ThreadView', () => {
       await act(async () => { fireEvent.change(screen.getByTestId('tinymce-editor'), { target: { value: 'testing123' } }); });
       await act(async () => { fireEvent.click(screen.getByText(/submit/i)); });
 
-      await waitFor(async () => expect(await screen.findByTestId('comment-1')).toBeInTheDocument());
+      // The new response is added to the list, and the editor closes.
+      expect(await screen.findByText('testing123')).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByTestId('tinymce-editor')).not.toBeInTheDocument());
+      expect(screen.queryByTestId('comment-1')).toBeInTheDocument();
+    });
+
+    it('keeps the editor and its content when posting a response fails', async () => {
+      await setupCourseConfig();
+      axiosMock.onPost(commentsApiUrl).reply(500);
+      renderComponent(discussionPostId);
+
+      const post = await screen.findByTestId('post-thread-1');
+      const hoverCard = within(post).getByTestId('hover-card-thread-1');
+      await act(async () => { fireEvent.click(within(hoverCard).getByRole('button', { name: /Add response/i })); });
+      await act(async () => { fireEvent.change(screen.getByTestId('tinymce-editor'), { target: { value: 'Not lost' } }); });
+      await act(async () => { fireEvent.click(screen.getByText(/submit/i)); });
+
+      await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
+      await waitFor(() => expect(screen.getByRole('button', { name: /submit/i })).not.toBeDisabled());
+      expect(screen.getByTestId('tinymce-editor')).toHaveValue('Not lost');
     });
 
     it('should not allow posting a response on a closed post', async () => {
       renderComponent(closedPostId);
-      const post = screen.getByTestId('post-thread-2');
+      const post = await screen.findByTestId('post-thread-2');
       const hoverCard = within(post).getByTestId('hover-card-thread-2');
 
       expect(within(hoverCard).getByRole('button', { name: /Add response/i })).toBeDisabled();
@@ -433,9 +516,9 @@ describe('ThreadView', () => {
 
     it('should allow posting a comment', async () => {
       await setupCourseConfig();
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
       const hoverCard = within(comment).getByTestId('hover-card-comment-1');
       await act(async () => { fireEvent.click(within(hoverCard).getByRole('button', { name: /Add comment/i })); });
       await act(async () => { fireEvent.change(screen.getByTestId('tinymce-editor'), { target: { value: 'testing123' } }); });
@@ -444,24 +527,53 @@ describe('ThreadView', () => {
       await waitFor(async () => expect(await screen.findByTestId('reply-comment-2')).toBeInTheDocument());
     });
 
-    it('should allow editing an existing comment', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+    it('shows the first reply to a response that had none, in either sort order', async () => {
+      await setupCourseConfig();
+      axiosMock.onGet(commentsApiUrl).reply(200, Factory.build('commentsResult', null, {
+        threadId: discussionPostId, pageSize: 1, count: 1, childCount: 0,
+      }));
+      axiosMock.onPost(commentsApiUrl).reply(({ data }) => {
+        const { rawBody, threadId, parentId } = camelCaseObject(JSON.parse(data));
+        return [200, Factory.build('comment', {
+          id: 'first-reply', rendered_body: rawBody, raw_body: rawBody, thread_id: threadId, parent_id: parentId,
+        })];
+      });
+      renderComponent(discussionPostId);
 
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-4');
+      const hoverCard = within(comment).getByTestId('hover-card-comment-4');
+      await act(async () => { fireEvent.click(within(hoverCard).getByRole('button', { name: /Add comment/i })); });
+      await act(async () => { fireEvent.change(screen.getByTestId('tinymce-editor'), { target: { value: 'First reply' } }); });
+      await act(async () => { fireEvent.click(screen.getByText(/submit/i)); });
+
+      expect(await screen.findByTestId('reply-first-reply')).toBeInTheDocument();
+      expect(axiosMock.history.get.filter(request => request.url === `${commentsApiUrl}comment-4/`)).toHaveLength(0);
+
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Newest first/i })); });
+      const dropdown = await screen.findByTestId('comment-sort-dropdown-modal-popup');
+      await act(async () => { fireEvent.click(within(dropdown).getByRole('button', { name: /Oldest first/i })); });
+
+      expect(await screen.findByTestId('reply-first-reply')).toBeInTheDocument();
+    });
+
+    it('should allow editing an existing comment', async () => {
+      renderComponent(discussionPostId);
+
+      const comment = await screen.findByTestId('comment-comment-1');
       const hoverCard = within(comment).getByTestId('hover-card-comment-1');
       await act(async () => { fireEvent.click(within(hoverCard).getByRole('button', { name: /actions menu/i })); });
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: /edit/i })); });
       await act(async () => { fireEvent.change(screen.getByTestId('tinymce-editor'), { target: { value: 'testing123' } }); });
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: /submit/i })); });
 
-      await waitFor(async () => {
-        expect(await screen.findByTestId('comment-comment-1')).toBeInTheDocument();
-      });
+      expect(await screen.findByText('testing123')).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByTestId('tinymce-editor')).not.toBeInTheDocument());
+      expect(screen.getByTestId('comment-comment-1')).toBeInTheDocument();
     });
 
     it('should show reason codes when closing a post', async () => {
       await setupCourseConfig();
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
       const post = await screen.findByTestId('post-thread-1');
       const hoverCard = within(post).getByTestId('hover-card-thread-1');
@@ -491,7 +603,7 @@ describe('ThreadView', () => {
     it('should show reason codes when editing an existing comment', async () => {
       setupCourseConfig();
       renderComponent(discussionPostId);
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
       const hoverCard = within(comment).getByTestId('hover-card-comment-1');
       await act(async () => {
         fireEvent.click(
@@ -518,14 +630,14 @@ describe('ThreadView', () => {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: /submit/i }));
       });
-      assertLastUpdateData({ edit_reason_code: 'reason-1' });
+      await waitFor(() => assertLastUpdateData({ edit_reason_code: 'reason-1' }));
     });
 
     it('should reopen the post', async () => {
       await setupCourseConfig();
       renderComponent(closedPostId);
 
-      const post = screen.getByTestId('post-thread-2');
+      const post = await screen.findByTestId('post-thread-2');
       const hoverCard = within(post).getByTestId('hover-card-thread-2');
       await act(async () => {
         fireEvent.click(
@@ -542,7 +654,7 @@ describe('ThreadView', () => {
 
     it('should show the editor if the post is edited', async () => {
       await setupCourseConfig(false);
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
       const post = await screen.findByTestId('post-thread-1');
       const hoverCard = within(post).getByTestId('hover-card-thread-1');
@@ -559,12 +671,12 @@ describe('ThreadView', () => {
 
     it('should show the editor if the post is edited on topics page', async () => {
       await setupCourseConfig(false);
-      await waitFor(() => renderComponent(
+      renderComponent(
         discussionPostId,
         false,
         'topics',
         `/${courseId}/topics/topic-id/posts/${discussionPostId}`,
-      ));
+      );
 
       const post = await screen.findByTestId('post-thread-1');
       const hoverCard = within(post).getByTestId('hover-card-thread-1');
@@ -580,7 +692,7 @@ describe('ThreadView', () => {
     });
 
     it('should allow pinning the post', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
       const post = await screen.findByTestId('post-thread-1');
       const hoverCard = within(post).getByTestId('hover-card-thread-1');
       await act(async () => {
@@ -595,7 +707,7 @@ describe('ThreadView', () => {
     });
 
     it('should allow copying a link to the post', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
       const post = await screen.findByTestId('post-thread-1');
       const hoverCard = within(post).getByTestId('hover-card-thread-1');
       Object.assign(navigator, { clipboard: { writeText: jest.fn() } });
@@ -609,7 +721,7 @@ describe('ThreadView', () => {
     });
 
     it('should allow reporting the post', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
       const post = await screen.findByTestId('post-thread-1');
       const hoverCard = within(post).getByTestId('hover-card-thread-1');
       await act(async () => {
@@ -629,7 +741,7 @@ describe('ThreadView', () => {
     });
 
     it('handles liking a post', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
       const post = await screen.findByTestId('post-thread-1');
       const hoverCard = within(post).getByTestId('hover-card-thread-1');
@@ -638,28 +750,29 @@ describe('ThreadView', () => {
           within(hoverCard).getByRole('button', { name: /like/i }),
         );
       });
-      expect(axiosMock.history.patch).toHaveLength(2);
+      // The first update marks the thread as read.
+      await waitFor(() => expect(axiosMock.history.patch).toHaveLength(2));
       expect(JSON.parse(axiosMock.history.patch[1].data)).toMatchObject({ voted: true });
     });
 
     it('handles liking a comment', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
       const hoverCard = within(comment).getByTestId('hover-card-comment-1');
       await act(async () => {
         fireEvent.click(
           within(hoverCard).getByRole('button', { name: /like/i }),
         );
       });
-      expect(axiosMock.history.patch).toHaveLength(2);
+      await waitFor(() => expect(axiosMock.history.patch).toHaveLength(2));
       expect(JSON.parse(axiosMock.history.patch[1].data)).toMatchObject({ voted: true });
     });
 
     it('handles endorsing comments', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
       // Wait for the content to load
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
       const hoverCard = within(comment).getByTestId('hover-card-comment-1');
 
       const endorseButton = await waitFor(() => within(hoverCard).getByRole('button', { name: /Endorse/i }));
@@ -667,14 +780,35 @@ describe('ThreadView', () => {
       await act(async () => {
         fireEvent.click(endorseButton);
       });
-      expect(axiosMock.history.patch).toHaveLength(2);
+      await waitFor(() => expect(axiosMock.history.patch).toHaveLength(2));
       expect(JSON.parse(axiosMock.history.patch[1].data)).toMatchObject({ endorsed: true });
+      // Then the thread is refetched, so the post knows it has an endorsed response.
+      await waitFor(() => expect(
+        axiosMock.history.get.filter(request => request.url === `${threadsApiUrl}thread-1/`),
+      ).toHaveLength(1));
+    });
+
+    it('handles endorsing replies, without refetching the thread', async () => {
+      renderComponent(discussionPostId);
+      const reply = await screen.findByTestId('reply-comment-2');
+
+      await act(async () => {
+        fireEvent.click(within(reply).getByRole('button', { name: /actions menu/i }));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Endorse/i }));
+      });
+
+      await waitFor(() => expect(axiosMock.history.patch).toHaveLength(2));
+      expect(axiosMock.history.patch[1].url).toBe(`${commentsApiUrl}comment-2/`);
+      expect(JSON.parse(axiosMock.history.patch[1].data)).toMatchObject({ endorsed: true });
+      expect(axiosMock.history.get.filter(request => request.url === `${threadsApiUrl}thread-1/`)).toHaveLength(0);
     });
 
     it('handles reporting comments', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
       // Wait for the content to load
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
       const hoverCard = within(comment).getByTestId('hover-card-comment-1');
       await act(async () => {
         fireEvent.click(
@@ -690,7 +824,7 @@ describe('ThreadView', () => {
         fireEvent.click(screen.queryByRole('button', { name: /Confirm/i }));
       });
       expect(screen.queryByRole('dialog', { name: /Report \w+/i, exact: false })).not.toBeInTheDocument();
-      expect(axiosMock.history.patch).toHaveLength(2);
+      await waitFor(() => expect(axiosMock.history.patch).toHaveLength(2));
       expect(JSON.parse(axiosMock.history.patch[1].data)).toMatchObject({ abuse_flagged: true });
     });
   });
@@ -699,13 +833,13 @@ describe('ThreadView', () => {
     const findLoadMoreCommentsButton = () => screen.findByTestId('load-more-comments');
 
     it('shown post not found when post id does not belong to course', async () => {
-      await waitFor(() => renderComponent('unloaded-id'));
+      renderComponent('unloaded-id');
       expect(await screen.findByText('Thread not found', { exact: true }))
         .toBeInTheDocument();
     });
 
     it('initially loads only the first page', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
       expect(await screen.findByTestId('comment-comment-1'))
         .toBeInTheDocument();
       expect(screen.queryByTestId('comment-comment-2'))
@@ -714,10 +848,10 @@ describe('ThreadView', () => {
     });
 
     it('pressing load more button will load next page of comments', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
+      const loadMoreButton = await findLoadMoreCommentsButton();
       await mockAxiosReturnPagedComments(discussionPostId, ThreadType.DISCUSSION, 2);
 
-      const loadMoreButton = await findLoadMoreCommentsButton();
       await act(async () => {
         fireEvent.click(loadMoreButton);
       });
@@ -727,18 +861,22 @@ describe('ThreadView', () => {
     });
 
     it('newly loaded comments are appended to the old ones', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
+      const loadMoreButton = await findLoadMoreCommentsButton();
       await mockAxiosReturnPagedComments(discussionPostId, ThreadType.DISCUSSION, 2);
 
-      const loadMoreButton = await findLoadMoreCommentsButton();
       await act(async () => {
         fireEvent.click(loadMoreButton);
       });
 
-      await screen.findByTestId('comment-comment-1');
+      await screen.findByTestId('comment-comment-4');
       // check that comments from the first page are also displayed
-      expect(screen.queryByTestId('comment-comment-4'))
+      expect(screen.queryByTestId('comment-comment-1'))
         .toBeInTheDocument();
+      const pages = axiosMock.history.get
+        .filter(request => request.url === commentsApiUrl)
+        .map(request => request.params.page);
+      expect(pages).toEqual([1, 2]);
     });
 
     it('it show avatar for reply author when ENABLE_PROFILE_IMAGE is true', async () => {
@@ -746,9 +884,9 @@ describe('ThreadView', () => {
         ...getConfig(),
         ENABLE_PROFILE_IMAGE: 'true',
       });
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
 
       expect(comment).toBeInTheDocument();
       const replyAuthorAvatar = within(comment).getAllByAltText('edx');
@@ -761,18 +899,20 @@ describe('ThreadView', () => {
 
     it('initially loads only the first page', async () => {
       await mockAxiosReturnPagedComments(questionPostId, ThreadType.QUESTION);
-      act(() => renderComponent(questionPostId));
+      renderComponent(questionPostId);
 
       expect(await screen.findByTestId('comment-comment-4'))
         .toBeInTheDocument();
       expect(screen.queryByTestId('comment-comment-5'))
         .not
         .toBeInTheDocument();
+      expect(axiosMock.history.get.find(request => request.url === commentsApiUrl).params)
+        .toMatchObject({ thread_id: questionPostId, merge_question_type_responses: true });
     });
 
     it('pressing load more button will load next page of comments', async () => {
       await mockAxiosReturnPagedComments(questionPostId, ThreadType.QUESTION);
-      await waitFor(() => renderComponent(questionPostId));
+      renderComponent(questionPostId);
 
       const loadMoreButton = await findLoadMoreCommentsButtons();
 
@@ -796,18 +936,19 @@ describe('ThreadView', () => {
     const findLoadMoreCommentsResponsesButton = () => screen.findByTestId('load-more-comments-responses');
 
     it('initially loads only the first page', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      await waitFor(() => screen.findByTestId('reply-comment-2'));
+      await screen.findByTestId('reply-comment-2');
       expect(screen.queryByTestId('reply-comment-3')).not.toBeInTheDocument();
     });
 
     it('successfully added comment in the draft.', async () => {
       await setupCourseConfig();
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
+      const addCommentButton = await screen.findByText('Add comment');
 
       await act(async () => {
-        fireEvent.click(screen.queryByText('Add comment'));
+        fireEvent.click(addCommentButton);
       });
 
       await waitFor(() => {
@@ -826,9 +967,9 @@ describe('ThreadView', () => {
     });
 
     it('successfully updated comment in the draft.', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const comment = screen.queryByTestId('reply-comment-2');
+      const comment = await screen.findByTestId('reply-comment-2');
       const actionBtn = comment.querySelector('button[aria-label="Actions menu"]');
 
       await act(async () => {
@@ -864,10 +1005,11 @@ describe('ThreadView', () => {
 
     it('successfully removed comment from the draft.', async () => {
       await setupCourseConfig();
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
+      const addCommentButton = await screen.findByText('Add comment');
 
       await act(async () => {
-        fireEvent.click(screen.queryByText('Add comment'));
+        fireEvent.click(addCommentButton);
       });
 
       await waitFor(() => {
@@ -877,6 +1019,7 @@ describe('ThreadView', () => {
       await act(async () => {
         fireEvent.click(screen.queryByText('Submit'));
       });
+      await waitFor(() => expect(screen.queryByTestId('tinymce-editor')).not.toBeInTheDocument());
 
       await act(async () => {
         fireEvent.click(screen.queryAllByText('Add comment')[0]);
@@ -887,10 +1030,11 @@ describe('ThreadView', () => {
 
     it('successfully added response in the draft.', async () => {
       await setupCourseConfig();
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
+      const addResponseButton = await screen.findByText('Add response');
 
       await act(async () => {
-        fireEvent.click(screen.queryByText('Add response'));
+        fireEvent.click(addResponseButton);
       });
 
       await waitFor(() => {
@@ -910,10 +1054,11 @@ describe('ThreadView', () => {
 
     it('successfully removed response from the draft.', async () => {
       await setupCourseConfig();
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
+      const addResponseButton = await screen.findByText('Add response');
 
       await act(async () => {
-        fireEvent.click(screen.queryByText('Add response'));
+        fireEvent.click(addResponseButton);
       });
 
       await waitFor(() => {
@@ -923,9 +1068,10 @@ describe('ThreadView', () => {
       await act(async () => {
         fireEvent.click(screen.queryByText('Submit'));
       });
+      await waitFor(() => expect(screen.queryByTestId('tinymce-editor')).not.toBeInTheDocument());
 
       await act(async () => {
-        fireEvent.click(screen.queryByText('Add response'));
+        fireEvent.click(screen.queryAllByText('Add response')[0]);
       });
 
       expect(screen.queryByTestId('tinymce-editor').value).not.toBe('Draft Response!');
@@ -933,27 +1079,33 @@ describe('ThreadView', () => {
 
     it('successfully maintain response for the specific post in the draft.', async () => {
       await setupCourseConfig();
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
+      const addResponseButton = await screen.findByText('Add response');
 
       await act(async () => {
-        fireEvent.click(screen.queryByText('Add response'));
+        fireEvent.click(addResponseButton);
       });
 
       await waitFor(() => {
         fireEvent.change(screen.queryByTestId('tinymce-editor'), { target: { value: 'Hello, world!' } });
       });
 
-      await waitFor(() => renderComponent('thread-2'));
+      // Open another post, then come back.
+      await act(async () => { rerender({ postId: 'thread-3' }); });
+      await screen.findByTestId('post-thread-3');
+      expect(screen.queryByTestId('tinymce-editor')).not.toBeInTheDocument();
+      await act(async () => { rerender({ postId: discussionPostId }); });
+      await screen.findByTestId('post-thread-1');
 
       await act(async () => {
         fireEvent.click(screen.queryAllByText('Add response')[0]);
       });
 
-      expect(screen.queryByText('Hello, world!')).toBeInTheDocument();
+      expect(screen.queryByTestId('tinymce-editor')).toHaveValue('Hello, world!');
     });
 
     it('pressing load more button will load next page of replies', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
       const loadMoreButton = await findLoadMoreCommentsResponsesButton();
       await act(async () => {
@@ -963,7 +1115,7 @@ describe('ThreadView', () => {
     });
 
     it('newly loaded replies are appended to the old ones', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
       const loadMoreButton = await findLoadMoreCommentsResponsesButton();
       await act(async () => {
@@ -976,7 +1128,7 @@ describe('ThreadView', () => {
     });
 
     it('load more button is hidden when no more replies pages to load', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
       const loadMoreButton = await findLoadMoreCommentsResponsesButton();
       await act(async () => {
@@ -984,6 +1136,7 @@ describe('ThreadView', () => {
       });
 
       await screen.findByTestId('reply-comment-3');
+      expect(screen.queryByTestId('load-more-comments-responses')).not.toBeInTheDocument();
     });
   });
 
@@ -996,7 +1149,7 @@ describe('ThreadView', () => {
     cardId,
   }) => {
     test(`for ${component}`, async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
       // Wait for the content to load
       const post = await screen.findByTestId(testId);
       const hoverCard = within(post).getByTestId(cardId);
@@ -1015,43 +1168,58 @@ describe('ThreadView', () => {
 
   describe('For comments replies', () => {
     it('shows action dropdown for replies', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const reply = await waitFor(() => screen.findByTestId('reply-comment-2'));
+      const reply = await screen.findByTestId('reply-comment-2');
       expect(within(reply).getByRole('button', { name: /actions menu/i })).toBeInTheDocument();
     });
 
     it('should display reply content', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const reply = await waitFor(() => screen.findByTestId('reply-comment-2'));
+      const reply = await screen.findByTestId('reply-comment-2');
       expect(within(reply).queryByTestId('comment-2')).toBeInTheDocument();
     });
 
     it('shows delete confirmation modal', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const reply = await waitFor(() => screen.findByTestId('reply-comment-2'));
+      const reply = await screen.findByTestId('reply-comment-2');
       await act(async () => { fireEvent.click(within(reply).getByRole('button', { name: /actions menu/i })); });
       await act(async () => { fireEvent.click(screen.queryByRole('button', { name: /Delete/i })); });
 
       expect(screen.queryByRole('dialog', { name: /Delete/i, exact: false })).toBeInTheDocument();
     });
+
+    it('deletes a reply', async () => {
+      axiosMock.onDelete(`${commentsApiUrl}comment-2/`).reply(204);
+      renderComponent(discussionPostId);
+
+      const reply = await screen.findByTestId('reply-comment-2');
+      await act(async () => { fireEvent.click(within(reply).getByRole('button', { name: /actions menu/i })); });
+      await act(async () => { fireEvent.click(screen.queryByRole('button', { name: /Delete/i })); });
+      const dialog = screen.getByRole('dialog', { name: /Delete/i, exact: false });
+      await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: /Delete/i })); });
+
+      await waitFor(() => expect(screen.queryByTestId('reply-comment-2')).not.toBeInTheDocument());
+      expect(axiosMock.history.delete).toHaveLength(1);
+      expect(screen.getByTestId('comment-comment-1')).toBeInTheDocument();
+    });
   });
 
   describe('for comments sort', () => {
     const getCommentSortDropdown = async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      await waitFor(() => screen.findByTestId('comment-comment-1'));
+      await screen.findByTestId('comment-comment-1');
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Newest first/i })); });
-      return waitFor(() => screen.findByTestId('comment-sort-dropdown-modal-popup'));
+      return screen.findByTestId('comment-sort-dropdown-modal-popup');
     };
 
     it('should show sort dropdown if there are endorse or unendorsed comments', async () => {
-      await waitFor(() => renderComponent(discussionPostId));
+      renderComponent(discussionPostId);
 
-      const comment = await waitFor(() => screen.findByTestId('comment-comment-1'));
+      const comment = await screen.findByTestId('comment-comment-1');
       const sortWrapper = container.querySelector('.comments-sort');
       const sortDropDown = within(sortWrapper).getByRole('button', { name: /Newest first/i });
 
@@ -1061,13 +1229,17 @@ describe('ThreadView', () => {
 
     it('should not show sort dropdown if there is no response', async () => {
       const commentId = 'comment-1';
-      await waitFor(() => renderComponent(discussionPostId));
-
-      await waitFor(() => screen.findByTestId('comment-comment-1'));
       axiosMock.onDelete(`${commentsApiUrl}${commentId}/`).reply(201);
-      await executeThunk(removeComment(commentId, discussionPostId), store.dispatch, store.getState);
+      renderComponent(discussionPostId);
 
-      expect(await waitFor(() => screen.findByText('No responses', { exact: true }))).toBeInTheDocument();
+      const comment = await screen.findByTestId('comment-comment-1');
+      const hoverCard = within(comment).getByTestId('hover-card-comment-1');
+      await act(async () => { fireEvent.click(within(hoverCard).getByRole('button', { name: /actions menu/i })); });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Delete/i })); });
+      const dialog = screen.getByRole('dialog', { name: /Delete/i, exact: false });
+      await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: /Delete/i })); });
+
+      expect(await screen.findByText('No responses', { exact: true })).toBeInTheDocument();
       expect(container.querySelector('.comments-sort')).not.toBeInTheDocument();
     });
 
@@ -1088,34 +1260,35 @@ describe('ThreadView', () => {
 
     test('successfully handles sort state update', async () => {
       const dropdown = await getCommentSortDropdown();
+      const sortOrders = () => axiosMock.history.get
+        .filter(request => request.url === commentsApiUrl)
+        .map(request => request.params.reverse_order);
 
-      expect(store.getState().comments.sortOrder).toBeTruthy();
+      expect(sortOrders()).toEqual([true]);
       await act(async () => { fireEvent.click(within(dropdown).getByRole('button', { name: /Oldest first/i })); });
 
-      expect(store.getState().comments.sortOrder).toBeFalsy();
+      await waitFor(() => expect(sortOrders()).toEqual([true, false]));
+      expect(await screen.findByRole('button', { name: /Oldest first/i })).toBeInTheDocument();
+      expect(await screen.findByTestId('comment-comment-1')).toBeInTheDocument();
     });
 
     test('successfully handles tour state update', async () => {
-      const tourName = 'response_sort';
-      await axiosMock.onGet(getDiscussionTourUrl(), {}).reply(200, [discussionTourFactory.build({ tourName })]);
-      await executeThunk(fetchDiscussionTours(), store.dispatch, store.getState);
+      renderComponent(discussionPostId);
 
-      await waitFor(() => renderComponent(discussionPostId));
+      await screen.findByTestId('comment-comment-1');
+      const responseSortTour = () => screen.getByTestId('response-sort-tour');
 
-      await waitFor(() => screen.findByTestId('comment-comment-1'));
-      const responseSortTour = () => selectTours(store.getState()).find(item => item.tourName === 'response_sort');
-
-      expect(responseSortTour().enabled).toBeTruthy();
-      await unmount();
-      expect(responseSortTour().enabled).toBeFalsy();
+      await waitFor(() => expect(responseSortTour()).toHaveTextContent('true'));
+      await act(async () => { rerender({ postId: discussionPostId, showView: false }); });
+      expect(responseSortTour()).toHaveTextContent('false');
     });
   });
 
   it('should open the confirmation link dialogue box on add response button.', async () => {
     await setupCourseConfig(false, true);
-    await waitFor(() => renderComponent(discussionPostId));
+    renderComponent(discussionPostId);
 
-    const addResponseButton = screen.getByTestId('add-response');
+    const addResponseButton = await screen.findByTestId('add-response');
 
     await act(async () => { fireEvent.click(addResponseButton); });
 
@@ -1124,9 +1297,9 @@ describe('ThreadView', () => {
 
   it('should open the comment editor by clicking on add response button.', async () => {
     await setupCourseConfig(true, true);
-    await waitFor(() => renderComponent(discussionPostId));
+    renderComponent(discussionPostId);
 
-    const addResponseButton = screen.getByTestId('add-response');
+    const addResponseButton = await screen.findByTestId('add-response');
 
     await act(async () => { fireEvent.click(addResponseButton); });
 
@@ -1137,23 +1310,23 @@ describe('ThreadView', () => {
     await setupCourseConfig(true, true);
     axiosMock.onPost(commentsApiUrl).reply(429);
 
-    await waitFor(() => renderComponent(discussionPostId));
+    renderComponent(discussionPostId);
 
-    const addResponseButton = screen.getByTestId('add-response');
+    const addResponseButton = await screen.findByTestId('add-response');
 
     await act(async () => { fireEvent.click(addResponseButton); });
 
     await act(async () => { fireEvent.change(screen.getByTestId('tinymce-editor'), { target: { value: 'New response' } }); });
     await act(async () => { fireEvent.click(screen.getByText(/submit/i)); });
 
-    expect(screen.queryByText('Post limit reached')).toBeInTheDocument();
+    expect(await screen.findByText('Post limit reached')).toBeInTheDocument();
   });
 
   it('should open the dialogue Post limit reached by clicking on add response button.', async () => {
     await setupCourseConfig(true, true, true, true);
-    await waitFor(() => renderComponent(discussionPostId));
+    renderComponent(discussionPostId);
 
-    const addResponseButton = screen.getByTestId('add-response');
+    const addResponseButton = await screen.findByTestId('add-response');
 
     await act(async () => { fireEvent.click(addResponseButton); });
 
@@ -1161,13 +1334,12 @@ describe('ThreadView', () => {
   });
 
   it('should open the editor by clicking on add comment button.', async () => {
-    jest.spyOn(selectors, 'selectCommentResponses').mockImplementation(() => () => (
-      ['reply-1', 'reply-2', 'reply-3', 'reply-4', 'reply-5']
-    ));
+    // Five replies on the first page: the button to add one more shows under them.
+    mockAxiosReturnPagedCommentsResponses({ pageSize: 5, count: 5 });
 
-    await waitFor(() => renderComponent(discussionPostId));
+    renderComponent(discussionPostId);
 
-    const addCommentButton = screen.getByTestId('add-comment-2');
+    const addCommentButton = await screen.findByTestId('add-comment-2');
 
     await act(async () => { fireEvent.click(addCommentButton); });
 

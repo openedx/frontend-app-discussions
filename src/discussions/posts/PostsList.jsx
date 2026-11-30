@@ -1,96 +1,65 @@
-import React, {
-  useCallback, useContext, useEffect, useMemo,
-} from 'react';
+import React, { useContext, useMemo } from 'react';
 import PropTypes from 'prop-types';
 
 import { Button, Spinner } from '@openedx/paragon';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { AppContext } from '@edx/frontend-platform/react';
 
-import { RequestStatus } from '../../data/constants';
+import { ThreadOrdering } from '../../data/constants';
 import DiscussionContext from '../common/context';
-import { selectConfigLoadingStatus, selectUserHasModerationPrivileges, selectUserIsStaff } from '../data/selectors';
-import { fetchUserPosts } from '../learners/data/thunks';
 import messages from '../messages';
-import usePostList from './data/hooks';
 import {
-  selectThreadFilters, selectThreadNextPage, selectThreadSorting, threadsLoadingStatus,
-} from './data/selectors';
-import { fetchThreads } from './data/thunks';
+  sortPinnedFirst, useCurrentThreadList, useThread, withDirectLinkThread,
+} from './data/apiHooks';
+import { usePostsContext } from './data/PostsContext';
 import NoResults from './NoResults';
 import { PostLink } from './post';
 
-const PostsList = ({
-  postsIds, topicsIds, isTopicTab, parentIsLoading,
-}) => {
+/**
+ * The thread list of the current route. The fetching owner of `useCurrentThreadList()`.
+ */
+const PostsList = ({ parentIsLoading }) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
-  const { authenticatedUser } = useContext(AppContext);
-  const { courseId, page } = useContext(DiscussionContext);
-  const loadingStatus = useSelector(threadsLoadingStatus());
-  const orderBy = useSelector(selectThreadSorting());
-  const filters = useSelector(selectThreadFilters());
-  const nextPage = useSelector(selectThreadNextPage());
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsStaff = useSelector(selectUserIsStaff);
-  const configStatus = useSelector(selectConfigLoadingStatus);
-  const sortedPostsIds = usePostList(postsIds);
-  const showOwnPosts = page === 'my-posts';
+  const { postId } = useContext(DiscussionContext);
+  const { isFiltered, filters, sortedBy } = usePostsContext();
+  // A direct-linked post only tops the default list: any search, filter, cohort or sort drops it.
+  const isDefaultList = !isFiltered && !filters.cohort && sortedBy === ThreadOrdering.BY_LAST_ACTIVITY;
+  const {
+    threads, isPending, isSuccess, isFetchingNextPage, hasNextPage, fetchNextPage,
+  } = useCurrentThreadList();
+  // The open post, read passively: put on top when it came from a direct link.
+  const { data: openThread } = useThread(postId, { enabled: false });
+  // `isPending`, not `isLoading`: this is the owner, so a list that cannot be requested yet
+  // (config or the category's topics still loading) is a list that is on its way.
+  const isListLoading = isPending || isFetchingNextPage;
 
-  const loadThreads = useCallback((topicIds, pageNum = undefined, isFilterChanged = false) => {
-    const params = {
-      orderBy,
-      filters,
-      page: pageNum,
-      author: showOwnPosts ? authenticatedUser.username : null,
-      countFlagged: (userHasModerationPrivileges || userIsStaff) || undefined,
-      topicIds,
-      isFilterChanged,
-    };
-
-    if (showOwnPosts && filters.search === '') {
-      dispatch(fetchUserPosts(courseId, params));
-    } else {
-      dispatch(fetchThreads(courseId, params));
-    }
-  }, [courseId, orderBy, filters, showOwnPosts, authenticatedUser.username, userHasModerationPrivileges, userIsStaff]);
-
-  useEffect(() => {
-    if (topicsIds !== undefined && configStatus === RequestStatus.SUCCESSFUL) {
-      loadThreads(topicsIds);
-    }
-  }, [courseId, filters, orderBy, page, JSON.stringify(topicsIds), configStatus]);
-
-  useEffect(() => {
-    if (isTopicTab) {
-      loadThreads(topicsIds, 1, true);
-    }
-  }, [filters]);
+  const sortedPosts = useMemo(
+    () => sortPinnedFirst(withDirectLinkThread(threads, openThread, !isDefaultList)),
+    [threads, openThread, isDefaultList],
+  );
 
   const postInstances = useMemo(() => (
-    sortedPostsIds?.map((postId, idx) => (
+    sortedPosts.map((post, idx) => (
       <PostLink
-        postId={postId}
+        post={post}
         idx={idx}
-        key={postId}
-        showDivider={(sortedPostsIds.length - 1) !== idx}
+        key={post.id}
+        showDivider={(sortedPosts.length - 1) !== idx}
       />
     ))
-  ), [sortedPostsIds]);
+  ), [sortedPosts]);
 
   return (
     <>
       {!parentIsLoading && postInstances}
-      {sortedPostsIds?.length === 0 && loadingStatus === RequestStatus.SUCCESSFUL && <NoResults />}
-      {loadingStatus === RequestStatus.IN_PROGRESS || parentIsLoading ? (
+      {sortedPosts.length === 0 && isSuccess && <NoResults />}
+      {isListLoading || parentIsLoading ? (
         <div className="d-flex justify-content-center p-4 mx-auto my-auto">
           <Spinner animation="border" variant="primary" size="lg" />
         </div>
       ) : (
-        nextPage && loadingStatus === RequestStatus.SUCCESSFUL && (
-          <Button onClick={() => loadThreads(topicsIds, nextPage)} variant="primary" size="md">
+        hasNextPage && isSuccess && (
+          <Button onClick={() => fetchNextPage()} variant="primary" size="md">
             {intl.formatMessage(messages.loadMorePosts)}
           </Button>
         )
@@ -100,16 +69,10 @@ const PostsList = ({
 };
 
 PostsList.propTypes = {
-  postsIds: PropTypes.arrayOf(PropTypes.string),
-  topicsIds: PropTypes.arrayOf(PropTypes.string),
-  isTopicTab: PropTypes.bool,
   parentIsLoading: PropTypes.bool,
 };
 
 PostsList.defaultProps = {
-  postsIds: [],
-  topicsIds: undefined,
-  isTopicTab: false,
   parentIsLoading: undefined,
 };
 

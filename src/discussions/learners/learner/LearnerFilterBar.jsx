@@ -4,15 +4,13 @@ import PropTypes from 'prop-types';
 import { Collapsible, Form, Icon } from '@openedx/paragon';
 import { Check, Tune } from '@openedx/paragon/icons';
 import classNames from 'classnames';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { sendTrackEvent } from '@edx/frontend-platform/analytics';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { LearnersOrdering } from '../../../data/constants';
-import { selectUserHasModerationPrivileges, selectUserIsGroupTa } from '../../data/selectors';
-import { setSortedBy } from '../data';
-import { selectLearnerSorting } from '../data/selectors';
+import { useCourseConfig } from '../../data/apiHooks';
+import { useLearnersContext, useLearnerSortedBy } from '../data/LearnersContext';
 import messages from '../messages';
 
 const ActionItem = React.memo(({
@@ -49,17 +47,19 @@ ActionItem.propTypes = {
 
 const LearnerFilterBar = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsGroupTa = useSelector(selectUserIsGroupTa);
-  const currentSorting = useSelector(selectLearnerSorting());
+  const {
+    hasModerationPrivileges: userHasModerationPrivileges,
+    isGroupTa: userIsGroupTa,
+  } = useCourseConfig();
+  const { setSortedBy } = useLearnersContext();
+  const currentSorting = useLearnerSortedBy();
   const [isOpen, setOpen] = useState(false);
 
   const handleSortFilterChange = useCallback((event) => {
     const { name, value } = event.currentTarget;
 
     if (name === 'sort') {
-      dispatch(setSortedBy(value));
+      setSortedBy(value);
       sendTrackEvent(
         'edx.forum.sort.user',
         {

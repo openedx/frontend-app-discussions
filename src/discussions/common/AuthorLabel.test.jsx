@@ -1,40 +1,31 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
-import { IntlProvider } from 'react-intl';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
-import { getCourseConfigApiUrl } from '../data/api';
-import fetchCourseConfig from '../data/thunks';
+import { createTestQueryClient } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { getDiscussionsConfigUrl, getDiscussionsSettingsUrl } from '../data/api';
+import { courseConfigQuery } from '../data/apiHooks';
 import AuthorLabel from './AuthorLabel';
-import DiscussionContext from './context';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
-const courseConfigApiUrl = getCourseConfigApiUrl();
-let store;
+let queryClient;
 let axiosMock;
 let container;
 
 function renderComponent(author, authorLabel, linkToProfile, labelColor, enableInContextSidebar) {
-  const wrapper = render(
-    <IntlProvider locale="en">
-      <AppProvider store={store}>
-        <DiscussionContext.Provider value={{ courseId, enableInContextSidebar }}>
-          <AuthorLabel
-            author={author}
-            authorLabel={authorLabel}
-            linkToProfile={linkToProfile}
-            labelColor={labelColor}
-          />
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+  const wrapper = renderWithProviders(
+    <AuthorLabel
+      author={author}
+      authorLabel={authorLabel}
+      linkToProfile={linkToProfile}
+      labelColor={labelColor}
+    />,
+    { queryClient, route: '/', discussionContext: { courseId, enableInContextSidebar } },
   );
   container = wrapper.container;
   return container;
@@ -50,13 +41,13 @@ describe('Author label', () => {
         roles: [],
       },
     });
-    store = initializeStore();
+    queryClient = createTestQueryClient();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`).reply(200, {
+    axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, {
       has_moderation_privileges: true,
     });
-    axiosMock.onGet(`${courseConfigApiUrl}${courseId}/settings`).reply(200, {});
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+    axiosMock.onGet(getDiscussionsSettingsUrl(courseId)).reply(200, {});
+    await queryClient.fetchQuery(courseConfigQuery(courseId));
   });
 
   describe.each([

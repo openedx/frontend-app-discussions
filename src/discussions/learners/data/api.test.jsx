@@ -4,11 +4,15 @@ import { Factory } from 'rosie';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { initializeMockApp } from '@edx/frontend-platform/testing';
 
-import { setupLearnerMockResponse, setupPostsMockResponse } from '../test-utils';
+import {
+  getLearners, getUserPosts, getUserProfileApiUrl, getUserProfiles, learnerPostsApiUrl, learnersApiUrl,
+} from './api';
 
 import './__factories__';
 
+const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const courseId2 = 'course-v1:edX+TestX+Test_Course2';
+const username = 'abc123';
 let axiosMock;
 
 describe('Learner api test cases', () => {
@@ -16,7 +20,7 @@ describe('Learner api test cases', () => {
     initializeMockApp({
       authenticatedUser: {
         userId: 3,
-        username: 'abc123',
+        username,
         administrator: true,
         roles: [],
       },
@@ -29,55 +33,96 @@ describe('Learner api test cases', () => {
     axiosMock.reset();
   });
 
-  it(
-    'Successfully get and store API response for the learner\'s list and learners posts in redux',
-    async () => {
-      const learners = await setupLearnerMockResponse();
-      const threads = await setupPostsMockResponse();
+  function mockLearners(statusCode = 200) {
+    axiosMock.onGet(learnersApiUrl(courseId))
+      .reply(() => [statusCode, Factory.build('learnersResult', {}, {
+        count: 3,
+        pageSize: 6,
+        page: 1,
+      })]);
+    axiosMock.onGet(`${getUserProfileApiUrl()}?username=learner-1,learner-2,learner-3`)
+      .reply(() => [statusCode, Factory.build('learnersProfile', {}, {
+        usernames: ['learner-1', 'learner-2', 'learner-3'],
+      }).profiles]);
+  }
 
-      expect(learners.status).toEqual('successful');
-      expect(Object.values(learners.learnerProfiles)).toHaveLength(3);
-      expect(threads.status).toEqual('successful');
-      expect(Object.values(threads.threadsById)).toHaveLength(2);
-    },
-  );
+  function mockUserPosts(statusCode = 200) {
+    axiosMock.onGet(learnerPostsApiUrl(courseId))
+      .reply(() => [statusCode, Factory.build('learnerPosts', {}, {
+        abuseFlaggedCount: 1,
+      })]);
+  }
+
+  it('Successfully gets the learners list and their profiles', async () => {
+    mockLearners();
+
+    const learners = await getLearners(courseId, { order_by: 'activity', page: 1 });
+    const profiles = await getUserProfiles(learners.results.map(learner => learner.username));
+
+    expect(learners.results).toHaveLength(3);
+    expect(axiosMock.history.get[0].params).toEqual({ order_by: 'activity', page: 1 });
+    expect(profiles).toHaveLength(3);
+  });
+
+  it('Successfully gets a learner\'s posts', async () => {
+    mockUserPosts();
+
+    const posts = await getUserPosts(courseId, { author: username, countFlagged: true });
+
+    expect(posts.results).toHaveLength(2);
+    expect(axiosMock.history.get[0].params).toMatchObject({
+      username,
+      count_flagged: true,
+      requested_fields: 'profile_image',
+    });
+  });
 
   it.each([
-    { status: 'statusUnread', search: 'Title', cohort: 'post' },
-    { status: 'statusUnanswered', search: 'Title', cohort: 'post' },
-    { status: 'statusReported', search: 'Title', cohort: 'post' },
-    { status: 'statusUnresponded', search: 'Title', cohort: 'post' },
+    { status: 'unread', search: 'Title', cohort: 'post' },
+    { status: 'unanswered', search: 'Title', cohort: 'post' },
+    { status: 'flagged', search: 'Title', cohort: 'post' },
+    { status: 'unresponded', search: 'Title', cohort: 'post' },
   ])(
     'Successfully fetch user posts based on %s filters',
     async ({ status, search, cohort }) => {
-      const threads = await setupPostsMockResponse({ filters: { status, search, cohort } });
+      mockUserPosts();
 
-      expect(threads.status).toEqual('successful');
-      expect(Object.values(threads.threadsById)).toHaveLength(2);
+      const posts = await getUserPosts(courseId, {
+        author: username, status, textSearch: search, cohort, orderBy: 'lastActivityAt',
+      });
+
+      expect(posts.results).toHaveLength(2);
+      expect(axiosMock.history.get[0].params).toMatchObject({
+        username,
+        status,
+        text_search: search,
+        group_id: cohort,
+        order_by: 'last_activity_at',
+      });
     },
   );
 
   it('Failed to fetch learners', async () => {
-    const learners = await setupLearnerMockResponse({ learnerCourseId: courseId2 });
+    mockLearners();
 
-    expect(learners.status).toEqual('failed');
+    await expect(getLearners(courseId2, {})).rejects.toMatchObject({ response: { status: 404 } });
   });
 
   it('Denied to fetch learners', async () => {
-    const learners = await setupLearnerMockResponse({ statusCode: 403 });
+    mockLearners(403);
 
-    expect(learners.status).toEqual('denied');
+    await expect(getLearners(courseId, {})).rejects.toMatchObject({ response: { status: 403 } });
   });
 
   it('Failed to fetch learnerPosts', async () => {
-    const threads = await setupPostsMockResponse({ learnerCourseId: courseId2 });
+    mockUserPosts();
 
-    expect(threads.status).toEqual('failed');
+    await expect(getUserPosts(courseId2, { author: username })).rejects.toMatchObject({ response: { status: 404 } });
   });
 
   it('Denied to fetch learnerPosts', async () => {
-    const threads = await setupPostsMockResponse({ statusCode: 403 });
+    mockUserPosts(403);
 
-    expect(threads.status).toEqual('denied');
+    await expect(getUserPosts(courseId, { author: username })).rejects.toMatchObject({ response: { status: 403 } });
   });
 });

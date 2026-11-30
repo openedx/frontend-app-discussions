@@ -1,32 +1,31 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
-import { IntlProvider } from 'react-intl';
+import { fireEvent, screen } from '@testing-library/react';
+import { act } from 'react-dom/test-utils';
 
 import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
 
-import { initializeStore } from '../../../store';
-import messages from '../messages';
+import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
+import { renderWithProviders } from '../../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
 import LearnerFooter from './LearnerFooter';
 
-let store;
+const courseId = 'course-v1:edX+TestX+Test_Course';
 
-function renderComponent(learner) {
-  return render(
-    <IntlProvider locale="en">
-      <AppProvider store={store}>
-        <LearnerFooter
-          learner={learner}
-          inactiveFlags={learner.inactiveFlags}
-          activeFlags={learner.activeFlags}
-          threads={learner.threads}
-          responses={learner.responses}
-          replies={learner.replies}
-          username={learner.username}
-        />
-      </AppProvider>
-    </IntlProvider>,
+function renderComponent(learner, config = {}) {
+  const queryClient = createTestQueryClient();
+  seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, { ...DEFAULT_CONFIG, ...config });
+  return renderWithProviders(
+    <LearnerFooter
+      learner={learner}
+      inactiveFlags={learner.inactiveFlags}
+      activeFlags={learner.activeFlags}
+      threads={learner.threads}
+      responses={learner.responses}
+      replies={learner.replies}
+      username={learner.username}
+    />,
+    { queryClient, discussionContext: { courseId } },
   );
 }
 
@@ -58,7 +57,6 @@ describe('LearnerFooter', () => {
         roles: [],
       },
     });
-    store = initializeStore();
   });
 
   it('Always shows threads and replies icons', () => {
@@ -67,9 +65,24 @@ describe('LearnerFooter', () => {
     expect(screen.getByText(mockLearner.replies + mockLearner.responses + mockLearner.threads)).toBeTruthy();
   });
 
-  it('shows flags when the learner have ones', () => {
-    renderComponent(mockLearnerWithFlags);
-    expect(screen.queryByText(messages.reported)).toBeFalsy();
-    expect(screen.queryByText(messages.previouslyReported)).toBeFalsy();
+  it('does not show flags to learners', () => {
+    const { container } = renderComponent(mockLearnerWithFlags);
+    expect(container.querySelector('.text-danger')).not.toBeInTheDocument();
+  });
+
+  it('shows flags to moderators when the learner has some', async () => {
+    const { container } = renderComponent(mockLearnerWithFlags, { hasModerationPrivileges: true });
+    const reportedIcon = container.querySelector('.text-danger');
+    expect(reportedIcon).toBeInTheDocument();
+
+    await act(async () => fireEvent.mouseEnter(reportedIcon));
+
+    expect(screen.getByText('1 reported')).toBeInTheDocument();
+    expect(screen.getByText('2 previously reported')).toBeInTheDocument();
+  });
+
+  it('shows flags to group TAs', () => {
+    const { container } = renderComponent(mockLearnerWithFlags, { isGroupTa: true });
+    expect(container.querySelector('.text-danger')).toBeInTheDocument();
   });
 });

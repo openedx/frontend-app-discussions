@@ -1,52 +1,46 @@
 import React from 'react';
 
 import {
-  act, fireEvent, render, screen, waitFor,
+  act, fireEvent, screen, waitFor,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
-import { IntlProvider } from 'react-intl';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { Factory } from 'rosie';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
 import { getApiBaseUrl, Routes as ROUTES } from '../../../data/constants';
-import { initializeStore } from '../../../store';
-import executeThunk from '../../../test-utils';
-import fetchCourseTopics from '../../topics/data/thunks';
+import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
+import { renderWithProviders } from '../../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
+import { courseTopicsQuery } from '../../topics/data/apiHooks';
 import { LegacyBreadcrumbMenu } from '../index';
 
 import '../../topics/data/__factories__';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
 const topicsApiUrl = `${getApiBaseUrl()}/api/discussion/v1/course_topics/${courseId}`;
-let store;
+let queryClient;
 let axiosMock;
 
 function renderComponent(path) {
-  render(
-    <IntlProvider locale="en">
-      <AppProvider store={store} wrapWithRouter={false}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            {
-              [
-                ROUTES.POSTS.PATH,
-                ROUTES.TOPICS.CATEGORY,
-              ].map((route) => (
-                <Route
-                  key={route}
-                  path={route}
-                  element={<LegacyBreadcrumbMenu />}
-                />
-              ))
-            }
-          </Routes>
-        </MemoryRouter>
-      </AppProvider>
-    </IntlProvider>,
+  renderWithProviders(
+    <Routes>
+      {
+        [
+          ROUTES.POSTS.PATH,
+          ROUTES.TOPICS.CATEGORY,
+        ].map((route) => (
+          <Route
+            key={route}
+            path={route}
+            element={<LegacyBreadcrumbMenu />}
+          />
+        ))
+      }
+    </Routes>,
+    { queryClient, route: path, discussionContext: { courseId } },
   );
 }
 
@@ -61,14 +55,8 @@ describe('LegacyBreadcrumbMenu', () => {
       },
     });
 
-    store = initializeStore({
-      config: {
-        provider: 'legacy',
-      },
-      blocks: {
-        topics: {},
-      },
-    });
+    queryClient = createTestQueryClient();
+    seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, { ...DEFAULT_CONFIG, provider: 'legacy' });
     Factory.resetAll();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     const data = {
@@ -78,7 +66,7 @@ describe('LegacyBreadcrumbMenu', () => {
     axiosMock
       .onGet(topicsApiUrl)
       .reply(200, data);
-    await executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseTopicsQuery(courseId));
   });
 
   it('shows the category dropdown with a category selected', async () => {

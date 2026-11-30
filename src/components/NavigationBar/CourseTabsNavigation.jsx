@@ -1,10 +1,10 @@
 import React from 'react';
 
 import classNames from 'classnames';
-import { useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
+import { useCourseMetadata } from './data/apiHooks';
 import Tabs from './tabs/Tabs';
 import messages from './messages';
 
@@ -12,7 +12,7 @@ import './navBar.scss';
 
 const CourseTabsNavigation = () => {
   const intl = useIntl();
-  const tabs = useSelector(state => state.courseTabs.tabs);
+  const { tabs } = useCourseMetadata();
 
   return (
     <div id="courseTabsNavigation" className="course-tabs-navigation px-4 bg-white">

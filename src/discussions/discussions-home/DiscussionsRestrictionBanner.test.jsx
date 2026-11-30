@@ -1,16 +1,13 @@
-import { render, screen } from '@testing-library/react';
-import { IntlProvider } from 'react-intl';
+import { screen } from '@testing-library/react';
 
 import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
 
-import { initializeStore } from '../../store';
-import DiscussionContext from '../common/context';
-import { fetchConfigSuccess } from '../data/slices';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
 import messages from '../messages';
 import DiscussionsRestrictionBanner from './DiscussionsRestrictionBanner';
 
-let store;
 let container;
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 let activeStartDate = new Date();
@@ -29,15 +26,10 @@ const getConfigData = (isPostingEnabled) => ({
   isPostingEnabled,
 });
 
-function renderComponent() {
-  const wrapper = render(
-    <IntlProvider locale="en">
-      <AppProvider store={store}>
-        <DiscussionContext.Provider value={{ courseId }}>
-          <DiscussionsRestrictionBanner />
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+function renderComponent(queryClient) {
+  const wrapper = renderWithProviders(
+    <DiscussionsRestrictionBanner />,
+    { queryClient, discussionContext: { courseId } },
   );
   container = wrapper.container;
   return container;
@@ -59,9 +51,12 @@ describe('Discussions Restriction Banner', () => {
     { isPostingEnabled: false, visibility: true },
     { isPostingEnabled: true, visibility: false },
   ])('Test Discussions Restriction is visible on app load if posting is disabled', async ({ isPostingEnabled, visibility }) => {
-    store = initializeStore();
-    await store.dispatch(fetchConfigSuccess(getConfigData(isPostingEnabled)));
-    renderComponent();
+    const queryClient = createTestQueryClient();
+    seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+      ...DEFAULT_CONFIG,
+      ...getConfigData(isPostingEnabled),
+    });
+    renderComponent(queryClient);
     if (visibility) {
       const element = await screen.findByRole('alert');
       expect(element).toBeInTheDocument();

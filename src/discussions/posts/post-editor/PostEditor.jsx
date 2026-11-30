@@ -1,5 +1,5 @@
 import React, {
-  useCallback, useContext, useEffect, useRef, useState,
+  useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from 'react';
 import PropTypes from 'prop-types';
 
@@ -10,7 +10,6 @@ import { Help, Post } from '@openedx/paragon/icons';
 import { Formik } from 'formik';
 import { isEmpty } from 'lodash';
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
-import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import * as Yup from 'yup';
 
@@ -21,42 +20,25 @@ import { TinyMCEEditor } from '../../../components';
 import FormikErrorFeedback from '../../../components/FormikErrorFeedback';
 import PostHelpPanel from '../../../components/PostHelpPanel';
 import PostPreviewPanel from '../../../components/PostPreviewPanel';
-import useDispatchWithState from '../../../data/hooks';
-import selectCourseCohorts from '../../cohorts/data/selectors';
-import fetchCourseCohorts from '../../cohorts/data/thunks';
+import { Routes } from '../../../data/constants';
+import { useCourseCohorts } from '../../cohorts/data/apiHooks';
 import DiscussionContext from '../../common/context';
 import withPostingRestrictions from '../../common/withPostingRestrictions';
+import { useContentCreationRateLimited, useCourseConfig, useIsUserLearner } from '../../data/apiHooks';
 import { useCurrentDiscussionTopic } from '../../data/hooks';
-import {
-  selectAnonymousPostingConfig,
-  selectCaptchaSettings,
-  selectContentCreationRateLimited,
-  selectDivisionSettings,
-  selectEnableInContext,
-  selectIsNotifyAllLearnersEnabled,
-  selectIsUserLearner,
-  selectModerationSettings,
-  selectUserHasModerationPrivileges,
-  selectUserIsGroupTa,
-  selectUserIsStaff,
-} from '../../data/selectors';
 import EmptyPage from '../../empty-posts/EmptyPage';
-import {
-  selectArchivedTopics,
-  selectCoursewareTopics as inContextCourseware,
-  selectNonCoursewareIds as inContextCoursewareIds,
-  selectNonCoursewareTopics as inContextNonCourseware,
-} from '../../in-context-topics/data/selectors';
-import { selectCoursewareTopics, selectNonCoursewareIds, selectNonCoursewareTopics } from '../../topics/data/selectors';
-import { updateUserDiscussionsTourByName } from '../../tours/data';
+import { useCourseTopicsV3 } from '../../in-context-topics/data/apiHooks';
+import { getCoursewareTopics, getNonCoursewareTopics, useCourseTopics } from '../../topics/data/apiHooks';
+import { useToursContext } from '../../tours/data/ToursContext';
 import {
   discussionsPath, formikCompatibleHandler, isFormikFieldInvalid, useCommentsPagePath,
 } from '../../utils';
-import { hidePostEditor } from '../data';
-import { selectThread } from '../data/selectors';
-import { createNewThread, fetchThread, updateExistingThread } from '../data/thunks';
+import { useCreateThread, useThread, useUpdateThread } from '../data/apiHooks';
+import { usePostsContext } from '../data/PostsContext';
 import messages from './messages';
 import PostTypeCard from './PostTypeCard';
+
+const NEW_POST = {};
 
 const PostEditor = ({
   editExisting, openRestrictionDialogue,
@@ -64,7 +46,6 @@ const PostEditor = ({
   const intl = useIntl();
   const navigate = useNavigate();
   const location = useLocation();
-  const dispatch = useDispatch();
   const editorRef = useRef(null);
   const { executeRecaptcha } = useGoogleReCaptcha();
   const { courseId, postId } = useParams();
@@ -72,26 +53,45 @@ const PostEditor = ({
   const { category, enableInContextSidebar } = useContext(DiscussionContext);
   const topicId = useCurrentDiscussionTopic();
   const commentsPagePath = useCommentsPagePath();
-  const [submitting, dispatchSubmit] = useDispatchWithState();
+  const { hidePostEditor } = usePostsContext();
+  const { setTourEnabled } = useToursContext();
+  const { mutateAsync: createThread, isPending: isCreating } = useCreateThread();
+  const { mutateAsync: updateThread, isPending: isUpdating } = useUpdateThread();
+  // When editing, this component owns the thread query, and refetches it on every edit.
+  const { data: existingPost, isLoading: isPostLoading } = useThread(postId, {
+    enabled: editExisting,
+    refetchOnMount: 'always',
+  });
+  const submitting = isCreating || isUpdating;
   const [captchaError, setCaptchaError] = useState('');
-  const enableInContext = useSelector(selectEnableInContext);
-  const nonCoursewareTopics = useSelector(enableInContext ? inContextNonCourseware : selectNonCoursewareTopics);
-  const nonCoursewareIds = useSelector(enableInContext ? inContextCoursewareIds : selectNonCoursewareIds);
-  const coursewareTopics = useSelector(enableInContext ? inContextCourseware : selectCoursewareTopics);
-  const cohorts = useSelector(selectCourseCohorts);
-  const post = useSelector(editExisting ? selectThread(postId) : () => ({}));
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsGroupTa = useSelector(selectUserIsGroupTa);
-  const settings = useSelector(selectDivisionSettings);
-  const { allowAnonymous, allowAnonymousToPeers } = useSelector(selectAnonymousPostingConfig);
-  const { editReasons } = useSelector(selectModerationSettings);
-  const userIsStaff = useSelector(selectUserIsStaff);
-  const archivedTopics = useSelector(selectArchivedTopics);
+  const {
+    enableInContext,
+    hasModerationPrivileges: userHasModerationPrivileges,
+    isGroupTa: userIsGroupTa,
+    settings,
+    allowAnonymous,
+    allowAnonymousToPeers,
+    editReasons,
+    isUserAdmin: userIsStaff,
+    isNotifyAllLearnersEnabled,
+    captchaSettings,
+  } = useCourseConfig();
+  const courseTopics = useCourseTopics();
+  const courseTopicsV3 = useCourseTopicsV3();
+  const nonCoursewareTopics = useMemo(() => (
+    enableInContext ? courseTopicsV3.nonCoursewareTopics : getNonCoursewareTopics(courseTopics)
+  ), [enableInContext, courseTopicsV3.nonCoursewareTopics, courseTopics.nonCoursewareIds, courseTopics.topics]);
+  const nonCoursewareIds = enableInContext ? courseTopicsV3.nonCoursewareIds : courseTopics.nonCoursewareIds;
+  const coursewareTopics = useMemo(() => (
+    enableInContext ? courseTopicsV3.coursewareTopics : getCoursewareTopics(courseTopics)
+  ), [enableInContext, courseTopicsV3.coursewareTopics, courseTopics.categoryIds, courseTopics.topicsInCategory,
+    courseTopics.topics]);
+  const { archivedTopics } = courseTopicsV3;
+  const { cohorts } = useCourseCohorts();
+  const post = editExisting ? existingPost : NEW_POST;
   const postEditorId = `post-editor-${editExisting ? postId : 'new'}`;
-  const isNotifyAllLearnersEnabled = useSelector(selectIsNotifyAllLearnersEnabled);
-  const captchaSettings = useSelector(selectCaptchaSettings);
-  const isUserLearner = useSelector(selectIsUserLearner);
-  const contentCreationRateLimited = useSelector(selectContentCreationRateLimited);
+  const isUserLearner = useIsUserLearner();
+  const contentCreationRateLimited = useContentCreationRateLimited();
   const shouldRequireCaptcha = !postId && captchaSettings.enabled && isUserLearner;
 
   const canDisplayEditReason = (editExisting
@@ -104,12 +104,8 @@ const PostEditor = ({
   };
 
   const enableNotifyAllLearnersTour = useCallback((enabled) => {
-    const data = {
-      enabled,
-      tourName: 'notify_all_learners',
-    };
-    dispatch(updateUserDiscussionsTourByName(data));
-  }, []);
+    setTourEnabled('notify_all_learners', enabled);
+  }, [setTourEnabled]);
 
   useEffect(() => {
     enableNotifyAllLearnersTour(true);
@@ -189,60 +185,69 @@ const PostEditor = ({
       setCaptchaError('');
     }
 
-    if (editExisting) {
-      await dispatchSubmit(updateExistingThread(postId, {
-        topicId: values.topic,
-        type: values.postType,
-        title: values.title,
-        content: values.comment,
-        editReasonCode: values.editReasonCode || undefined,
-      }));
-    } else {
-      const cohort = canSelectCohort(values.topic) ? selectedCohort(values.cohort) : undefined;
+    let newThread;
+    try {
+      if (editExisting) {
+        await updateThread({
+          threadId: postId,
+          topicId: values.topic,
+          type: values.postType,
+          title: values.title,
+          content: values.comment,
+          editReasonCode: values.editReasonCode || undefined,
+        });
+      } else {
+        const cohort = canSelectCohort(values.topic) ? selectedCohort(values.cohort) : undefined;
 
-      await dispatchSubmit(createNewThread({
-        courseId,
-        topicId: values.topic,
-        type: values.postType,
-        title: values.title,
-        content: values.comment,
-        following: values.follow,
-        anonymous: allowAnonymous ? values.anonymous : undefined,
-        anonymousToPeers: allowAnonymousToPeers ? values.anonymousToPeers : undefined,
-        cohort,
-        enableInContextSidebar,
-        notifyAllLearners: values.notifyAllLearners,
-        ...(shouldRequireCaptcha && recaptchaToken ? { recaptchaToken } : {}),
-      }));
+        newThread = await createThread({
+          courseId,
+          topicId: values.topic,
+          type: values.postType,
+          title: values.title,
+          content: values.comment,
+          following: values.follow,
+          anonymous: allowAnonymous ? values.anonymous : undefined,
+          anonymousToPeers: allowAnonymousToPeers ? values.anonymousToPeers : undefined,
+          cohort,
+          enableInContextSidebar,
+          notifyAllLearners: values.notifyAllLearners,
+          ...(shouldRequireCaptcha && recaptchaToken ? { recaptchaToken } : {}),
+        });
+      }
+    } catch (error) {
+      // Logged by the mutation. Keep the form and the draft, so the user can try again.
+      return;
     }
 
     if (editorRef.current) {
       editorRef.current.plugins.autosave.removeDraft();
     }
     hideEditor(resetForm);
+
+    if (newThread) {
+      hidePostEditor();
+      const newLocation = discussionsPath(Routes.COMMENTS.PAGES[enableInContextSidebar ? 'topics' : 'my-posts'], {
+        courseId,
+        postId: newThread.id,
+        topicId: newThread.topicId,
+      })(location);
+      navigate({ ...newLocation });
+    }
   }, [
     allowAnonymous, allowAnonymousToPeers, canSelectCohort, editExisting,
     enableInContextSidebar, hideEditor, postId, selectedCohort, topicId, shouldRequireCaptcha, executeRecaptcha,
+    location,
   ]);
 
-  useEffect(() => {
-    if (userHasModerationPrivileges && isEmpty(cohorts)) {
-      dispatch(fetchCourseCohorts(courseId));
-    }
-    if (editExisting) {
-      dispatchSubmit(fetchThread(postId, courseId));
-    }
-  }, [courseId, editExisting]);
-
   if (editExisting && !post) {
-    if (submitting) {
+    if (isPostLoading) {
       return (
         <div className="m-4 card p-4 align-items-center">
           <Spinner animation="border" variant="primary" />
         </div>
       );
     }
-    if (!submitting) {
+    if (!isPostLoading) {
       return (
         <EmptyPage
           title={intl.formatMessage(messages.noThreadFound)}
@@ -528,7 +533,7 @@ const PostEditor = ({
           <Button
             variant="outline-primary"
             onClick={() => {
-              dispatch(hidePostEditor());
+              hidePostEditor();
               hideEditor(resetForm);
             }}
           >

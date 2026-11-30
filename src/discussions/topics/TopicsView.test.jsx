@@ -1,23 +1,21 @@
 import {
-  act, fireEvent, render, screen, waitFor,
+  act, fireEvent, screen, waitFor,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
-import { IntlProvider } from 'react-intl';
 import {
-  MemoryRouter, Route, Routes, useLocation,
+  Route, Routes, useLocation,
 } from 'react-router-dom';
 import { Factory } from 'rosie';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
 import { getApiBaseUrl } from '../../data/constants';
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
-import DiscussionContext from '../common/context';
-import { selectCoursewareTopics, selectNonCoursewareTopics } from './data/selectors';
-import fetchCourseTopics from './data/thunks';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
+import { courseTopicsQuery, getCoursewareTopics, getNonCoursewareTopics } from './data/apiHooks';
+import { useTopicsContext } from './data/TopicsContext';
 import TopicsView from './TopicsView';
 
 import './data/__factories__';
@@ -25,7 +23,7 @@ import './data/__factories__';
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 
 const topicsApiUrl = `${getApiBaseUrl()}/api/discussion/v1/course_topics/${courseId}`;
-let store;
+let queryClient;
 let axiosMock;
 let lastLocation;
 let container;
@@ -35,20 +33,28 @@ const LocationComponent = () => {
   return null;
 };
 
+// Stands in for the `Search` bar, which writes the legacy topic filter.
+const FilterSetter = () => {
+  const { setLegacyFilter } = useTopicsContext();
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); setLegacyFilter(e.target.elements.filter.value); }}>
+      <input name="filter" aria-label="filter" />
+      <button type="submit">Set filter</button>
+    </form>
+  );
+};
+
 function renderComponent() {
-  const wrapper = render(
-    <IntlProvider locale="en">
-      <AppProvider store={store} wrapWithRouter={false}>
-        <DiscussionContext.Provider value={{ courseId }}>
-          <MemoryRouter initialEntries={[`/${courseId}/topics/`]}>
-            <Routes>
-              <Route path="/:courseId/topics/*" element={<><TopicsView /><LocationComponent /></>} />
-              <Route path="/:courseId/category/:category" element={<><TopicsView /><LocationComponent /></>} />
-            </Routes>
-          </MemoryRouter>
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+  const wrapper = renderWithProviders(
+    <Routes>
+      <Route path="/:courseId/topics/*" element={<><FilterSetter /><TopicsView /><LocationComponent /></>} />
+      <Route path="/:courseId/category/:category" element={<><TopicsView /><LocationComponent /></>} />
+    </Routes>,
+    {
+      queryClient,
+      route: `/${courseId}/topics/`,
+      discussionContext: { courseId },
+    },
   );
   container = wrapper.container;
 }
@@ -67,11 +73,11 @@ describe('Legacy Topics View', () => {
       },
     });
 
-    store = initializeStore({
-      config: { provider: 'legacy', hasModerationPrivileges: true },
-      blocks: {
-        topics: {},
-      },
+    queryClient = createTestQueryClient();
+    seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+      ...DEFAULT_CONFIG,
+      provider: 'legacy',
+      hasModerationPrivileges: true,
     });
     Factory.resetAll();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
@@ -85,11 +91,10 @@ describe('Legacy Topics View', () => {
         courseware_topics: Factory.buildList('category', 2),
         non_courseware_topics: Factory.buildList('topic', 3, {}, { topicPrefix: 'ncw' }),
       });
-    await executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
-    const state = store.getState();
-    categories = state.topics.categoryIds;
-    globalTopics = selectNonCoursewareTopics(state);
-    inContextTopics = selectCoursewareTopics(state);
+    const courseTopics = await queryClient.fetchQuery(courseTopicsQuery(courseId));
+    categories = courseTopics.categoryIds;
+    globalTopics = getNonCoursewareTopics(courseTopics);
+    inContextTopics = getCoursewareTopics(courseTopics);
   }
 
   it('displays non-courseware topics', async () => {
@@ -146,7 +151,7 @@ describe('Legacy Topics View', () => {
     axiosMock
       .onGet(topicsApiUrl)
       .reply(200, mockData);
-    await executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseTopicsQuery(courseId));
     await renderComponent();
 
     expect(await screen.findByText('Unnamed category')).toBeInTheDocument();
@@ -177,5 +182,29 @@ describe('Legacy Topics View', () => {
     expect(reportedIcon).toBeInTheDocument();
     expect(screen.getByText('2 reported')).toBeInTheDocument();
     expect(screen.getByText('1 previously reported')).toBeInTheDocument();
+  });
+
+  test.each([
+    { filter: 'ncw', count: 3 },
+    { filter: '  Category-1 ', count: 4 },
+    { filter: 'hello world', count: 0 },
+  ])('counts the topics that match the filter \'$filter\'', async ({ filter, count }) => {
+    await setupMockResponse();
+    renderComponent();
+
+    fireEvent.change(screen.getByLabelText('filter'), { target: { value: filter } });
+    await act(async () => fireEvent.click(screen.getByText('Set filter')));
+
+    const text = filter.trim().toLowerCase();
+    expect(await screen.findByText(`Showing ${count} results for "${text}"`)).toBeInTheDocument();
+    expect(screen.getByText('Clear results')).toBeInTheDocument();
+    if (count === 0) {
+      expect(screen.getByText('No results found')).toBeInTheDocument();
+    } else {
+      expect(screen.queryByText('No results found')).not.toBeInTheDocument();
+    }
+
+    await act(async () => fireEvent.click(screen.getByText('Clear results')));
+    expect(screen.queryByText('Clear results')).not.toBeInTheDocument();
   });
 });

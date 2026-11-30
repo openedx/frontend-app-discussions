@@ -1,30 +1,27 @@
 import { ResponsiveContext } from '@openedx/paragon';
 import {
-  fireEvent, render, screen, waitFor,
+  fireEvent, screen, waitFor,
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
-import { IntlProvider } from 'react-intl';
 import {
-  MemoryRouter, Route, Routes, useLocation,
+  Route, Routes, useLocation,
 } from 'react-router-dom';
 import { Factory } from 'rosie';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
-import DiscussionContext from '../common/context';
-import * as selectors from '../data/selectors';
-import { showPostEditor } from '../posts';
+import { PostsStatusFilter, ThreadOrdering } from '../../data/constants';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
+import { PostsProvider, usePostsContext } from '../posts/data/PostsContext';
 import EmptyTopics from './components/EmptyTopics';
 import { getCourseTopicsApiUrl } from './data/api';
-import { selectCoursewareTopics, selectNonCoursewareTopics } from './data/selectors';
-import fetchCourseTopicsV3 from './data/thunks';
+import { courseTopicsV3Query } from './data/apiHooks';
 import TopicPostsView from './TopicPostsView';
 import TopicsView from './TopicsView';
 
@@ -34,7 +31,7 @@ const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const category = 'section-topic-1';
 
 const topicsApiUrl = `${getCourseTopicsApiUrl()}`;
-let store;
+let queryClient;
 let axiosMock;
 let lastLocation;
 let container;
@@ -44,38 +41,57 @@ const LocationComponent = () => {
   return null;
 };
 
+const PostsState = () => {
+  const { isFiltered, filters, sortedBy } = usePostsContext();
+  return (
+    <div data-testid="posts-state">
+      {`${isFiltered}|${filters.status}|${filters.search}|${sortedBy}`}
+    </div>
+  );
+};
+
+const PostEditorState = () => {
+  const { postEditorVisible } = usePostsContext();
+  return <div data-testid="post-editor-visible">{String(postEditorVisible)}</div>;
+};
+
+function seedConfig(config = {}) {
+  seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+    ...DEFAULT_CONFIG,
+    enableInContext: true,
+    provider: 'openedx',
+    hasModerationPrivileges: true,
+    onlyVerifiedUsersCanPost: true,
+    ...config,
+  });
+}
+
 function renderEmptyTopicComponent(topicId = 'sample-topic-id') {
-  return render(
-    <IntlProvider locale="en">
-      <ResponsiveContext.Provider value={{ width: 1280 }}>
-        <AppProvider store={store} wrapWithRouter={false}>
-          <DiscussionContext.Provider value={{ courseId, category }}>
-            <MemoryRouter initialEntries={[`/discussion/${category}/${topicId}`]}>
-              <Routes>
-                <Route path="/discussion/:category/:topicId" element={<EmptyTopics />} />
-              </Routes>
-            </MemoryRouter>
-          </DiscussionContext.Provider>
-        </AppProvider>
-      </ResponsiveContext.Provider>
-    </IntlProvider>,
+  return renderWithProviders(
+    <ResponsiveContext.Provider value={{ width: 1280 }}>
+      <Routes>
+        <Route path="/discussion/:category/:topicId" element={<><EmptyTopics /><PostEditorState /></>} />
+      </Routes>
+    </ResponsiveContext.Provider>,
+    {
+      queryClient,
+      route: `/discussion/${category}/${topicId}`,
+      discussionContext: { courseId, category },
+    },
   );
 }
 
 function renderComponent() {
-  const wrapper = render(
-    <IntlProvider locale="en">
-      <AppProvider store={store} wrapWithRouter={false}>
-        <DiscussionContext.Provider value={{ courseId, category }}>
-          <MemoryRouter initialEntries={[`/${courseId}/topics/`]}>
-            <Routes>
-              <Route path="/:courseId/topics/*" element={<><TopicsView /><LocationComponent /></>} />
-              <Route path="/:courseId/category/:category" element={<><TopicPostsView /><LocationComponent /></>} />
-            </Routes>
-          </MemoryRouter>
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+  const wrapper = renderWithProviders(
+    <Routes>
+      <Route path="/:courseId/topics/*" element={<><TopicsView /><LocationComponent /></>} />
+      <Route path="/:courseId/category/:category" element={<><TopicPostsView /><LocationComponent /></>} />
+    </Routes>,
+    {
+      queryClient,
+      route: `/${courseId}/topics/`,
+      discussionContext: { courseId, category },
+    },
   );
   container = wrapper.container;
 }
@@ -93,11 +109,8 @@ describe('InContext Topics View', () => {
       },
     });
 
-    store = initializeStore({
-      config: {
-        enableInContext: true, provider: 'openedx', hasModerationPrivileges: true, onlyVerifiedUsersCanPost: true,
-      },
-    });
+    queryClient = createTestQueryClient();
+    seedConfig();
     Factory.resetAll();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     lastLocation = undefined;
@@ -115,11 +128,7 @@ describe('InContext Topics View', () => {
         questionCount: 1,
       }).concat(Factory.buildList('section', 2, null, { topicPrefix: 'courseware' })))
         .concat(Factory.buildList('archived-topics', 2, null)));
-    await executeThunk(fetchCourseTopicsV3(courseId), store.dispatch, store.getState);
-
-    const state = store.getState();
-    nonCoursewareTopics = selectNonCoursewareTopics(state);
-    coursewareTopics = selectCoursewareTopics(state);
+    ({ nonCoursewareTopics, coursewareTopics } = await queryClient.fetchQuery(courseTopicsV3Query(courseId)));
   }
 
   it('A non-courseware topic should be clickable and should have a title', async () => {
@@ -190,7 +199,6 @@ describe('InContext Topics View', () => {
   it('The subsection should have a title name, be clickable, and have the stats', async () => {
     await setupMockResponse();
     renderComponent();
-    await screen.findByTestId('redux-provider');
     const subsectionObject = coursewareTopics[0].children[0];
     const subSection = await container.querySelector(`[data-subsection-id=${subsectionObject.id}]`);
     const subSectionTitle = await within(subSection).findByText(subsectionObject.displayName);
@@ -203,7 +211,6 @@ describe('InContext Topics View', () => {
   it('Subsection names should be clickable and redirected to the units lists', async () => {
     await setupMockResponse();
     renderComponent();
-    await screen.findByTestId('redux-provider');
 
     const subsectionObject = coursewareTopics[0].children[0];
     const subSection = await container.querySelector(`[data-subsection-id=${subsectionObject.id}]`);
@@ -225,7 +232,6 @@ describe('InContext Topics View', () => {
   it('The number of units should be matched with the actual unit length.', async () => {
     await setupMockResponse();
     renderComponent();
-    await screen.findByTestId('redux-provider');
 
     const subSection = await container.querySelector(`[data-subsection-id=${coursewareTopics[0].children[0].id}]`);
 
@@ -240,7 +246,6 @@ describe('InContext Topics View', () => {
   it('A unit should have a title and should be clickable', async () => {
     await setupMockResponse();
     renderComponent();
-    await screen.findByTestId('redux-provider');
 
     const subSectionObject = coursewareTopics[0].children[0];
     const unitObject = subSectionObject.children[0];
@@ -263,6 +268,28 @@ describe('InContext Topics View', () => {
     });
   });
 
+  it('clears the posts filters and sort order when they are active', async () => {
+    await setupMockResponse();
+    renderWithProviders(
+      <PostsProvider initialState={{
+        filters: { search: 'something', status: PostsStatusFilter.UNREAD },
+        sortedBy: ThreadOrdering.BY_VOTE_COUNT,
+      }}
+      >
+        <Routes>
+          <Route path="/:courseId/topics/*" element={<><TopicsView /><PostsState /></>} />
+        </Routes>
+      </PostsProvider>,
+      { queryClient, route: `/${courseId}/topics/`, discussionContext: { courseId } },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('posts-state')).toHaveTextContent(
+        `false|${PostsStatusFilter.ALL}||${ThreadOrdering.BY_LAST_ACTIVITY}`,
+      );
+    });
+  });
+
   it('should open the confirmation link dialogue box.', async () => {
     renderEmptyTopicComponent();
 
@@ -273,16 +300,16 @@ describe('InContext Topics View', () => {
     expect(confirmationText).toBeInTheDocument();
   });
 
-  it('should dispatch showPostEditor when email confirmation is not required and user clicks "Add a post"', async () => {
-    jest.spyOn(selectors, 'selectShouldShowEmailConfirmation').mockReturnValue(false);
-
-    const dispatchSpy = jest.spyOn(store, 'dispatch');
+  it('should show the post editor when email confirmation is not required and user clicks "Add a post"', async () => {
+    seedConfig({ onlyVerifiedUsersCanPost: false });
 
     renderEmptyTopicComponent();
+    expect(screen.getByTestId('post-editor-visible')).toHaveTextContent('false');
 
     const addPostButton = await screen.findByRole('button', { name: 'Add a post' });
     await userEvent.click(addPostButton);
 
-    expect(dispatchSpy).toHaveBeenCalledWith(showPostEditor());
+    expect(screen.getByTestId('post-editor-visible')).toHaveTextContent('true');
+    expect(screen.queryByText(/send confirmation link/i)).not.toBeInTheDocument();
   });
 });

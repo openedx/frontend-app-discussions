@@ -4,34 +4,28 @@ import {
   Button, Dropdown, ModalPopup, useToggle,
 } from '@openedx/paragon';
 import { ExpandLess, ExpandMore } from '@openedx/paragon/icons';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { updateUserDiscussionsTourByName } from '../../tours/data';
-import { selectCommentSortOrder } from '../data/selectors';
-import { setCommentSortOrder } from '../data/slices';
+import { useToursContext } from '../../tours/data/ToursContext';
+import { useCommentsContext } from '../data/CommentsContext';
 import messages from '../messages';
 
 const CommentSortDropdown = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
-  const sortedOrder = useSelector(selectCommentSortOrder);
+  const { sortOrder: sortedOrder, setSortOrder } = useCommentsContext();
+  const { setTourEnabled } = useToursContext();
   const [isOpen, open, close] = useToggle(false);
   const [target, setTarget] = useState(null);
 
   const handleActions = useCallback((reverseOrder) => {
     close();
-    dispatch(setCommentSortOrder(reverseOrder));
+    setSortOrder(reverseOrder);
   }, []);
 
   const enableCommentsSortTour = useCallback((enabled) => {
-    const data = {
-      enabled,
-      tourName: 'response_sort',
-    };
-    dispatch(updateUserDiscussionsTourByName(data));
-  }, []);
+    setTourEnabled('response_sort', enabled);
+  }, [setTourEnabled]);
 
   useEffect(() => {
     enableCommentsSortTour(true);

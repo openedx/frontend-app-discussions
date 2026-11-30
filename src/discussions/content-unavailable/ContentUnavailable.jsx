@@ -1,15 +1,14 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useContext } from 'react';
 import propTypes from 'prop-types';
 
 import { Button } from '@openedx/paragon';
 import classNames from 'classnames';
-import { useSelector } from 'react-redux';
 
 import { getConfig } from '@edx/frontend-platform';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import ContentUnavailableIcon from '../../assets/ContentUnavailable';
-import selectCourseTabs from '../../components/NavigationBar/data/selectors';
+import DiscussionContext from '../common/context';
 import { useIsOnTablet, useIsOnXLDesktop } from '../data/hooks';
 import messages from '../messages';
 
@@ -17,7 +16,7 @@ const ContentUnavailable = ({ subTitleMessage }) => {
   const intl = useIntl();
   const isOnTabletorDesktop = useIsOnTablet();
   const isOnXLDesktop = useIsOnXLDesktop();
-  const { courseId } = useSelector(selectCourseTabs);
+  const { courseId } = useContext(DiscussionContext);
 
   const redirectToDashboard = useCallback(() => {
     window.location.replace(`${getConfig().LMS_BASE_URL}/courses/${courseId}/about`);

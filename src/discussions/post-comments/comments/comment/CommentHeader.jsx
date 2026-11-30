@@ -3,14 +3,13 @@ import PropTypes from 'prop-types';
 
 import { Avatar } from '@openedx/paragon';
 import classNames from 'classnames';
-import { useSelector } from 'react-redux';
 
 import { getConfig } from '@edx/frontend-platform';
 
 import { AvatarOutlineAndLabelColors } from '../../../../data/constants';
 import { AuthorLabel } from '../../../common';
 import { useAlertBannerVisible } from '../../../data/hooks';
-import { selectAuthorAvatar } from '../../../posts/data/selectors';
+import { useAuthorAvatar } from '../../../posts/data/apiHooks';
 
 const CommentHeader = ({
   author,
@@ -28,7 +27,7 @@ const CommentHeader = ({
     lastEdit,
     closed,
   });
-  const authorAvatar = useSelector(selectAuthorAvatar(author));
+  const authorAvatar = useAuthorAvatar(author);
 
   const profileImage = getConfig()?.ENABLE_PROFILE_IMAGE === 'true'
     ? Object.values(commentUsers ?? {})[0]?.profile?.image

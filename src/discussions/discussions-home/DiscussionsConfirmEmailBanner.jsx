@@ -7,19 +7,18 @@ import {
   ModalDialog,
   PageBanner,
 } from '@openedx/paragon';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import confirmEmailSVG from '../../assets/confirm-email.svg';
-import { selectIsEmailVerified } from '../data/selectors';
-import { sendAccountActivationEmail } from '../posts/data/thunks';
+import { useCourseConfig } from '../data/apiHooks';
+import { useSendAccountActivationEmail } from '../posts/data/apiHooks';
 import messages from './messages';
 
 const DiscussionsConfirmEmailBanner = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
-  const isEmailVerified = useSelector(selectIsEmailVerified);
+  const { mutate: sendAccountActivationEmail } = useSendAccountActivationEmail();
+  const { isEmailVerified } = useCourseConfig();
   const [showPageBanner, setShowPageBanner] = useState(!isEmailVerified);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const closePageBanner = useCallback(() => setShowPageBanner(false), [setShowPageBanner]);
@@ -27,10 +26,10 @@ const DiscussionsConfirmEmailBanner = () => {
   const openConfirmModal = useCallback(() => setShowConfirmModal(true), [setShowConfirmModal]);
 
   const handleConfirmNowClick = useCallback(() => {
-    dispatch(sendAccountActivationEmail());
+    sendAccountActivationEmail();
     openConfirmModal();
     closePageBanner();
-  }, [dispatch, openConfirmModal, closePageBanner]);
+  }, [sendAccountActivationEmail, openConfirmModal, closePageBanner]);
 
   const handleVerifiedClick = useCallback(() => {
     closeConfirmModal();

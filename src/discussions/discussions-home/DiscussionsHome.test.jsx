@@ -1,30 +1,26 @@
 import {
-  fireEvent, render, screen, waitFor,
+  fireEvent, screen, waitFor,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
-import { IntlProvider } from 'react-intl';
 import { Context as ResponsiveContext } from 'react-responsive';
-import { MemoryRouter } from 'react-router-dom';
 import { Factory } from 'rosie';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
 import { getCourseMetadataApiUrl } from '../../components/NavigationBar/data/api';
-import fetchTab from '../../components/NavigationBar/data/thunks';
+import { courseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
 import { getApiBaseUrl } from '../../data/constants';
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
+import { createTestQueryClient } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
 import { getCourseConfigApiUrl, getDiscussionsConfigUrl } from '../data/api';
-import fetchCourseConfig from '../data/thunks';
+import { courseConfigQuery } from '../data/apiHooks';
 import { getCourseTopicsApiUrl } from '../in-context-topics/data/api';
-import fetchCourseTopicsV3 from '../in-context-topics/data/thunks';
+import { courseTopicsV3Query } from '../in-context-topics/data/apiHooks';
 import navigationBarMessages from '../navigation/navigation-bar/messages';
 import { getThreadsApiUrl } from '../posts/data/api';
-import { fetchThreads } from '../posts/data/thunks';
-import fetchCourseTopics from '../topics/data/thunks';
+import { courseTopicsQuery } from '../topics/data/apiHooks';
 import DiscussionsHome from './DiscussionsHome';
 
 import '../../components/NavigationBar/data/__factories__/navigationBar.factory';
@@ -34,23 +30,23 @@ import '../topics/data/__factories__/topics.factory';
 
 const courseConfigApiUrl = getCourseConfigApiUrl();
 let axiosMock;
-let store;
+let queryClient;
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 let container;
 
 function renderComponent(location = `/${courseId}/`) {
-  const wrapper = render(
-    <IntlProvider locale="en">
-      <ResponsiveContext.Provider value={{ width: 1280 }}>
-        <AppProvider store={store} wrapWithRouter={false}>
-          <MemoryRouter initialEntries={[location]}>
-            <DiscussionsHome />
-          </MemoryRouter>
-        </AppProvider>
-      </ResponsiveContext.Provider>
-    </IntlProvider>,
+  const wrapper = renderWithProviders(
+    <ResponsiveContext.Provider value={{ width: 1280 }}>
+      <DiscussionsHome />
+    </ResponsiveContext.Provider>,
+    { queryClient, route: location },
   );
   container = wrapper.container;
+}
+
+// Load (or reload) the course metadata.
+async function fetchCourseMetadata() {
+  await queryClient.fetchQuery({ ...courseMetadataQuery(courseId), staleTime: 0 });
 }
 
 describe('DiscussionsHome', () => {
@@ -64,9 +60,9 @@ describe('DiscussionsHome', () => {
       },
     });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    store = initializeStore();
+    queryClient = createTestQueryClient();
     axiosMock.onGet(`${getCourseMetadataApiUrl(courseId)}`).reply(200, (Factory.build('navigationBar', 1, { isEnrolled: true })));
-    await executeThunk(fetchTab(courseId, 'outline'), store.dispatch, store.getState);
+    await fetchCourseMetadata();
   });
 
   async function setUpV1TopicsMockResponse() {
@@ -76,7 +72,7 @@ describe('DiscussionsHome', () => {
         courseware_topics: Factory.buildList('category', 2),
         non_courseware_topics: Factory.buildList('topic', 3, {}, { topicPrefix: 'ncw' }),
       });
-    await executeThunk(fetchCourseTopics(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseTopicsQuery(courseId));
   }
 
   test('clicking "All Topics" button renders topics view', async () => {
@@ -98,7 +94,7 @@ describe('DiscussionsHome', () => {
 
   test('in-context view should show close button', async () => {
     axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`).reply(200, { provider: 'openedx' });
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseConfigQuery(courseId));
     renderComponent(`/${courseId}/topics?inContextSidebar`);
 
     expect(screen.queryByText(navigationBarMessages.allTopics.defaultMessage))
@@ -110,7 +106,7 @@ describe('DiscussionsHome', () => {
 
   test('the close button should post a message', async () => {
     axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`).reply(200, { provider: 'openedx' });
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseConfigQuery(courseId));
     const { parent } = window;
     delete window.parent;
     window.parent = { ...window, postMessage: jest.fn() };
@@ -140,10 +136,11 @@ describe('DiscussionsHome', () => {
     axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, {
       enableInContext: true, provider: 'openedx', hasModerationPrivileges: true,
     });
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseConfigQuery(courseId));
     await renderComponent(`/${courseId}/${searchByEndPoint}`);
 
-    await screen.findByText('Add a post');
+    // The empty page's button, and the actions bar's: config is loaded and the user is a moderator.
+    expect(await screen.findAllByText('Add a post')).toHaveLength(2);
   });
 
   it.each([
@@ -154,7 +151,7 @@ describe('DiscussionsHome', () => {
     axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, {
       enableInContext: true, provider: 'openedx', hasModerationPrivileges: true,
     });
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseConfigQuery(courseId));
     axiosMock.onGet(getThreadsApiUrl())
       .reply(() => {
         const threadAttrs = { previewBody: 'thread preview body' };
@@ -164,10 +161,10 @@ describe('DiscussionsHome', () => {
           count: 3,
         })];
       });
-    await executeThunk(fetchThreads(courseId), store.dispatch, store.getState);
     await renderComponent(`/${courseId}/${searchByEndPoint}`);
 
-    await screen.findByText(result);
+    // "Add a post" also shows in the actions bar.
+    await screen.findAllByText(result);
   });
 
   it.each([
@@ -179,7 +176,7 @@ describe('DiscussionsHome', () => {
       axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, {
         enableInContext: true, provider: 'openedx', hasModerationPrivileges: true,
       });
-      await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+      await queryClient.fetchQuery(courseConfigQuery(courseId));
       axiosMock.onGet(`${getCourseTopicsApiUrl()}${courseId}`)
         .reply(200, (Factory.buildList('topic', 1, null, {
           topicPrefix: 'noncourseware-topic',
@@ -191,7 +188,7 @@ describe('DiscussionsHome', () => {
           questionCount: 1,
         }).concat(Factory.buildList('section', 2, null, { topicPrefix: 'courseware' })))
           .concat(Factory.buildList('archived-topics', 2, null)));
-      await executeThunk(fetchCourseTopicsV3(courseId), store.dispatch, store.getState);
+      await queryClient.fetchQuery(courseTopicsV3Query(courseId));
       await renderComponent(`/${courseId}/${searchByEndPoint}`);
 
       await screen.findByText('No topic selected');
@@ -200,7 +197,7 @@ describe('DiscussionsHome', () => {
 
   it('should display empty page message for empty learners list', async () => {
     axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, {});
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseConfigQuery(courseId));
     await renderComponent(`/${courseId}/learners`);
 
     await screen.findByText('Nothing here yet');
@@ -210,10 +207,11 @@ describe('DiscussionsHome', () => {
     axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, {
       enableInContext: true, provider: 'openedx', hasModerationPrivileges: true, isEmailVerified: true,
     });
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseConfigQuery(courseId));
     await renderComponent(`/${courseId}/my-posts`);
 
-    const addPost = await screen.findByText('Add a post');
+    // The empty page's button. The actions bar has one too.
+    const addPost = (await screen.findAllByText('Add a post')).at(-1);
 
     await act(async () => {
       fireEvent.click(addPost);
@@ -226,7 +224,7 @@ describe('DiscussionsHome', () => {
     axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, {
       enable_in_context: false, hasModerationPrivileges: true, isEmailVerified: true, provider: 'legacy',
     });
-    await executeThunk(fetchCourseConfig(courseId), store.dispatch, store.getState);
+    await queryClient.fetchQuery(courseConfigQuery(courseId));
     await renderComponent(`/${courseId}/topics`);
 
     await screen.findByText('Nothing here yet');
@@ -266,7 +264,7 @@ describe('DiscussionsHome', () => {
 
   it('should display content unavailable message when the user is not enrolled in the course.', async () => {
     axiosMock.onGet(`${getCourseMetadataApiUrl(courseId)}`).reply(200, (Factory.build('navigationBar', 1, { isEnrolled: false })));
-    await executeThunk(fetchTab(courseId, 'outline'), store.dispatch, store.getState);
+    await fetchCourseMetadata();
 
     renderComponent();
 
@@ -279,7 +277,7 @@ describe('DiscussionsHome', () => {
     window.location = { replace: replaceMock };
 
     axiosMock.onGet(`${getCourseMetadataApiUrl(courseId)}`).reply(200, (Factory.build('navigationBar', 1, { isEnrolled: false })));
-    await executeThunk(fetchTab(courseId, 'outline'), store.dispatch, store.getState);
+    await fetchCourseMetadata();
 
     renderComponent();
 

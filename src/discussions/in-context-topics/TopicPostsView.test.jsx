@@ -1,30 +1,25 @@
 import {
-  fireEvent, render, screen, waitFor, within,
+  fireEvent, screen, waitFor, within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
-import { IntlProvider } from 'react-intl';
 import {
-  generatePath, MemoryRouter, Route, Routes, useLocation,
+  generatePath, Route, Routes, useLocation,
 } from 'react-router-dom';
 import { Factory } from 'rosie';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
 
 import { PostActionsBar } from '../../components';
 import { Routes as ROUTES } from '../../data/constants';
-import { initializeStore } from '../../store';
-import executeThunk from '../../test-utils';
-import DiscussionContext from '../common/context';
-import * as selectors from '../data/selectors';
+import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
+import { renderWithProviders } from '../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
 import { getThreadsApiUrl } from '../posts/data/api';
-import { fetchThreads } from '../posts/data/thunks';
 import { getCourseTopicsApiUrl } from './data/api';
-import { selectCoursewareTopics } from './data/selectors';
-import fetchCourseTopicsV3 from './data/thunks';
+import { courseTopicsV3Query } from './data/apiHooks';
 import TopicPostsView from './TopicPostsView';
 import TopicsView from './TopicsView';
 
@@ -34,7 +29,7 @@ import '../posts/data/__factories__/threads.factory';
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const threadsApiUrl = getThreadsApiUrl();
 const topicsApiUrl = getCourseTopicsApiUrl();
-let store;
+let queryClient;
 let axiosMock;
 let lastLocation;
 let container;
@@ -51,52 +46,58 @@ async function renderComponent({ topicId, category } = { }) {
   } else if (category) {
     path = generatePath(ROUTES.TOPICS.CATEGORY, { courseId, category });
   }
-  const wrapper = await render(
-    <IntlProvider locale="en">
-      <AppProvider store={store} wrapWithRouter={false}>
-        <DiscussionContext.Provider value={{
-          courseId,
-          topicId,
-          category,
-          page: 'topics',
-        }}
-        >
-          <MemoryRouter initialEntries={[path]}>
-            <Routes>
-              {
-                [
-                  ROUTES.POSTS.PATH,
-                  ROUTES.TOPICS.CATEGORY,
-                ].map((route) => (
-                  <Route
-                    key={route}
-                    path={route}
-                    element={(
-                      <>
-                        <TopicPostsView />
-                        <LocationComponent />
-                      </>
-                    )}
-                  />
-                ))
-              }
-              <Route
-                path={ROUTES.TOPICS.ALL}
-                element={(
-                  <>
-                    <PostActionsBar />
-                    <TopicsView />
-                    <LocationComponent />
-                  </>
-                )}
-              />
-            </Routes>
-          </MemoryRouter>
-        </DiscussionContext.Provider>
-      </AppProvider>
-    </IntlProvider>,
+  const wrapper = await renderWithProviders(
+    <Routes>
+      {
+        [
+          ROUTES.POSTS.PATH,
+          ROUTES.TOPICS.CATEGORY,
+        ].map((route) => (
+          <Route
+            key={route}
+            path={route}
+            element={(
+              <>
+                <TopicPostsView />
+                <LocationComponent />
+              </>
+            )}
+          />
+        ))
+      }
+      <Route
+        path={ROUTES.TOPICS.ALL}
+        element={(
+          <>
+            <PostActionsBar />
+            <TopicsView />
+            <LocationComponent />
+          </>
+        )}
+      />
+    </Routes>,
+    {
+      queryClient,
+      route: path,
+      discussionContext: {
+        courseId,
+        topicId,
+        category,
+        page: 'topics',
+      },
+    },
   );
   container = wrapper.container;
+}
+
+function seedConfig(config = {}) {
+  seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+    ...DEFAULT_CONFIG,
+    enableInContext: true,
+    provider: 'openedx',
+    hasModerationPrivileges: true,
+    ...config,
+  });
 }
 
 describe('InContext Topic Posts View', () => {
@@ -112,13 +113,8 @@ describe('InContext Topic Posts View', () => {
       },
     });
 
-    store = initializeStore({
-      config: {
-        enableInContext: true,
-        provider: 'openedx',
-        hasModerationPrivileges: true,
-      },
-    });
+    queryClient = createTestQueryClient();
+    seedConfig();
     Factory.resetAll();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     lastLocation = undefined;
@@ -137,13 +133,11 @@ describe('InContext Topic Posts View', () => {
       })
         .concat(Factory.buildList('section', sectionCount, null, { topicPrefix: 'courseware' })))
         .concat(Factory.buildList('archived-topics', archivedCount, null)));
-    await executeThunk(fetchCourseTopicsV3(courseId), store.dispatch, store.getState);
-
-    const state = store.getState();
-    coursewareTopics = selectCoursewareTopics(state);
+    ({ coursewareTopics } = await queryClient.fetchQuery(courseTopicsV3Query(courseId)));
   }
 
-  async function setupPostsMockResponse(topicId, numOfResponses = 3) {
+  // `PostsList` owns the thread list and requests it itself.
+  function setupPostsMockResponse(topicId, numOfResponses = 3) {
     axiosMock.onGet(threadsApiUrl)
       .reply(() => {
         const threadAttrs = { previewBody: 'thread preview body' };
@@ -153,7 +147,6 @@ describe('InContext Topic Posts View', () => {
           count: numOfResponses,
         })];
       });
-    await executeThunk(fetchThreads(courseId), store.dispatch, store.getState);
   }
 
   test.each([
@@ -161,7 +154,7 @@ describe('InContext Topic Posts View', () => {
     { parentId: 'courseware-topic-1-v3-1', parentTitle: 'Introduction Introduction 1-1-1', topicType: 'Courseware' },
   ])('\'$topicType\' topic should have a required number of post lengths.', async ({ parentId, parentTitle }) => {
     await setupTopicsMockResponse();
-    await setupPostsMockResponse(parentId, 3);
+    setupPostsMockResponse(parentId, 3);
 
     await act(async () => {
       renderComponent({ topicId: parentId });
@@ -305,9 +298,8 @@ describe('InContext Topic Posts View', () => {
     });
   });
 
-  it('should dispatch showPostEditor when email confirmation is not required and user clicks "Add a post"', async () => {
-    jest.spyOn(selectors, 'selectShouldShowEmailConfirmation').mockReturnValue(true);
-    jest.spyOn(selectors, 'selectConfigLoadingStatus').mockReturnValue('successful');
+  it('should open the confirmation link dialogue box when email confirmation is required', async () => {
+    seedConfig({ onlyVerifiedUsersCanPost: true, isEmailVerified: false });
 
     await setupTopicsMockResponse();
     await renderComponent();

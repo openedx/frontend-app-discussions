@@ -5,23 +5,21 @@ import React, {
 import { Icon, SearchField } from '@openedx/paragon';
 import { Search as SearchIcon } from '@openedx/paragon/icons';
 import camelCase from 'lodash/camelCase';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import DiscussionContext from '../discussions/common/context';
-import { setUsernameSearch } from '../discussions/learners/data';
-import { setSearchQuery } from '../discussions/posts/data';
+import { useLearnersContext } from '../discussions/learners/data/LearnersContext';
+import { usePostsContext } from '../discussions/posts/data/PostsContext';
 import postsMessages from '../discussions/posts/post-actions-bar/messages';
-import { setFilter as setTopicFilter } from '../discussions/topics/data/slices';
+import { useTopicsContext } from '../discussions/topics/data/TopicsContext';
 
 const Search = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const { page } = useContext(DiscussionContext);
-  const postSearch = useSelector(({ threads }) => threads.filters.search);
-  const topicSearch = useSelector(({ topics }) => topics.filter);
-  const learnerSearch = useSelector(({ learners }) => learners.usernameSearch);
+  const { filters: { search: postSearch }, setSearchQuery } = usePostsContext();
+  const { legacyFilter: topicSearch, setLegacyFilter: setTopicFilter } = useTopicsContext();
+  const { usernameSearch: learnerSearch, setUsernameSearch } = useLearnersContext();
   const isPostSearch = ['posts', 'my-posts'].includes(page);
   const isTopicSearch = 'topics'.includes(page);
   const [searchValue, setSearchValue] = useState('');
@@ -37,9 +35,9 @@ const Search = () => {
   }
 
   const onClear = useCallback(() => {
-    dispatch(setSearchQuery(''));
-    dispatch(setTopicFilter(''));
-    dispatch(setUsernameSearch(''));
+    setSearchQuery('');
+    setTopicFilter('');
+    setUsernameSearch('');
     previousSearchValueRef.current = '';
   }, [previousSearchValueRef]);
 
@@ -53,11 +51,11 @@ const Search = () => {
     }
 
     if (isPostSearch) {
-      dispatch(setSearchQuery(query));
+      setSearchQuery(query);
     } else if (page === 'topics') {
-      dispatch(setTopicFilter(query));
+      setTopicFilter(query);
     } else if (page === 'learners') {
-      dispatch(setUsernameSearch(query));
+      setUsernameSearch(query);
     }
     previousSearchValueRef.current = query;
   }, [page, searchValue, previousSearchValueRef]);

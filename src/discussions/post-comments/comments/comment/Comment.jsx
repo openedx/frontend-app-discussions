@@ -1,35 +1,25 @@
 import React, {
-  useCallback, useContext, useEffect, useMemo, useState,
+  useCallback, useContext, useMemo, useState,
 } from 'react';
 import PropTypes from 'prop-types';
 
 import { Button, useToggle } from '@openedx/paragon';
 import classNames from 'classnames';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import HTMLLoader from '../../../../components/HTMLLoader';
 import { ContentActions, EndorsementStatus } from '../../../../data/constants';
 import { AlertBanner, Confirmation, EndorsedAlertBanner } from '../../../common';
-import DiscussionContext from '../../../common/context';
 import HoverCard from '../../../common/HoverCard';
 import withPostingRestrictions from '../../../common/withPostingRestrictions';
-import { ContentTypes } from '../../../data/constants';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../../../data/apiHooks';
 import { useUserPostingEnabled } from '../../../data/hooks';
-import { selectContentCreationRateLimited, selectShouldShowEmailConfirmation } from '../../../data/selectors';
-import { fetchThread } from '../../../posts/data/thunks';
 import LikeButton from '../../../posts/post/LikeButton';
 import { useActions } from '../../../utils';
 import {
-  selectCommentCurrentPage,
-  selectCommentHasMorePages,
-  selectCommentOrResponseById,
-  selectCommentResponses,
-  selectCommentResponsesIds,
-  selectCommentSortOrder,
-} from '../../data/selectors';
-import { editComment, fetchCommentResponses, removeComment } from '../../data/thunks';
+  useCommentResponses, useDeleteComment, useEditComment, useEndorseComment,
+} from '../../data/apiHooks';
 import messages from '../../messages';
 import PostCommentsContext from '../../postCommentsContext';
 import CommentEditor from './CommentEditor';
@@ -37,12 +27,11 @@ import CommentHeader from './CommentHeader';
 import Reply from './Reply';
 
 const Comment = ({
-  commentId,
+  comment,
   marginBottom,
   showFullThread = true,
   openRestrictionDialogue,
 }) => {
-  const comment = useSelector(selectCommentOrResponseById(commentId));
   const {
     id, parentId, childCount, abuseFlagged, endorsed, threadId, endorsedAt, endorsedBy, endorsedByLabel, renderedBody,
     voted, following, voteCount, authorLabel, author, createdAt, lastEdit, rawBody, closed, closedBy, closeReason,
@@ -51,32 +40,22 @@ const Comment = ({
   const intl = useIntl();
   const hasChildren = childCount > 0;
   const isNested = Boolean(parentId);
-  const dispatch = useDispatch();
-  const { courseId } = useContext(DiscussionContext);
   const { isClosed } = useContext(PostCommentsContext);
   const [isEditing, setEditing] = useState(false);
   const [isReplying, setReplying] = useState(false);
   const [isDeleting, showDeleteConfirmation, hideDeleteConfirmation] = useToggle(false);
   const [isReporting, showReportConfirmation, hideReportConfirmation] = useToggle(false);
-  const inlineReplies = useSelector(selectCommentResponses(id));
-  const inlineRepliesIds = useSelector(selectCommentResponsesIds(id));
-  const hasMorePages = useSelector(selectCommentHasMorePages(id));
-  const currentPage = useSelector(selectCommentCurrentPage(id));
-  const sortedOrder = useSelector(selectCommentSortOrder);
-  const actions = useActions(ContentTypes.COMMENT, id);
+  // This comment owns the query of its responses. A reply has no children, so it never fetches.
+  const {
+    comments: inlineReplies, hasNextPage: hasMorePages, fetchNextPage,
+  } = useCommentResponses(id, { enabled: hasChildren && showFullThread });
+  const { mutate: editComment } = useEditComment();
+  const { mutate: endorseComment } = useEndorseComment();
+  const { mutate: deleteComment } = useDeleteComment();
+  const actions = useActions(comment);
   const isUserPrivilegedInPostingRestriction = useUserPostingEnabled();
-  const shouldShowEmailConfirmation = useSelector(selectShouldShowEmailConfirmation);
-  const contentCreationRateLimited = useSelector(selectContentCreationRateLimited);
-
-  useEffect(() => {
-    // If the comment has a parent comment, it won't have any children, so don't fetch them.
-    if (hasChildren && showFullThread) {
-      dispatch(fetchCommentResponses(id, {
-        page: 1,
-        reverseOrder: sortedOrder,
-      }));
-    }
-  }, [id, sortedOrder]);
+  const shouldShowEmailConfirmation = useShouldShowEmailConfirmation();
+  const contentCreationRateLimited = useContentCreationRateLimited();
 
   const endorseIcons = useMemo(() => (
     actions.find(({ action }) => action === EndorsementStatus.ENDORSED)
@@ -86,31 +65,31 @@ const Comment = ({
     setEditing(true);
   }, []);
 
-  const handleCommentEndorse = useCallback(async () => {
-    await dispatch(editComment(id, { endorsed: !endorsed }));
-    await dispatch(fetchThread(threadId, courseId));
+  const handleCommentEndorse = useCallback(() => {
+    // Also refetches the thread, so its "answered" state updates.
+    endorseComment({ commentId: id, endorsed: !endorsed, threadId });
   }, [id, endorsed, threadId]);
 
   const handleAbusedFlag = useCallback(() => {
     if (abuseFlagged) {
-      dispatch(editComment(id, { flagged: !abuseFlagged }));
+      editComment({ commentId: id, flagged: !abuseFlagged });
     } else {
       showReportConfirmation();
     }
   }, [abuseFlagged, id, showReportConfirmation]);
 
   const handleDeleteConfirmation = useCallback(() => {
-    dispatch(removeComment(id));
+    deleteComment({ commentId: id });
     hideDeleteConfirmation();
   }, [id, hideDeleteConfirmation]);
 
   const handleReportConfirmation = useCallback(() => {
-    dispatch(editComment(id, { flagged: !abuseFlagged }));
+    editComment({ commentId: id, flagged: !abuseFlagged });
     hideReportConfirmation();
   }, [abuseFlagged, id, hideReportConfirmation]);
 
-  const handleCommentLike = useCallback(async () => {
-    await dispatch(editComment(id, { voted: !voted }));
+  const handleCommentLike = useCallback(() => {
+    editComment({ commentId: id, voted: !voted });
   }, [id, voted]);
 
   const actionHandlers = useMemo(() => ({
@@ -120,12 +99,7 @@ const Comment = ({
     [ContentActions.REPORT]: handleAbusedFlag,
   }), [handleEditContent, handleCommentEndorse, showDeleteConfirmation, handleAbusedFlag]);
 
-  const handleLoadMoreComments = useCallback(() => (
-    dispatch(fetchCommentResponses(id, {
-      page: currentPage + 1,
-      reverseOrder: sortedOrder,
-    }))
-  ), [id, currentPage, sortedOrder]);
+  const handleLoadMoreComments = useCallback(() => fetchNextPage(), [fetchNextPage]);
 
   const handleAddCommentButton = useCallback(() => {
     if (isUserPrivilegedInPostingRestriction) {
@@ -181,8 +155,7 @@ const Comment = ({
         />
         <div className="d-flex flex-column post-card-comment px-4 pt-3.5 pb-10px" tabIndex="0">
           <HoverCard
-            id={id}
-            contentType={ContentTypes.COMMENT}
+            content={comment}
             actionHandlers={actionHandlers}
             handleResponseCommentButton={shouldShowEmailConfirmation || contentCreationRateLimited
               ? openRestrictionDialogue : handleAddCommentButton}
@@ -241,12 +214,12 @@ const Comment = ({
               />
             </div>
           )}
-          {inlineRepliesIds.length > 0 && (
+          {inlineReplies.length > 0 && (
             <div className="d-flex flex-column mt-0.5" role="list">
-              {inlineRepliesIds.map(replyId => (
+              {inlineReplies.map(inlineReply => (
                 <Reply
-                  responseId={replyId}
-                  key={replyId}
+                  reply={inlineReply}
+                  key={inlineReply.id}
                 />
               ))}
             </div>
@@ -293,7 +266,34 @@ const Comment = ({
 };
 
 Comment.propTypes = {
-  commentId: PropTypes.string.isRequired,
+  // The response, or a reply shown without its thread.
+  comment: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    threadId: PropTypes.string.isRequired,
+    parentId: PropTypes.string,
+    childCount: PropTypes.number,
+    abuseFlagged: PropTypes.bool,
+    endorsed: PropTypes.bool,
+    endorsedAt: PropTypes.string,
+    endorsedBy: PropTypes.string,
+    endorsedByLabel: PropTypes.string,
+    renderedBody: PropTypes.string,
+    rawBody: PropTypes.string,
+    voted: PropTypes.bool,
+    following: PropTypes.bool,
+    voteCount: PropTypes.number,
+    author: PropTypes.string,
+    authorLabel: PropTypes.string,
+    createdAt: PropTypes.string,
+    lastEdit: PropTypes.shape({}),
+    closed: PropTypes.bool,
+    closedBy: PropTypes.string,
+    closeReason: PropTypes.string,
+    editByLabel: PropTypes.string,
+    closedByLabel: PropTypes.string,
+    users: PropTypes.shape({}),
+    editableFields: PropTypes.arrayOf(PropTypes.string),
+  }).isRequired,
   marginBottom: PropTypes.bool,
   showFullThread: PropTypes.bool,
   openRestrictionDialogue: PropTypes.func.isRequired,

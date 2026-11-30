@@ -7,30 +7,28 @@ import {
   Button, Dropdown, Icon, IconButton, ModalPopup, useToggle,
 } from '@openedx/paragon';
 import { MoreHoriz } from '@openedx/paragon/icons';
-import { useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { logError } from '@edx/frontend-platform/logging';
 
 import { ContentActions } from '../../data/constants';
-import { selectIsPostingEnabled } from '../data/selectors';
+import { useCourseConfig } from '../data/apiHooks';
 import messages from '../messages';
 import { useActions } from '../utils';
 
 const ActionsDropdown = ({
   actionHandlers,
-  contentType,
+  content,
   disabled,
   dropDownIconSize,
   iconSize,
-  id,
 }) => {
   const buttonRef = useRef();
   const intl = useIntl();
   const [isOpen, open, close] = useToggle(false);
   const [target, setTarget] = useState(null);
-  const isPostingEnabled = useSelector(selectIsPostingEnabled);
-  const actions = useActions(contentType, id);
+  const { isPostingEnabled } = useCourseConfig();
+  const actions = useActions(content);
 
   // Check if we're in in-context sidebar mode
   const isInContextSidebar = useMemo(() => (
@@ -123,12 +121,15 @@ const ActionsDropdown = ({
 };
 
 ActionsDropdown.propTypes = {
-  id: PropTypes.string.isRequired,
+  // The thread or comment the actions apply to.
+  content: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    editableFields: PropTypes.arrayOf(PropTypes.string).isRequired,
+  }).isRequired,
   disabled: PropTypes.bool,
   actionHandlers: PropTypes.objectOf(PropTypes.func).isRequired,
   iconSize: PropTypes.string,
   dropDownIconSize: PropTypes.bool,
-  contentType: PropTypes.oneOf(['POST', 'COMMENT']).isRequired,
 };
 
 ActionsDropdown.defaultProps = {

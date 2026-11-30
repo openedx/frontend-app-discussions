@@ -1,79 +1,50 @@
-import {
-  useCallback, useContext, useEffect, useMemo,
-} from 'react';
+import { useContext, useMemo } from 'react';
 
 import {
   Button, Icon, IconButton, Spinner,
 } from '@openedx/paragon';
 import { ArrowBack } from '@openedx/paragon/icons';
 import capitalize from 'lodash/capitalize';
-import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import {
-  RequestStatus,
-  Routes,
-} from '../../data/constants';
+import { Routes } from '../../data/constants';
 import DiscussionContext from '../common/context';
-import { selectUserHasModerationPrivileges, selectUserIsStaff } from '../data/selectors';
-import usePostList from '../posts/data/hooks';
-import {
-  selectAllThreadsIds,
-  selectThreadNextPage,
-  threadsLoadingStatus,
-} from '../posts/data/selectors';
-import { clearPostsPages } from '../posts/data/slices';
+import { sortPinnedFirst, useCurrentThreadList } from '../posts/data/apiHooks';
 import NoResults from '../posts/NoResults';
 import { PostLink } from '../posts/post';
 import { discussionsPath } from '../utils';
-import { fetchUserPosts } from './data/thunks';
 import LearnerPostFilterBar from './learner-post-filter-bar/LearnerPostFilterBar';
 import messages from './messages';
 
+/**
+ * A learner's posts. The fetching owner of `useCurrentThreadList()` on the learners route.
+ */
 const LearnerPostsView = () => {
   const intl = useIntl();
   const location = useLocation();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
 
-  const postsIds = useSelector(selectAllThreadsIds);
-  const loadingStatus = useSelector(threadsLoadingStatus());
-  const postFilter = useSelector(state => state.learners.postFilter);
   const { courseId, learnerUsername: username } = useContext(DiscussionContext);
-  const nextPage = useSelector(selectThreadNextPage());
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsStaff = useSelector(selectUserIsStaff);
-  const sortedPostsIds = usePostList(postsIds);
-
-  const loadMorePosts = useCallback((pageNum = undefined) => {
-    const params = {
-      author: username,
-      page: pageNum,
-      filters: postFilter,
-      orderBy: postFilter.orderBy,
-      countFlagged: (userHasModerationPrivileges || userIsStaff) || undefined,
-    };
-
-    dispatch(fetchUserPosts(courseId, params));
-  }, [courseId, postFilter, username, userHasModerationPrivileges, userIsStaff]);
+  const {
+    threads, isPending, isSuccess, isFetchingNextPage, hasNextPage, fetchNextPage,
+  } = useCurrentThreadList();
+  // `isPending`, not `isLoading`: this is the owner, so a list that cannot be requested yet
+  // (config still loading) is a list that is on its way.
+  const isListLoading = isPending || isFetchingNextPage;
+  const sortedPosts = useMemo(() => sortPinnedFirst(threads), [threads]);
 
   const postInstances = useMemo(() => (
-    sortedPostsIds?.map((postId, idx) => (
+    sortedPosts.map((post, idx) => (
       <PostLink
-        postId={postId}
+        post={post}
         idx={idx}
-        key={postId}
-        showDivider={(sortedPostsIds.length - 1) !== idx}
+        key={post.id}
+        showDivider={(sortedPosts.length - 1) !== idx}
       />
     ))
-  ), [sortedPostsIds]);
-
-  useEffect(() => {
-    dispatch(clearPostsPages());
-    loadMorePosts();
-  }, [courseId, postFilter, username]);
+  ), [sortedPosts]);
 
   return (
     <div className="discussion-posts d-flex flex-column">
@@ -96,14 +67,14 @@ const LearnerPostsView = () => {
       <div className="border-bottom border-light-400" />
       <div className="list-group list-group-flush">
         {postInstances}
-        {loadingStatus !== RequestStatus.IN_PROGRESS && sortedPostsIds?.length === 0 && <NoResults />}
-        {loadingStatus === RequestStatus.IN_PROGRESS ? (
+        {!isListLoading && sortedPosts.length === 0 && <NoResults />}
+        {isListLoading ? (
           <div className="d-flex justify-content-center p-4">
             <Spinner animation="border" variant="primary" size="lg" />
           </div>
         ) : (
-          nextPage && loadingStatus === RequestStatus.SUCCESSFUL && (
-            <Button onClick={() => loadMorePosts(nextPage)} variant="primary" size="md" data-testid="load-more-posts">
+          hasNextPage && isSuccess && (
+            <Button onClick={() => fetchNextPage()} variant="primary" size="md" data-testid="load-more-posts">
               {intl.formatMessage(messages.loadMore)}
             </Button>
           )

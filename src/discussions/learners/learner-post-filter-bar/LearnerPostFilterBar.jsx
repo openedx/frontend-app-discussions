@@ -1,25 +1,18 @@
-import React, { useEffect } from 'react';
-
-import { isEmpty } from 'lodash';
-import { useDispatch, useSelector } from 'react-redux';
-import { useParams } from 'react-router-dom';
+import React from 'react';
 
 import { sendTrackEvent } from '@edx/frontend-platform/analytics';
 
 import FilterBar from '../../../components/FilterBar';
 import { PostsStatusFilter, ThreadType } from '../../../data/constants';
-import selectCourseCohorts from '../../cohorts/data/selectors';
-import fetchCourseCohorts from '../../cohorts/data/thunks';
-import { selectUserHasModerationPrivileges, selectUserIsGroupTa } from '../../data/selectors';
-import { setPostFilter } from '../data/slices';
+import { useCourseConfig } from '../../data/apiHooks';
+import { useLearnersContext } from '../data/LearnersContext';
 
 const LearnerPostFilterBar = () => {
-  const dispatch = useDispatch();
-  const { courseId } = useParams();
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsGroupTa = useSelector(selectUserIsGroupTa);
-  const cohorts = useSelector(selectCourseCohorts);
-  const postFilter = useSelector(state => state.learners.postFilter);
+  const {
+    hasModerationPrivileges: userHasModerationPrivileges,
+    isGroupTa: userIsGroupTa,
+  } = useCourseConfig();
+  const { postFilter, setPostFilter } = useLearnersContext();
 
   const filtersToShow = [
     {
@@ -51,10 +44,10 @@ const LearnerPostFilterBar = () => {
     };
     if (name === 'postType') {
       if (postFilter.postType !== value) {
-        dispatch(setPostFilter({
+        setPostFilter({
           ...postFilter,
           postType: value,
-        }));
+        });
         filterContentEventProperties.threadTypeFilter = value;
       }
     } else if (name === 'status') {
@@ -63,39 +56,35 @@ const LearnerPostFilterBar = () => {
         || (value === PostsStatusFilter.UNRESPONDED && ThreadType.DISCUSSION)
         || postFilter.postType;
 
-        dispatch(setPostFilter({
+        setPostFilter({
           ...postFilter,
           postType,
           status: value,
-        }));
+        });
 
         filterContentEventProperties.statusFilter = value;
       }
     } else if (name === 'orderBy') {
       if (postFilter.orderBy !== value) {
-        dispatch(setPostFilter({
+        setPostFilter({
           ...postFilter,
           orderBy: value,
-        }));
+        });
         filterContentEventProperties.sortFilter = value;
       }
     } else if (name === 'cohort') {
       if (postFilter.cohort !== value) {
-        dispatch(setPostFilter({
+        setPostFilter({
           ...postFilter,
           cohort: value,
-        }));
+        });
         filterContentEventProperties.cohortFilter = value;
       }
     }
     sendTrackEvent('edx.forum.filter.content', filterContentEventProperties);
   };
 
-  useEffect(() => {
-    if (userHasModerationPrivileges && isEmpty(cohorts)) {
-      dispatch(fetchCourseCohorts(courseId));
-    }
-  }, [courseId, userHasModerationPrivileges]);
+  // The cohorts are fetched by `FilterBar` (`useCourseCohorts`), for moderators only.
 
   return (
     <FilterBar

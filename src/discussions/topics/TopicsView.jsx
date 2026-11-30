@@ -1,23 +1,25 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
-import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 
 import SearchInfo from '../../components/SearchInfo';
-import { RequestStatus } from '../../data/constants';
-import { selectDiscussionProvider } from '../data/selectors';
+import { useCourseConfig } from '../data/apiHooks';
 import NoResults from '../posts/NoResults';
 import { handleKeyDown } from '../utils';
-import { selectCategories, selectNonCoursewareTopics, selectTopicFilter } from './data/selectors';
-import { setFilter, setTopicsCount } from './data/slices';
+import { getNonCoursewareTopics, useCourseTopics } from './data/apiHooks';
+import { useLegacyTopicFilter, useTopicsContext } from './data/TopicsContext';
 import LegacyTopicGroup from './topic-group/LegacyTopicGroup';
 import Topic from './topic-group/topic/Topic';
 import countFilteredTopics from './utils';
 
 const CourseWideTopics = () => {
   const { category } = useParams();
-  const filter = useSelector(selectTopicFilter);
-  const nonCoursewareTopics = useSelector(selectNonCoursewareTopics);
+  const filter = useLegacyTopicFilter();
+  const { topics, nonCoursewareIds } = useCourseTopics();
+  const nonCoursewareTopics = useMemo(
+    () => getNonCoursewareTopics({ topics, nonCoursewareIds }),
+    [topics, nonCoursewareIds],
+  );
 
   const filteredNonCoursewareTopics = useMemo(() => (
     nonCoursewareTopics.filter(item => (
@@ -37,7 +39,7 @@ const CourseWideTopics = () => {
 
 const LegacyCoursewareTopics = () => {
   const { category } = useParams();
-  const categories = useSelector(selectCategories);
+  const { categoryIds: categories } = useCourseTopics();
 
   const filteredCategories = useMemo(() => (
     categories.filter(cat => (category ? cat === category : true))
@@ -54,21 +56,24 @@ const LegacyCoursewareTopics = () => {
 };
 
 const TopicsView = () => {
-  const dispatch = useDispatch();
-  const provider = useSelector(selectDiscussionProvider);
-  const topicFilter = useSelector(selectTopicFilter);
-  const topicsSelector = useSelector(({ topics }) => topics);
-  const filteredTopicsCount = useSelector(({ topics }) => topics.results.count);
-  const loadingStatus = useSelector(({ topics }) => topics.status);
+  const { provider } = useCourseConfig();
+  const { setLegacyFilter } = useTopicsContext();
+  const topicFilter = useLegacyTopicFilter();
+  const {
+    topics, nonCoursewareIds, categoryIds, topicsInCategory, isLoading, isSuccess,
+  } = useCourseTopics();
 
   const handleOnClear = useCallback(() => {
-    dispatch(setFilter(''));
+    setLegacyFilter('');
   }, []);
 
-  useEffect(() => {
-    const count = countFilteredTopics(topicsSelector, provider);
-    dispatch(setTopicsCount(count));
-  }, [topicFilter]);
+  const filteredTopicsCount = useMemo(() => countFilteredTopics(
+    {
+      topics, nonCoursewareIds, categoryIds, topicsInCategory,
+    },
+    topicFilter,
+    provider,
+  ), [topics, nonCoursewareIds, categoryIds, topicsInCategory, topicFilter, provider]);
 
   return (
     <div className="discussion-topics d-flex flex-column h-100" data-testid="topics-view">
@@ -76,7 +81,7 @@ const TopicsView = () => {
         <SearchInfo
           text={topicFilter}
           count={filteredTopicsCount}
-          loadingStatus={loadingStatus}
+          isLoading={isLoading}
           onClear={handleOnClear}
         />
       )}
@@ -86,7 +91,7 @@ const TopicsView = () => {
       </div>
       {
         filteredTopicsCount === 0
-        && loadingStatus === RequestStatus.SUCCESSFUL
+        && isSuccess
         && topicFilter !== ''
         && <NoResults />
       }

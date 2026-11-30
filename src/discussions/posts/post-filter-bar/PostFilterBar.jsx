@@ -1,5 +1,5 @@
 import React, {
-  useCallback, useContext, useEffect, useMemo, useState,
+  useCallback, useContext, useMemo, useState,
 } from 'react';
 import PropTypes from 'prop-types';
 
@@ -8,25 +8,19 @@ import {
 } from '@openedx/paragon';
 import { Check, Tune } from '@openedx/paragon/icons';
 import classNames from 'classnames';
-import { capitalize, isEmpty, toString } from 'lodash';
-import { useDispatch, useSelector } from 'react-redux';
-import { useParams } from 'react-router-dom';
+import { capitalize, toString } from 'lodash';
 
 import { sendTrackEvent } from '@edx/frontend-platform/analytics';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import {
-  PostsStatusFilter, RequestStatus,
+  PostsStatusFilter,
   ThreadOrdering, ThreadType,
 } from '../../../data/constants';
-import selectCourseCohorts from '../../cohorts/data/selectors';
-import fetchCourseCohorts from '../../cohorts/data/thunks';
+import { useCourseCohorts } from '../../cohorts/data/apiHooks';
 import DiscussionContext from '../../common/context';
-import { selectUserHasModerationPrivileges, selectUserIsGroupTa } from '../../data/selectors';
-import {
-  setCohortFilter, setPostsTypeFilter, setSortedBy, setStatusFilter,
-} from '../data';
-import { selectThreadFilters, selectThreadSorting } from '../data/selectors';
+import { useCourseConfig } from '../../data/apiHooks';
+import { usePostsContext } from '../data/PostsContext';
 import messages from './messages';
 
 export const ActionItem = React.memo(({
@@ -63,15 +57,18 @@ ActionItem.propTypes = {
 
 const PostFilterBar = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
-  const { courseId } = useParams();
   const { page } = useContext(DiscussionContext);
-  const userHasModerationPrivileges = useSelector(selectUserHasModerationPrivileges);
-  const userIsGroupTa = useSelector(selectUserIsGroupTa);
-  const currentSorting = useSelector(selectThreadSorting());
-  const currentFilters = useSelector(selectThreadFilters());
-  const { status } = useSelector(state => state.cohorts);
-  const cohorts = useSelector(selectCourseCohorts);
+  const { hasModerationPrivileges: userHasModerationPrivileges, isGroupTa: userIsGroupTa } = useCourseConfig();
+  const {
+    filters: currentFilters,
+    sortedBy: currentSorting,
+    setSortedBy,
+    setStatusFilter,
+    setPostsTypeFilter,
+    setCohortFilter,
+  } = usePostsContext();
+  // Fetches the cohorts for users with moderation privileges.
+  const { cohorts, isLoading: isCohortsLoading } = useCourseCohorts();
   const [isOpen, setOpen] = useState(false);
 
   const selectedCohort = useMemo(() => (
@@ -96,54 +93,50 @@ const PostFilterBar = () => {
     };
 
     if (name === 'type') {
-      dispatch(setPostsTypeFilter(value));
+      setPostsTypeFilter(value);
       if (
         value === ThreadType.DISCUSSION && currentStatus === PostsStatusFilter.UNANSWERED
       ) {
         // You can't filter discussions by unanswered
-        dispatch(setStatusFilter(PostsStatusFilter.ALL));
+        setStatusFilter(PostsStatusFilter.ALL);
       }
       filterContentEventProperties.threadTypeFilter = value;
     }
 
     if (name === 'status') {
-      dispatch(setStatusFilter(value));
+      setStatusFilter(value);
       if (value === PostsStatusFilter.UNANSWERED && currentType !== ThreadType.QUESTION) {
         // You can't filter discussions by unanswered so switch type to questions
-        dispatch(setPostsTypeFilter(ThreadType.QUESTION));
+        setPostsTypeFilter(ThreadType.QUESTION);
       }
       if (value === PostsStatusFilter.UNRESPONDED && currentType !== ThreadType.DISCUSSION) {
         // You can't filter questions by not responded so switch type to discussion
-        dispatch(setPostsTypeFilter(ThreadType.DISCUSSION));
+        setPostsTypeFilter(ThreadType.DISCUSSION);
       }
       filterContentEventProperties.statusFilter = value;
     }
 
     if (name === 'sort') {
-      dispatch(setSortedBy(value));
+      setSortedBy(value);
       filterContentEventProperties.sortFilter = value;
     }
 
     if (name === 'cohort') {
-      dispatch(setCohortFilter(value));
+      setCohortFilter(value);
       filterContentEventProperties.cohortFilter = value;
     }
 
     sendTrackEvent('edx.forum.filter.content', filterContentEventProperties);
     setOpen(false);
-  }, [currentFilters, currentSorting, dispatch, selectedCohort]);
-
-  useEffect(() => {
-    if (userHasModerationPrivileges && isEmpty(cohorts)) {
-      dispatch(fetchCourseCohorts(courseId));
-    }
-  }, [courseId, userHasModerationPrivileges]);
+  }, [
+    currentFilters, currentSorting, selectedCohort, setPostsTypeFilter, setStatusFilter, setSortedBy, setCohortFilter,
+  ]);
 
   const renderCohortFilter = useMemo(() => (
     userHasModerationPrivileges && (
       <>
         <div className="border-bottom my-2" />
-        {status === RequestStatus.IN_PROGRESS ? (
+        {isCohortsLoading ? (
           <div className="d-flex justify-content-center p-4">
             <Spinner animation="border" variant="primary" size="lg" />
           </div>
@@ -175,7 +168,7 @@ const PostFilterBar = () => {
         )}
       </>
     )
-  ), [cohorts, currentFilters.cohort, handleSortFilterChange, status, userHasModerationPrivileges]);
+  ), [cohorts, currentFilters.cohort, handleSortFilterChange, isCohortsLoading, userHasModerationPrivileges]);
 
   return (
     <Collapsible.Advanced

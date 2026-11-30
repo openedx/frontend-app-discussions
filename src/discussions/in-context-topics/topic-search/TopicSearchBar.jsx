@@ -2,23 +2,21 @@ import React, { useCallback, useContext, useEffect } from 'react';
 
 import { Icon, SearchField } from '@openedx/paragon';
 import { Search as SearchIcon } from '@openedx/paragon/icons';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import DiscussionContext from '../../common/context';
 import postsMessages from '../../posts/post-actions-bar/messages';
-import { setFilter as setTopicFilter } from '../data/slices';
+import { useTopicsContext } from '../../topics/data/TopicsContext';
 
 const TopicSearchBar = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const { page } = useContext(DiscussionContext);
-  const topicSearch = useSelector(({ inContextTopics }) => inContextTopics.filter);
+  const { inContextFilter: topicSearch, setInContextFilter: setTopicFilter } = useTopicsContext();
   let searchValue = '';
 
   const onClear = useCallback(() => {
-    dispatch(setTopicFilter(''));
+    setTopicFilter('');
   }, []);
 
   const onChange = useCallback((query) => {
@@ -29,7 +27,7 @@ const TopicSearchBar = () => {
     if (query === '') {
       return;
     }
-    dispatch(setTopicFilter(query));
+    setTopicFilter(query);
   }, []);
 
   useEffect(() => onClear(), [page]);

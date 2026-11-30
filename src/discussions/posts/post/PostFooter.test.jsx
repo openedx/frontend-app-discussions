@@ -1,36 +1,37 @@
 import React from 'react';
 
 import {
-  act, fireEvent, render, screen,
+  act, fireEvent, screen, waitFor,
 } from '@testing-library/react';
-import { IntlProvider } from 'react-intl';
+import MockAdapter from 'axios-mock-adapter';
 
 import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 
-import { RequestStatus } from '../../../data/constants';
-import { initializeStore } from '../../../store';
+import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
+import { renderWithProviders } from '../../../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
+import { getThreadsApiUrl } from '../data/api';
 import PostFooter from './PostFooter';
 
-let store;
+const courseId = 'course-v1:edX+DemoX+Demo_Course';
+let axiosMock;
+let queryClient;
 
 function renderComponent(post, userHasModerationPrivileges = false) {
-  return render(
-    <IntlProvider locale="en">
-      <AppProvider store={store}>
-        <PostFooter
-          post={post}
-          userHasModerationPrivileges={userHasModerationPrivileges}
-          closed={post.closed}
-          following={post.following}
-          groupId={toString(post.groupId)}
-          groupName={post.groupName}
-          id={post.id}
-          voted={post.voted}
-          voteCount={post.voteCount}
-        />
-      </AppProvider>
-    </IntlProvider>,
+  return renderWithProviders(
+    <PostFooter
+      post={post}
+      userHasModerationPrivileges={userHasModerationPrivileges}
+      closed={post.closed}
+      following={post.following}
+      groupId={toString(post.groupId)}
+      groupName={post.groupName}
+      id={post.id}
+      voted={post.voted}
+      voteCount={post.voteCount}
+    />,
+    { queryClient, route: '/', discussionContext: { courseId } },
   );
 }
 
@@ -67,10 +68,12 @@ describe('PostFooter', () => {
         roles: [],
       },
     });
-    store = initializeStore({
-      config: {
-        hasModerationPrivileges: true,
-      },
+    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    axiosMock.onPatch(`${getThreadsApiUrl()}${mockPost.id}/`).reply(200, {});
+    queryClient = createTestQueryClient();
+    seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, {
+      ...DEFAULT_CONFIG,
+      hasModerationPrivileges: true,
     });
   });
 
@@ -95,7 +98,8 @@ describe('PostFooter', () => {
       fireEvent.click(followButton);
     });
     // clicking on the button triggers thread update.
-    expect(store.getState().threads.status === RequestStatus.IN_PROGRESS).toBeTruthy();
+    await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
+    expect(JSON.parse(axiosMock.history.patch[0].data)).toMatchObject({ following: false });
   });
 
   it('test follow button when following = false', async () => {
@@ -120,6 +124,7 @@ describe('PostFooter', () => {
       fireEvent.click(likeButton);
     });
     // clicking on the button triggers thread update.
-    expect(store.getState().threads.status === RequestStatus.IN_PROGRESS).toBeTruthy();
+    await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
+    expect(JSON.parse(axiosMock.history.patch[0].data)).toMatchObject({ voted: false });
   });
 });
