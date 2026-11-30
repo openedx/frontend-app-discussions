@@ -1,10 +1,8 @@
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 import { screen } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { Context as ResponsiveContext } from 'react-responsive';
 import { Factory } from 'rosie';
-
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 
 import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
 import { renderWithProviders } from '../../tests/render';

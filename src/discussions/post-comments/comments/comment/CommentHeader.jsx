@@ -4,12 +4,11 @@ import PropTypes from 'prop-types';
 import { Avatar } from '@openedx/paragon';
 import classNames from 'classnames';
 
-import { getConfig } from '@edx/frontend-platform';
-
 import { AvatarOutlineAndLabelColors } from '../../../../data/constants';
 import { AuthorLabel } from '../../../common';
 import { useAlertBannerVisible } from '../../../data/hooks';
 import { useAuthorAvatar } from '../../../posts/data/apiHooks';
+import { isProfileImageEnabled } from '../../../utils';
 
 const CommentHeader = ({
   author,
@@ -29,7 +28,7 @@ const CommentHeader = ({
   });
   const authorAvatar = useAuthorAvatar(author);
 
-  const profileImage = getConfig()?.ENABLE_PROFILE_IMAGE === 'true'
+  const profileImage = isProfileImageEnabled()
     ? Object.values(commentUsers ?? {})[0]?.profile?.image
     : null;
 

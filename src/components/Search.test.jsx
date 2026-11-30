@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 
-import { initializeMockApp } from '@edx/frontend-platform';
+import { initializeMockApp } from '@openedx/frontend-base';
 
 import { useLearnersContext } from '../discussions/learners/data/LearnersContext';
 import { usePostsContext } from '../discussions/posts/data/PostsContext';

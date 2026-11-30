@@ -1,20 +1,21 @@
 import React, { useContext, useMemo } from 'react';
 
+import { useIntl } from '@openedx/frontend-base';
 import { Nav } from '@openedx/paragon';
-import { matchPath, NavLink, useLocation } from 'react-router-dom';
-
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { NavLink, useLocation } from 'react-router-dom';
 
 import { Routes } from '../../../data/constants';
 import DiscussionContext from '../../common/context';
-import { discussionsPath } from '../../utils';
+import { discussionsPath, matchDiscussionsPath } from '../../utils';
 import messages from './messages';
 
 const NavigationBar = () => {
   const intl = useIntl();
-  const { courseId } = useContext(DiscussionContext);
+  const { basePath, courseId } = useContext(DiscussionContext);
   const location = useLocation();
-  const isTopicsNavActive = Boolean(matchPath({ path: `${Routes.TOPICS.CATEGORY}/*` }, location.pathname));
+  const isTopicsNavActive = Boolean(
+    matchDiscussionsPath(basePath, `${Routes.TOPICS.CATEGORY}/*`, location.pathname),
+  );
 
   const navLinks = useMemo(() => ([
     {
@@ -43,7 +44,7 @@ const NavigationBar = () => {
           <Nav.Link
             key={link.route}
             as={NavLink}
-            to={discussionsPath(link.route, { courseId })()}
+            to={discussionsPath(basePath, link.route, { courseId })()}
             className={isTopicsNavActive && link.route === Routes.TOPICS.ALL && 'active'}
           >
             {intl.formatMessage(link.labelMessage)}

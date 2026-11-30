@@ -5,12 +5,12 @@ import { Avatar, Badge, Icon } from '@openedx/paragon';
 import { Question } from '@openedx/paragon/icons';
 import classNames from 'classnames';
 
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { AvatarOutlineAndLabelColors, ThreadType } from '../../../data/constants';
 import { AuthorLabel } from '../../common';
 import { useAlertBannerVisible } from '../../data/hooks';
+import { isProfileImageEnabled } from '../../utils';
 import { useAuthorAvatar } from '../data/apiHooks';
 import messages from './messages';
 
@@ -40,7 +40,7 @@ export const PostAvatar = React.memo(({
     return spacing;
   }, [postType]);
 
-  const profileImage = getConfig()?.ENABLE_PROFILE_IMAGE === 'true'
+  const profileImage = isProfileImageEnabled()
     ? Object.values(postUsers ?? {})[0]?.profile?.image
     : null;
 

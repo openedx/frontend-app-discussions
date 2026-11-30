@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 
-import { initializeMockApp } from '@edx/frontend-platform/testing';
+import { initializeMockApp } from '@openedx/frontend-base';
 
 import { renderWithProviders } from '../../../tests/render';
 import { useTopicsContext } from '../../topics/data/TopicsContext';

@@ -5,8 +5,7 @@ import {
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
 import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
 import { renderWithProviders } from '../../../tests/render';

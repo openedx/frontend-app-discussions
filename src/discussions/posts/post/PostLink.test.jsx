@@ -3,7 +3,7 @@ import React from 'react';
 import { screen } from '@testing-library/react';
 import { Factory } from 'rosie';
 
-import { camelCaseObject, initializeMockApp } from '@edx/frontend-platform';
+import { camelCaseObject, initializeMockApp } from '@openedx/frontend-base';
 
 import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
 import { renderWithProviders } from '../../../tests/render';

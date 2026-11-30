@@ -1,4 +1,4 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
   anonymous: {
@@ -14,10 +14,12 @@ const messages = defineMessages({
   lastResponse: {
     id: 'discussions.post.lastResponse',
     defaultMessage: 'Last response {time}',
+    description: 'Shows when the most recent response to a post was made. {time} is a relative time, such as "2 hours ago".',
   },
   postedOn: {
     id: 'discussions.post.postedOn',
     defaultMessage: 'Posted {time} by {author} {authorLabel}',
+    description: 'Shows when and by whom a post was written. {time} is a relative time, {author} is a username, and {authorLabel} is an optional role such as "Staff".',
   },
   contentReported: {
     id: 'discussions.post.contentReported',
@@ -27,6 +29,7 @@ const messages = defineMessages({
   following: {
     id: 'discussions.post.following',
     defaultMessage: 'Following',
+    description: 'Indicates that the user follows the post and gets notified of its activity.',
   },
   follow: {
     id: 'discussions.post.follow',
@@ -96,10 +99,12 @@ const messages = defineMessages({
   deletePostTitle: {
     id: 'discussions.editor.delete.post.title',
     defaultMessage: 'Delete post',
+    description: 'Title of the dialog that asks the user to confirm deleting a post.',
   },
   deletePostDescription: {
     id: 'discussions.editor.delete.post.description',
     defaultMessage: 'Are you sure you want to permanently delete this post?',
+    description: 'Text of the dialog that asks the user to confirm deleting a post.',
   },
   deleteConfirmationDelete: {
     id: 'discussions.post.delete.confirmation.button.delete',

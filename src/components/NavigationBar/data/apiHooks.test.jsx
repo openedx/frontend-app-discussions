@@ -2,8 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { Factory } from 'rosie';
 
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { initializeMockApp } from '@edx/frontend-platform/testing';
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
 import { createTestQueryClient } from '../../../tests/queryClient';
 import { createWrapper } from '../../../tests/render';
@@ -21,10 +20,6 @@ let queryClient;
 
 const defaults = {
   isEnrolled: false,
-  org: null,
-  courseNumber: null,
-  courseTitle: null,
-  tabs: [],
 };
 
 // Mounts the passive reader next to an owner, as DiscussionsHome will.
@@ -77,13 +72,7 @@ describe('course metadata apiHooks', () => {
     expect(result.current).toEqual({
       courseStatus: LOADED,
       isEnrolled: true,
-      org: 'edX',
-      courseNumber: 'DemoX',
-      courseTitle: 'Demonstration Course',
-      tabs: expect.any(Array),
     });
-    expect(result.current.tabs).toHaveLength(4);
-    expect(result.current.tabs[0]).toEqual(expect.objectContaining({ slug: 'outline', title: 'Course' }));
   });
 
   it('is denied when the user has no access to the course', async () => {

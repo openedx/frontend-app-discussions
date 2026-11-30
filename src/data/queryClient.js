@@ -1,14 +1,10 @@
 import { useEffect } from 'react';
 
-import { matchQuery, QueryClient, useQueryClient } from '@tanstack/react-query';
-
-import { logError } from '@edx/frontend-platform/logging';
+import { logError } from '@openedx/frontend-base';
+import { matchQuery, useQueryClient } from '@tanstack/react-query';
 
 import { appId } from '../constants';
 import { getHttpErrorStatus } from '../discussions/utils';
-
-// Legacy only. The frontend-base conversion deletes this: the shell provides the client.
-export const queryClient = new QueryClient();
 
 // 4xx is an answer, not a failure: a 403 drives the "content unavailable" page and must show at once.
 export const shouldRetryQuery = (failureCount, error) => {
@@ -26,7 +22,8 @@ export const queryDefaults = {
   refetchOnReconnect: false,
 };
 
-// Fetched once: config, course metadata, blocks, topics, cohorts, tours.
+// Never stale: config, course metadata, blocks, topics, cohorts, tours.  The cache outlives a visit to the app, so the
+// owners mounted once per visit (all but cohorts) pass `refetchOnMount: 'always'` to fetch them fresh on each visit.
 export const referenceDataDefaults = {
   ...queryDefaults,
   staleTime: Infinity,

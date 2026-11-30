@@ -13,8 +13,7 @@ import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import * as Yup from 'yup';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { AppContext } from '@edx/frontend-platform/react';
+import { SiteContext, useIntl } from '@openedx/frontend-base';
 
 import { TinyMCEEditor } from '../../../components';
 import FormikErrorFeedback from '../../../components/FormikErrorFeedback';
@@ -49,8 +48,8 @@ const PostEditor = ({
   const editorRef = useRef(null);
   const { executeRecaptcha } = useGoogleReCaptcha();
   const { courseId, postId } = useParams();
-  const { authenticatedUser } = useContext(AppContext);
-  const { category, enableInContextSidebar } = useContext(DiscussionContext);
+  const { authenticatedUser } = useContext(SiteContext);
+  const { basePath, category, enableInContextSidebar } = useContext(DiscussionContext);
   const topicId = useCurrentDiscussionTopic();
   const commentsPagePath = useCommentsPagePath();
   const { hidePostEditor } = usePostsContext();
@@ -145,7 +144,7 @@ const PostEditor = ({
   const hideEditor = useCallback((resetForm) => {
     resetForm({ values: initialValues });
     if (editExisting) {
-      const newLocation = discussionsPath(commentsPagePath, {
+      const newLocation = discussionsPath(basePath, commentsPagePath, {
         courseId,
         topicId,
         postId,
@@ -154,7 +153,7 @@ const PostEditor = ({
       })(location);
       navigate({ ...newLocation });
     }
-  }, [postId, topicId, post?.author, category, editExisting, commentsPagePath, location]);
+  }, [basePath, postId, topicId, post?.author, category, editExisting, commentsPagePath, location]);
 
   useEffect(() => {
     if (contentCreationRateLimited && !postId) {
@@ -226,7 +225,7 @@ const PostEditor = ({
 
     if (newThread) {
       hidePostEditor();
-      const newLocation = discussionsPath(Routes.COMMENTS.PAGES[enableInContextSidebar ? 'topics' : 'my-posts'], {
+      const newLocation = discussionsPath(basePath, Routes.COMMENTS.PAGES[enableInContextSidebar ? 'topics' : 'my-posts'], {
         courseId,
         postId: newThread.id,
         topicId: newThread.topicId,
@@ -236,7 +235,7 @@ const PostEditor = ({
   }, [
     allowAnonymous, allowAnonymousToPeers, canSelectCohort, editExisting,
     enableInContextSidebar, hideEditor, postId, selectedCohort, topicId, shouldRequireCaptcha, executeRecaptcha,
-    location,
+    location, basePath,
   ]);
 
   if (editExisting && !post) {

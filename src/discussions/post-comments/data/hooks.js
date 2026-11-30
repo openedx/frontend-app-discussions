@@ -1,11 +1,11 @@
 import {
-  useCallback, useContext, useEffect, useMemo,
+  useCallback, useContext, useEffect, useMemo, useRef,
 } from 'react';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { v4 as uuidv4 } from 'uuid';
 
-import { sendTrackEvent } from '@edx/frontend-platform/analytics';
+import { sendTrackEvent } from '@openedx/frontend-base';
 
 import DiscussionContext from '../../common/context';
 import { useMarkThreadAsRead, useThread } from '../../posts/data/apiHooks';
@@ -34,12 +34,17 @@ const NO_THREAD = {};
 export function usePost(postId) {
   const { data: thread, isLoading } = useThread(postId);
   const { mutate: markThreadAsRead } = useMarkThreadAsRead();
+  // The thread may load after the view opens.  It is checked once each time it is opened, not on every update to it.
+  const checkedPostId = useRef(null);
 
   useEffect(() => {
-    if (thread && !thread.read) {
-      markThreadAsRead(postId);
+    if (thread && checkedPostId.current !== postId) {
+      checkedPostId.current = postId;
+      if (!thread.read) {
+        markThreadAsRead(postId);
+      }
     }
-  }, [postId]);
+  }, [postId, thread, markThreadAsRead]);
 
   return { thread: thread || NO_THREAD, isLoading };
 }
@@ -125,12 +130,12 @@ export const useDraftContent = () => {
     const newObject = existingObj
       ? { ...existingObj, content }
       : {
-        threadId,
-        content,
-        parentId,
-        id: id || uuidv4(),
-        isNewContent: !id,
-      };
+          threadId,
+          content,
+          parentId,
+          id: id || uuidv4(),
+          isNewContent: !id,
+        };
 
     const updatedComments = parentId ? updateDraftData(comments, newObject) : comments;
     const updatedResponses = !parentId ? updateDraftData(responses, newObject) : responses;
@@ -151,8 +156,8 @@ export const useDraftContent = () => {
   };
 
   const removeItem = (draftData, objId) => {
-    /* eslint-disable-next-line @typescript-eslint/naming-convention */
-    const { [objId]: _, ...newDraftData } = draftData;
+    const newDraftData = { ...draftData };
+    delete newDraftData[objId];
     return newDraftData;
   };
 

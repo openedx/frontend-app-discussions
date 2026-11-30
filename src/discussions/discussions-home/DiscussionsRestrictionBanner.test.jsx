@@ -1,6 +1,5 @@
+import { initializeMockApp } from '@openedx/frontend-base';
 import { screen } from '@testing-library/react';
-
-import { initializeMockApp } from '@edx/frontend-platform';
 
 import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
 import { renderWithProviders } from '../../tests/render';

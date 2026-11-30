@@ -1,6 +1,9 @@
 import { useCallback, useContext, useMemo } from 'react';
 
 import {
+  getAppConfig, getSiteConfig, resolveRouteByRole,
+} from '@openedx/frontend-base';
+import {
   CheckCircle, CheckCircleOutline, Delete, Edit, InsertLink,
   Institution, Lock, LockOpen, Pin, Report, School,
   Verified, VerifiedOutline,
@@ -8,17 +11,71 @@ import {
 import { getIn } from 'formik';
 import { uniqBy } from 'lodash';
 import {
-  generatePath, matchPath, useLocation,
+  generatePath, matchPath, useHref, useLocation, useMatch,
 } from 'react-router-dom';
 
-import { getConfig } from '@edx/frontend-platform';
-
 import { DENIED, LOADED } from '../components/NavigationBar/data/constants';
+import { appId, discussionsRole, learningRole } from '../constants';
 import {
   ContentActions, Routes, ThreadType,
 } from '../data/constants';
+import DiscussionContext from './common/context';
 import PostCommentsContext from './post-comments/postCommentsContext';
 import messages from './messages';
+
+/*
+ * The app's route patterns (`Routes`, `PostsPages`, `ALL_ROUTES`) are relative to where it is mounted, and start at
+ * `/:courseId`.  Anything that matches them against the location, or builds an absolute path from them, puts the
+ * mount path (`basePath` in `DiscussionContext`) in front.  `basePath` is empty when nothing mounts the app under a
+ * parent route, as in most component tests.
+ */
+
+/**
+ * Put the mount path in front of a route pattern or path.
+ * @param {string} basePath The mount path, from `DiscussionContext`.
+ * @param {string} path A pattern or path starting at `/:courseId`.
+ * @returns {string}
+ */
+export const withBasePath = (basePath, path) => `${basePath ?? ''}${path}`;
+
+/**
+ * `matchPath` for one of the app's route patterns, under the mount path.
+ * @param {string} basePath The mount path, from `DiscussionContext`.
+ * @param {string} pattern A pattern starting at `/:courseId`.
+ * @param {string} pathname The location's pathname.
+ */
+export const matchDiscussionsPath = (basePath, pattern, pathname) => (
+  matchPath({ path: withBasePath(basePath, pattern) }, pathname)
+);
+
+/**
+ * `useMatch` for one of the app's route patterns, under the mount path.
+ * @param {string} pattern A pattern starting at `/:courseId`.
+ */
+export function useDiscussionsMatch(pattern) {
+  const { basePath } = useContext(DiscussionContext);
+  return useMatch(withBasePath(basePath, pattern));
+}
+
+/**
+ * An absolute URL to a page of the main app (not the sidebar), wherever this is rendered: the route the site provides
+ * for the discussions role, or this app's own mount path when nothing does.  Used for the links users copy or open in
+ * the top window.
+ * @param {string} path A path starting at `/<course id>`.
+ * @returns {string}
+ */
+export function useMainAppUrl(path) {
+  const { basePath } = useContext(DiscussionContext);
+  const main = resolveRouteByRole(discussionsRole);
+  const isExternal = Boolean(main && !main.isInternal);
+  const internalBase = isExternal ? '' : (main?.url ?? basePath ?? '').replace(/\/+$/, '');
+  // `useHref` adds the site's basename.  Always called, as hooks must be.
+  const href = useHref(`${internalBase}${path}`);
+  if (isExternal) {
+    return `${main.url.replace(/\/+$/, '')}${path}`;
+  }
+  return new URL(href, window.location.origin).href;
+}
 
 /**
  * Get HTTP Error status from generic error.
@@ -47,7 +104,8 @@ export function isFormikFieldInvalid(field, {
  */
 export function useCommentsPagePath() {
   const location = useLocation();
-  const { params: { page } } = matchPath({ path: Routes.COMMENTS.PAGE }, location.pathname);
+  const { basePath } = useContext(DiscussionContext);
+  const { params: { page } } = matchDiscussionsPath(basePath, Routes.COMMENTS.PAGE, location.pathname);
   return Routes.COMMENTS.PAGES[page];
 }
 
@@ -190,22 +248,24 @@ export const ACTIONS_LIST = [
  */
 export function useActions(contentObject) {
   const { postType } = useContext(PostCommentsContext);
-  const content = { ...contentObject, postType };
 
   const checkConditions = useCallback((item, conditions) => (
     conditions
       ? Object.keys(conditions)
-        .map(key => item[key] === conditions[key])
-        .every(condition => condition === true)
+          .map(key => item[key] === conditions[key])
+          .every(condition => condition === true)
       : true
   ), []);
 
-  const actions = useMemo(() => ACTIONS_LIST.filter(
-    ({
-      action,
-      conditions = null,
-    }) => checkPermissions(content, action) && checkConditions(content, conditions),
-  ), [content]);
+  const actions = useMemo(() => {
+    const content = { ...contentObject, postType };
+    return ACTIONS_LIST.filter(
+      ({
+        action,
+        conditions = null,
+      }) => checkPermissions(content, action) && checkConditions(content, conditions),
+    );
+  }, [contentObject, postType, checkConditions]);
 
   return actions;
 }
@@ -218,15 +278,29 @@ export const formikCompatibleHandler = (formikHandler, name) => (value) => formi
 });
 
 /**
- * A wrapper for the generatePath function that generates a new path that keeps the existing
+ * A wrapper for the generatePath function that generates a new path, under the mount path, that keeps the existing
  * query parameters intact
- * @param path
+ * @param {string} basePath The mount path, from `DiscussionContext`.
+ * @param path A pattern starting at `/:courseId`.
  * @param params
  * @return {function(*): *&{pathname: *}}
  */
-export const discussionsPath = (path, params) => {
-  const pathname = generatePath(path, params);
+export const discussionsPath = (basePath, path, params) => {
+  const pathname = withBasePath(basePath, generatePath(path, params));
   return (location) => ({ ...location, pathname });
+};
+
+/**
+ * The origin the sidebar's parent window is expected to have: that of the route the site provides for the learning
+ * role when it is external, and this page's own otherwise (Learning in the same site, or nothing providing the role).
+ * @returns {string}
+ */
+export const getLearningOrigin = () => {
+  const learning = resolveRouteByRole(learningRole);
+  if (learning && !learning.isInternal) {
+    return new URL(learning.url, window.location.origin).origin;
+  }
+  return window.location.origin;
 };
 
 /**
@@ -237,8 +311,8 @@ export const discussionsPath = (path, params) => {
 export function postMessageToParent(type, payload = {}) {
   if (window.parent !== window) {
     const messageTargets = [
-      getConfig().LEARNING_BASE_URL,
-      getConfig().LMS_BASE_URL,
+      getLearningOrigin(),
+      getSiteConfig().lmsBaseUrl,
     ];
     messageTargets.forEach(target => {
       window.parent.postMessage(
@@ -251,6 +325,16 @@ export function postMessageToParent(type, payload = {}) {
     });
   }
 }
+
+/**
+ * Whether to show profile images, per the app's ENABLE_PROFILE_IMAGE config.
+ * Accepts the string 'true' as well, as operators set it today.
+ * @returns {boolean}
+ */
+export const isProfileImageEnabled = () => {
+  const value = getAppConfig(appId)?.ENABLE_PROFILE_IMAGE;
+  return value === true || value === 'true';
+};
 
 export const isPostPreviewAvailable = (htmlNode) => {
   const containsImage = htmlNode.match(/(<img((?:\\.|.)*)>)/);
@@ -278,12 +362,18 @@ export const filterPosts = (posts, filterBy) => uniqBy(posts, 'id').filter(
 
 export function handleKeyDown(event) {
   const { key } = event;
-  if (key !== 'ArrowDown' && key !== 'ArrowUp') { return; }
+  if (key !== 'ArrowDown' && key !== 'ArrowUp') {
+    return;
+  }
   const option = event.target;
 
   let selectedOption;
-  if (key === 'ArrowDown') { selectedOption = option.nextElementSibling; }
-  if (key === 'ArrowUp') { selectedOption = option.previousElementSibling; }
+  if (key === 'ArrowDown') {
+    selectedOption = option.nextElementSibling;
+  }
+  if (key === 'ArrowUp') {
+    selectedOption = option.previousElementSibling;
+  }
 
   if (selectedOption) {
     selectedOption.focus();

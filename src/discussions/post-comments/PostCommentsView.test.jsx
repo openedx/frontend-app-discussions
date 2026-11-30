@@ -12,10 +12,10 @@ import {
 import { Factory } from 'rosie';
 
 import {
-  camelCaseObject, getConfig, initializeMockApp, setConfig,
-} from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+  camelCaseObject, getAuthenticatedHttpClient, initializeMockApp, mergeAppConfig,
+} from '@openedx/frontend-base';
 
+import { appId } from '../../constants';
 import { getCourseMetadataApiUrl } from '../../components/NavigationBar/data/api';
 import { courseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
 import { getApiBaseUrl, Routes as ROUTES, ThreadType } from '../../data/constants';
@@ -197,6 +197,10 @@ const initializeApp = () => {
   });
 };
 
+afterEach(() => {
+  mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: false });
+});
+
 describe('PostView', () => {
   beforeEach(async () => {
     initializeApp();
@@ -249,6 +253,17 @@ describe('PostView', () => {
     await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
     expect(JSON.parse(axiosMock.history.patch[0].data)).toEqual({ read: true });
     expect(queryClient.getQueryData(threadQuery('thread-1', courseId).queryKey).read).toBe(true);
+  });
+
+  it('marks an unread thread as read when it loads after the view opens', async () => {
+    axiosMock.onGet(`${threadsApiUrl}thread-9/`).reply(200, Factory.build('thread', { id: 'thread-9', read: false }));
+    axiosMock.onPatch(`${threadsApiUrl}thread-9/`).reply(200, Factory.build('thread', { id: 'thread-9', read: true }));
+
+    renderComponent('thread-9');
+
+    await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
+    expect(JSON.parse(axiosMock.history.patch[0].data)).toEqual({ read: true });
+    expect(queryClient.getQueryData(threadQuery('thread-9', courseId).queryKey).read).toBe(true);
   });
 
   it('does not mark a thread that was already read', async () => {
@@ -880,10 +895,7 @@ describe('ThreadView', () => {
     });
 
     it('it show avatar for reply author when ENABLE_PROFILE_IMAGE is true', async () => {
-      setConfig({
-        ...getConfig(),
-        ENABLE_PROFILE_IMAGE: 'true',
-      });
+      mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: 'true' });
       renderComponent(discussionPostId);
 
       const comment = await screen.findByTestId('comment-comment-1');

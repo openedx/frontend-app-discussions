@@ -3,7 +3,7 @@ import React from 'react';
 import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react-dom/test-utils';
 
-import { initializeMockApp } from '@edx/frontend-platform';
+import { initializeMockApp } from '@openedx/frontend-base';
 
 import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
 import { renderWithProviders } from '../../../tests/render';

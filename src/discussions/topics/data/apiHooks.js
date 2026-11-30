@@ -2,7 +2,7 @@ import { useContext } from 'react';
 
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
-import { camelCaseObject } from '@edx/frontend-platform';
+import { camelCaseObject } from '@openedx/frontend-base';
 
 import { appId } from '../../../constants';
 import { referenceDataDefaults } from '../../../data/queryClient';
@@ -43,10 +43,11 @@ export const courseTopicsQuery = (courseId) => queryOptions({
   queryFn: async () => normaliseTopics(camelCaseObject(await getCourseTopics(courseId))),
 });
 
-// For the single fetching owner.
-export const useCourseTopicsQuery = (courseId, { enabled = true } = {}) => useQuery({
+// For the single fetching owner.  `refetchOnMount` is passed on when given.
+export const useCourseTopicsQuery = (courseId, { enabled = true, refetchOnMount } = {}) => useQuery({
   ...courseTopicsQuery(courseId),
   enabled,
+  ...(refetchOnMount !== undefined && { refetchOnMount }),
 });
 
 // Passive reader: never fetches, reads what the owner loaded.

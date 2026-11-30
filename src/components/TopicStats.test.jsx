@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 
-import { initializeMockApp } from '@edx/frontend-platform';
+import { initializeMockApp } from '@openedx/frontend-base';
 
 import { courseConfigQuery, DEFAULT_CONFIG } from '../discussions/data/apiHooks';
 import { createTestQueryClient, seedQueryData } from '../tests/queryClient';

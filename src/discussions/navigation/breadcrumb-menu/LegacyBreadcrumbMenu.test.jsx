@@ -1,14 +1,12 @@
 import React from 'react';
 
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 import {
   act, fireEvent, screen, waitFor,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { Route, Routes } from 'react-router-dom';
 import { Factory } from 'rosie';
-
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 
 import { getApiBaseUrl, Routes as ROUTES } from '../../../data/constants';
 import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
@@ -107,5 +105,25 @@ describe('LegacyBreadcrumbMenu', () => {
     // The name of the category and topic should be visible.
     expect(screen.queryByText('category-2')).toBeInTheDocument();
     expect(screen.queryByText('category-2-topic 1')).toBeInTheDocument();
+  });
+
+  it('lists the non-courseware topics with one of them selected', async () => {
+    const [selected, other] = Object.values(queryClient.getQueryData(courseTopicsQuery(courseId).queryKey).topics)
+      .filter(topic => !topic.categoryId);
+    renderComponent(`/${courseId}/topics/${selected.id}`);
+
+    // A non-courseware topic has no category: one dropdown, titled with the topic.
+    const dropdown = await screen.findByRole('button', { name: selected.name });
+    expect(screen.queryByText('/')).not.toBeInTheDocument();
+
+    act(() => {
+      fireEvent.click(dropdown);
+    });
+
+    expect(screen.getByRole('link', { name: selected.name })).toHaveClass('active');
+    const otherItem = screen.getByRole('link', { name: other.name });
+    expect(otherItem).not.toHaveClass('active');
+    expect(otherItem).toHaveAttribute('href', `/${courseId}/topics/${other.id}`);
+    expect(screen.queryByText('category-1')).not.toBeInTheDocument();
   });
 });

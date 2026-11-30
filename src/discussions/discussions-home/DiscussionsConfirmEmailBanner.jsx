@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 
+import { useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Image,
@@ -7,8 +8,6 @@ import {
   ModalDialog,
   PageBanner,
 } from '@openedx/paragon';
-
-import { useIntl } from '@edx/frontend-platform/i18n';
 
 import confirmEmailSVG from '../../assets/confirm-email.svg';
 import { useCourseConfig } from '../data/apiHooks';
@@ -59,6 +58,7 @@ const DiscussionsConfirmEmailBanner = () => {
         isOpen={showConfirmModal}
         onClose={closeConfirmModal}
         hasCloseButton={false}
+        className="discussions-portal"
         heroNode={(
           <ModalDialog.Hero className="bg-gray-300">
             <Image

@@ -4,8 +4,7 @@ import {
   infiniteQueryOptions, useInfiniteQuery, useMutation, useQueryClient,
 } from '@tanstack/react-query';
 
-import { camelCaseObject } from '@edx/frontend-platform';
-import { logError } from '@edx/frontend-platform/logging';
+import { camelCaseObject, logError } from '@openedx/frontend-base';
 
 import { queryDefaults } from '../../../data/queryClient';
 import DiscussionContext from '../../common/context';

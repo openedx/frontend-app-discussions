@@ -8,8 +8,7 @@ import { act } from 'react-dom/test-utils';
 import { Route, Routes } from 'react-router-dom';
 import { Factory } from 'rosie';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
 import { PostActionsBar } from '../../components';
 import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';

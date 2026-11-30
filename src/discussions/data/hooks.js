@@ -3,14 +3,9 @@ import {
   useContext, useEffect, useMemo, useRef, useState,
 } from 'react';
 
+import { getAuthenticatedUser, SiteContext, useIntl } from '@openedx/frontend-base';
 import { breakpoints, useWindowSize } from '@openedx/paragon';
-import {
-  matchPath, useLocation, useMatch,
-} from 'react-router-dom';
-
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { AppContext } from '@edx/frontend-platform/react';
+import { useLocation } from 'react-router-dom';
 
 import { useCourseMetadata, useCourseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
 import { LOADED } from '../../components/NavigationBar/data/constants';
@@ -26,7 +21,7 @@ import tourCheckpoints from '../tours/constants';
 import { useDiscussionTours, useDismissTour } from '../tours/data/apiHooks';
 import { useToursContext } from '../tours/data/ToursContext';
 import messages from '../tours/messages';
-import { checkPermissions } from '../utils';
+import { checkPermissions, matchDiscussionsPath, useDiscussionsMatch } from '../utils';
 import { useCourseConfig, useCourseConfigQuery, useIsUserLearner } from './apiHooks';
 
 export function useTotalTopicThreadCount() {
@@ -37,7 +32,7 @@ export function useTotalTopicThreadCount() {
         const topic = topics[topicId];
         return total + topic.threadCounts.discussion + topic.threadCounts.question;
       }, 0)),
-    [],
+    [topics],
   );
 
   return count;
@@ -45,13 +40,16 @@ export function useTotalTopicThreadCount() {
 
 export const useSidebarVisible = () => {
   const location = useLocation();
+  const { basePath } = useContext(DiscussionContext);
   const { enableInContext } = useCourseConfig();
-  const isViewingTopics = useMatch(Routes.TOPICS.ALL);
-  const isViewingLearners = useMatch(`${Routes.LEARNERS.PATH}/*`);
+  const isViewingTopics = useDiscussionsMatch(Routes.TOPICS.ALL);
+  const isViewingLearners = useDiscussionsMatch(`${Routes.LEARNERS.PATH}/*`);
   const { isFiltered } = usePostsContext();
   const { isSuccess, totalThreads } = useCurrentThreadList({ enabled: false });
   const isThreadsEmpty = Boolean(isSuccess && !totalThreads);
-  const matchInContextTopicView = Routes.TOPICS.PATH.find((route) => matchPath({ path: `${route}/*` }, location.pathname));
+  const matchInContextTopicView = Routes.TOPICS.PATH.find(
+    (route) => matchDiscussionsPath(basePath, `${route}/*`, location.pathname),
+  );
   const isInContextTopicsView = Boolean(matchInContextTopicView && enableInContext);
   const hideSidebar = Boolean(isThreadsEmpty && !isFiltered && !(isViewingTopics || isViewingLearners));
 
@@ -69,23 +67,28 @@ export const useSidebarVisible = () => {
  * @param {boolean} enableInContextSidebar
  */
 export function useDiscussionsData(courseId, enableInContextSidebar) {
-  const { authenticatedUser } = useContext(AppContext);
+  const { authenticatedUser } = useContext(SiteContext);
 
   // Config first, then course metadata: `isUserLearner` needs both, and computing it from the
   // default config would flash "content unavailable" for unenrolled staff.
-  const { isSuccess: isConfigLoaded, isError: isConfigFailed, data: config } = useCourseConfigQuery(courseId);
-  useCourseMetadataQuery(courseId, { enabled: isConfigLoaded || isConfigFailed });
+  // Everything here refetches each time the app mounts, cached or not: the cache outlives a visit to the app, and any
+  // of it may have changed since (an email confirmed in another app, an enrollment, new posts in a topic).
+  const { isSuccess: isConfigLoaded, isError: isConfigFailed, data: config } = useCourseConfigQuery(courseId, {
+    refetchOnMount: 'always',
+  });
+  useCourseMetadataQuery(courseId, { enabled: isConfigLoaded || isConfigFailed, refetchOnMount: 'always' });
 
   const { isEnrolled, courseStatus } = useCourseMetadata();
   const isUserLearner = useIsUserLearner();
   useCourseBlocksQuery(courseId, authenticatedUser?.username, {
     enabled: courseStatus === LOADED && (!isUserLearner || isEnrolled),
+    refetchOnMount: 'always',
   });
 
   const provider = config?.provider;
   const isInContext = Boolean(config?.enableInContext || enableInContextSidebar);
-  useCourseTopicsQuery(courseId, { enabled: Boolean(provider) && !isInContext });
-  useCourseTopicsV3Query(courseId, { enabled: Boolean(provider) && isInContext });
+  useCourseTopicsQuery(courseId, { enabled: Boolean(provider) && !isInContext, refetchOnMount: 'always' });
+  useCourseTopicsV3Query(courseId, { enabled: Boolean(provider) && isInContext, refetchOnMount: 'always' });
 }
 
 export function useIsOnDesktop() {
@@ -197,11 +200,11 @@ export const useTourConfiguration = () => {
 
   const handleOnDismiss = useCallback((id) => (
     dismissTour(id)
-  ), []);
+  ), [dismissTour]);
 
   const handleOnEnd = useCallback((id) => (
     dismissTour(id)
-  ), []);
+  ), [dismissTour]);
 
   const toursConfig = useMemo(() => (
     tours?.map((tour) => Object.keys(tourCheckpoints(intl)).includes(tour.tourName) && (
@@ -218,7 +221,7 @@ export const useTourConfiguration = () => {
         checkpoints: tourCheckpoints(intl)[tour.tourName],
       }
     ))
-  ), [tours, enabledByName, enableInContextSidebar]);
+  ), [tours, enabledByName, enableInContextSidebar, intl, handleOnDismiss, handleOnEnd]);
 
   return toursConfig;
 };

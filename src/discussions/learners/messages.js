@@ -1,17 +1,20 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
   reported: {
     id: 'discussions.learner.reported',
     defaultMessage: '{reported} reported',
+    description: 'Number of posts and responses, by a learner or in a topic, that are currently reported for moderation. {reported} is the count',
   },
   previouslyReported: {
     id: 'discussions.learner.previouslyReported',
     defaultMessage: '{previouslyReported} previously reported',
+    description: 'Number of posts and responses, by a learner or in a topic, that were reported for moderation in the past. {previouslyReported} is the count',
   },
   lastActive: {
     id: 'discussions.learner.lastLogin',
     defaultMessage: 'Last active {lastActiveTime}',
+    description: 'When a learner was last active in the discussions. {lastActiveTime} is when that activity happened',
   },
   loadMore: {
     id: 'discussions.learner.loadMostLearners',

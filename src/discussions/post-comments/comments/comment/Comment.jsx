@@ -6,7 +6,7 @@ import PropTypes from 'prop-types';
 import { Button, useToggle } from '@openedx/paragon';
 import classNames from 'classnames';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import HTMLLoader from '../../../../components/HTMLLoader';
 import { ContentActions, EndorsementStatus } from '../../../../data/constants';

@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { Factory } from 'rosie';
 
-import { camelCaseObject, initializeMockApp, snakeCaseObject } from '@edx/frontend-platform';
+import { camelCaseObject, initializeMockApp, snakeCaseObject } from '@openedx/frontend-base';
 
 import { ThreadType } from '../../data/constants';
 import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';

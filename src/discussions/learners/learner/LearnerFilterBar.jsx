@@ -5,8 +5,7 @@ import { Collapsible, Form, Icon } from '@openedx/paragon';
 import { Check, Tune } from '@openedx/paragon/icons';
 import classNames from 'classnames';
 
-import { sendTrackEvent } from '@edx/frontend-platform/analytics';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { sendTrackEvent, useIntl } from '@openedx/frontend-base';
 
 import { LearnersOrdering } from '../../../data/constants';
 import { useCourseConfig } from '../../data/apiHooks';

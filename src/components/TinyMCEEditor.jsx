@@ -1,15 +1,18 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, {
+  useCallback, useContext, useEffect, useState,
+} from 'react';
 
 import { ActionRow, AlertModal, Button } from '@openedx/paragon';
 import { Editor } from '@tinymce/tinymce-react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 // TinyMCE so the global var exists
 /* eslint-disable-next-line @typescript-eslint/no-unused-vars, import/no-extraneous-dependencies */
 import tinymce from 'tinymce/tinymce';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { MAX_UPLOAD_FILE_SIZE } from '../data/constants';
+import DiscussionContext from '../discussions/common/context';
 import messages from '../discussions/messages';
 import { uploadFile } from '../discussions/posts/data/api';
 
@@ -33,23 +36,19 @@ import 'tinymce/plugins/emoticons';
 import 'tinymce/plugins/emoticons/js/emojis';
 import 'tinymce/plugins/charmap';
 import 'tinymce/plugins/paste';
-/* eslint import/no-webpack-loader-syntax: off */
-// eslint-disable-next-line import/no-unresolved
-import edxBrandCss from '!!raw-loader!sass-loader!../index.scss';
-// eslint-disable-next-line import/no-unresolved
-import contentCss from '!!raw-loader!tinymce/skins/content/default/content.min.css';
-// eslint-disable-next-line import/no-unresolved
-import contentUiCss from '!!raw-loader!tinymce/skins/ui/oxide/content.min.css';
+import { contentCss, contentUiCss } from './tinymceContentCss';
+import tinymceEditorStyle from './tinymceEditorStyle';
+
+const contentStyle = [contentCss, contentUiCss, tinymceEditorStyle].join('\n');
 
 /* istanbul ignore next */
 const TinyMCEEditor = (props) => {
   // note that skin and content_css is disabled to avoid the normal
   // loading process and is instead loaded as a string via content_style
-  const locationObj = useLocation();
   const { courseId, postId } = useParams();
   const [showImageWarning, setShowImageWarning] = useState(false);
   const intl = useIntl();
-  const enableInContextSidebar = Boolean(new URLSearchParams(locationObj.search).get('inContextSidebar') !== null);
+  const { enableInContextSidebar } = useContext(DiscussionContext);
 
   /* istanbul ignore next */
   const setup = useCallback((editor) => {
@@ -91,14 +90,6 @@ const TinyMCEEditor = (props) => {
   const handleClose = useCallback(() => {
     setShowImageWarning(false);
   }, []);
-
-  let contentStyle;
-  // In the test environment this causes an error so set styles to empty since they aren't needed for testing.
-  try {
-    contentStyle = [contentCss, contentUiCss, edxBrandCss].join('\n');
-  } catch (err) {
-    contentStyle = '';
-  }
 
   // eslint-disable-next-line consistent-return
   useEffect(() => {
@@ -158,6 +149,7 @@ const TinyMCEEditor = (props) => {
         {...props}
       />
       <AlertModal
+        className="discussions-portal"
         title={intl.formatMessage(messages.imageWarningModalTitle)}
         isOpen={showImageWarning}
         onClose={handleClose}

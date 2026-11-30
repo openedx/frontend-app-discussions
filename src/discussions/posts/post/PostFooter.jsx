@@ -8,7 +8,7 @@ import {
   Locked, People, StarFilled, StarOutline,
 } from '@openedx/paragon/icons';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useUpdateThread } from '../data/apiHooks';
 import LikeButton from './LikeButton';
@@ -43,7 +43,7 @@ const PostFooter = ({
       {following && (
         <OverlayTrigger
           overlay={(
-            <Tooltip id={`follow-${id}-tooltip`}>
+            <Tooltip className="discussions-portal" id={`follow-${id}-tooltip`}>
               {intl.formatMessage(following ? messages.unFollow : messages.follow)}
             </Tooltip>
           )}
@@ -66,7 +66,7 @@ const PostFooter = ({
         {groupId && userHasModerationPrivileges && (
           <OverlayTrigger
             overlay={(
-              <Tooltip id={`visibility-${id}-tooltip`}>{groupName}</Tooltip>
+              <Tooltip className="discussions-portal" id={`visibility-${id}-tooltip`}>{groupName}</Tooltip>
             )}
           >
             <span data-testid="cohort-icon">
@@ -84,7 +84,7 @@ const PostFooter = ({
         {closed && (
           <OverlayTrigger
             overlay={(
-              <Tooltip id={`closed-${id}-tooltip`}>
+              <Tooltip className="discussions-portal" id={`closed-${id}-tooltip`}>
                 {intl.formatMessage(messages.postClosed)}
               </Tooltip>
             )}

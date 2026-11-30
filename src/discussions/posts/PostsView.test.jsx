@@ -6,8 +6,7 @@ import {
 } from 'react-router-dom';
 import { Factory } from 'rosie';
 
-import { camelCaseObject, initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
 import { courseBlocksQuery } from '../../data/apiHooks';
 import { getApiBaseUrl, Routes as ROUTES, ThreadType } from '../../data/constants';
