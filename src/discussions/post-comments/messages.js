@@ -1,4 +1,4 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
   addComment: {
@@ -28,6 +28,7 @@ const messages = defineMessages({
       one {Showing # response}
       other {Showing # responses}
     }`,
+    description: 'Heading above the list of responses to a post, with the number of responses shown',
   },
   endorsedResponseCount: {
     id: 'discussions.comments.comment.endorsedResponseCount',
@@ -36,6 +37,7 @@ const messages = defineMessages({
       one {Showing # endorsed response}
       other {Showing # endorsed responses}
     }`,
+    description: 'Heading above the list of endorsed responses to a post, with the number of endorsed responses shown',
   },
   loadMoreComments: {
     id: 'discussions.comments.comment.loadMoreComments',
@@ -112,16 +114,18 @@ const messages = defineMessages({
   submit: {
     id: 'discussions.editor.submit',
     defaultMessage: 'Submit',
-    description: 'Button to submit a response or comment',
+    // Shared with the post editor's message of the same id: keep the descriptions identical.
+    description: 'Button that submits a post, response or comment from its editor',
   },
   submitting: {
     id: 'discussions.editor.submitting',
     defaultMessage: 'Submitting',
+    description: 'Label of the submit button while a post, response or comment is being submitted',
   },
   cancel: {
     id: 'discussions.editor.cancel',
     defaultMessage: 'Cancel',
-    description: 'Button to cancel posting a response or comment',
+    description: 'Button that closes the editor of a post, response or comment without saving',
   },
   commentError: {
     id: 'discussions.editor.error.empty',
@@ -201,6 +205,7 @@ const messages = defineMessages({
   closedBy: {
     id: 'discussions.post.closedBy',
     defaultMessage: 'Post closed by',
+    description: 'Text shown on a post that was closed, followed by the username of who closed it',
   },
   time: {
     id: 'discussion.comment.time',

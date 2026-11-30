@@ -2,8 +2,9 @@ import React from 'react';
 
 import { screen } from '@testing-library/react';
 
-import { getConfig, initializeMockApp } from '@edx/frontend-platform';
+import { initializeMockApp, mergeAppConfig } from '@openedx/frontend-base';
 
+import { appId } from '../../../constants';
 import { AvatarOutlineAndLabelColors, ThreadType } from '../../../data/constants';
 import { createTestQueryClient } from '../../../tests/queryClient';
 import { renderWithProviders } from '../../../tests/render';
@@ -11,11 +12,6 @@ import { useAlertBannerVisible } from '../../data/hooks';
 import { threadKeys } from '../data/apiHooks';
 import PostHeader, { PostAvatar } from './PostHeader';
 
-// Only `getConfig` is mocked: other modules call the rest of the package (`ensureConfig`...) on import.
-jest.mock('@edx/frontend-platform', () => {
-  const actual = jest.requireActual('@edx/frontend-platform');
-  return { ...actual, getConfig: jest.fn(actual.getConfig) };
-});
 jest.mock('../../data/hooks', () => ({
   ...jest.requireActual('../../data/hooks'),
   useAlertBannerVisible: jest.fn(),
@@ -46,7 +42,11 @@ describe('PostAvatar', () => {
         userId: 3, username: 'abc123', administrator: true, roles: [],
       },
     });
-    getConfig.mockReturnValue({ ENABLE_PROFILE_IMAGE: 'true' });
+    mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: 'true' });
+  });
+
+  afterEach(() => {
+    mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: false });
   });
 
   it('renders avatar with profile image when ENABLE_PROFILE_IMAGE=true', () => {
@@ -113,8 +113,12 @@ describe('PostHeader', () => {
         userId: 3, username: 'abc123', administrator: true, roles: [],
       },
     });
-    getConfig.mockReturnValue({ ENABLE_PROFILE_IMAGE: 'true' });
+    mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: 'true' });
     useAlertBannerVisible.mockReturnValue(false);
+  });
+
+  afterEach(() => {
+    mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: false });
   });
 
   const renderHeader = (props = {}) => renderWithContext(

@@ -1,20 +1,19 @@
 import React, {
-  useCallback, useMemo, useRef, useState,
+  useCallback, useContext, useMemo, useRef, useState,
 } from 'react';
 import PropTypes from 'prop-types';
 
+import { logError, useIntl } from '@openedx/frontend-base';
 import {
   Button, Dropdown, Icon, IconButton, ModalPopup, useToggle,
 } from '@openedx/paragon';
 import { MoreHoriz } from '@openedx/paragon/icons';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { logError } from '@edx/frontend-platform/logging';
-
 import { ContentActions } from '../../data/constants';
 import { useCourseConfig } from '../data/apiHooks';
 import messages from '../messages';
 import { useActions } from '../utils';
+import DiscussionContext from './context';
 
 const ActionsDropdown = ({
   actionHandlers,
@@ -30,10 +29,7 @@ const ActionsDropdown = ({
   const { isPostingEnabled } = useCourseConfig();
   const actions = useActions(content);
 
-  // Check if we're in in-context sidebar mode
-  const isInContextSidebar = useMemo(() => (
-    typeof window !== 'undefined' && window.location.search.includes('inContextSidebar')
-  ), []);
+  const { enableInContextSidebar } = useContext(DiscussionContext);
 
   const handleActions = useCallback((action) => {
     const actionFunction = actionHandlers[action];
@@ -106,7 +102,7 @@ const ActionsDropdown = ({
         ref={buttonRef}
         iconClassNames={dropDownIconSize ? 'dropdown-icon-dimensions' : ''}
       />
-      <div className={`actions-dropdown ${isInContextSidebar ? 'in-context-sidebar' : ''}`}>
+      <div className={`actions-dropdown ${enableInContextSidebar ? 'in-context-sidebar' : ''}`}>
         <ModalPopup
           onClose={onCloseModal}
           positionRef={target}

@@ -6,7 +6,7 @@ import {
   Edit, QuestionAnswerOutline, Report, ReportGmailerrorred,
 } from '@openedx/paragon/icons';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useCourseConfig } from '../../data/apiHooks';
 import messages from '../messages';
@@ -27,7 +27,7 @@ const LearnerFooter = ({
         placement="right"
         id={`learner-${username}-responses`}
         overlay={(
-          <Tooltip id={`learner-${username}-responses`}>
+          <Tooltip className="discussions-portal" id={`learner-${username}-responses`}>
             <div className="d-flex flex-column align-items-start">
               {intl.formatMessage(messages.allActivity)}
             </div>
@@ -43,7 +43,7 @@ const LearnerFooter = ({
         placement="right"
         id={`learner-${username}-posts`}
         overlay={(
-          <Tooltip id={`learner-${username}-posts`}>
+          <Tooltip className="discussions-portal" id={`learner-${username}-posts`}>
             <div className="d-flex flex-column align-items-start">
               {intl.formatMessage(messages.posts)}
             </div>
@@ -60,7 +60,7 @@ const LearnerFooter = ({
           placement="right"
           id={`learner-${username}-flags`}
           overlay={(
-            <Tooltip id={`learner-${username}-flags`}>
+            <Tooltip className="discussions-portal" id={`learner-${username}-flags`}>
               <div className="d-flex flex-column align-items-start">
                 {Boolean(activeFlags)
                   && (

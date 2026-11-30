@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 
-import { initializeMockApp } from '@edx/frontend-platform';
+import { initializeMockApp } from '@openedx/frontend-base';
 
 import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
 import { renderWithProviders } from '../../../tests/render';

@@ -7,7 +7,7 @@ import {
 import { Close } from '@openedx/paragon/icons';
 import classNames from 'classnames';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import Search from '../../../components/Search';
 import DiscussionContext from '../../common/context';

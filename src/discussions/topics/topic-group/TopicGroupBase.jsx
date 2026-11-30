@@ -1,9 +1,9 @@
 import React, { useContext, useMemo } from 'react';
 import PropTypes from 'prop-types';
 
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { Routes } from '../../../data/constants';
 import DiscussionContext from '../../common/context';
@@ -20,8 +20,7 @@ const TopicGroupBase = ({
   topicsIds,
 }) => {
   const intl = useIntl();
-  const { search } = useLocation();
-  const { courseId, enableInContextSidebar } = useContext(DiscussionContext);
+  const { basePath, courseId } = useContext(DiscussionContext);
   const filter = useLegacyTopicFilter();
   const { topics: topicsById } = useCourseTopics();
   const topics = useMemo(
@@ -29,7 +28,7 @@ const TopicGroupBase = ({
     [topicsById, topicsIds],
   );
   const hasTopics = topics.length > 0;
-  const { pathname } = discussionsPath(Routes.TOPICS.CATEGORY, {
+  const { pathname } = discussionsPath(basePath, Routes.TOPICS.CATEGORY, {
     courseId,
     category: groupId,
   })();
@@ -77,7 +76,7 @@ const TopicGroupBase = ({
         {linkToGroup && groupId ? (
           <Link
             className="text-decoration-none text-primary-500"
-            to={`${pathname}${enableInContextSidebar ? search : ''}`}
+            to={pathname}
           >
             {groupTitle}
           </Link>

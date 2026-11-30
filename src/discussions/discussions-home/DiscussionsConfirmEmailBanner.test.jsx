@@ -1,12 +1,10 @@
+import { getAuthenticatedHttpClient, getSiteConfig, initializeMockApp } from '@openedx/frontend-base';
 import {
   fireEvent, screen, waitFor,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
 import { Context as ResponsiveContext } from 'react-responsive';
-
-import { getConfig, initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 
 import { createTestQueryClient } from '../../tests/queryClient';
 import { renderWithProviders } from '../../tests/render';
@@ -53,7 +51,7 @@ describe('DiscussionsConfirmEmailBanner', () => {
     describe('when email is unverified', () => {
       let resendEmailUrl;
       beforeEach(async () => {
-        resendEmailUrl = `${getConfig().LMS_BASE_URL}/api/send_account_activation_email`;
+        resendEmailUrl = `${getSiteConfig().lmsBaseUrl}/api/send_account_activation_email`;
         axiosMock.onGet(getDiscussionsConfigUrl(courseId)).reply(200, { isEmailVerified: false });
         axiosMock.onPost(resendEmailUrl).reply(200);
         await queryClient.fetchQuery(courseConfigQuery(courseId));

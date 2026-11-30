@@ -4,9 +4,9 @@ import PropTypes from 'prop-types';
 import { Icon, OverlayTrigger, Tooltip } from '@openedx/paragon';
 import { HelpOutline, PostOutline, Report } from '@openedx/paragon/icons';
 import classNames from 'classnames';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { Routes } from '../../../../data/constants';
 import DiscussionContext from '../../../common/context';
@@ -17,8 +17,7 @@ import messages from '../../messages';
 
 const Topic = ({ topicId, showDivider, index }) => {
   const intl = useIntl();
-  const { search } = useLocation();
-  const { enableInContextSidebar } = useContext(DiscussionContext);
+  const { basePath } = useContext(DiscussionContext);
   const { courseId } = useParams();
   const topic = getTopic(useCourseTopics(), topicId);
   const {
@@ -29,7 +28,7 @@ const Topic = ({ topicId, showDivider, index }) => {
     isGroupTa: userIsGroupTa,
   } = useCourseConfig();
   const canSeeReportedStats = (activeFlags || inactiveFlags) && (userHasModerationPrivileges || userIsGroupTa);
-  const { pathname } = discussionsPath(Routes.TOPICS.TOPIC, { courseId, topicId })();
+  const { pathname } = discussionsPath(basePath, Routes.TOPICS.TOPIC, { courseId, topicId })();
 
   const isSelected = useCallback((selectedId) => (
     window.location.pathname.includes(selectedId)
@@ -43,7 +42,7 @@ const Topic = ({ topicId, showDivider, index }) => {
         })
       }
       data-topic-id={id}
-      to={`${pathname}${enableInContextSidebar ? search : ''}`}
+      to={pathname}
       onClick={() => isSelected(id)}
       aria-current={isSelected(id) ? 'page' : undefined}
       role="option"
@@ -61,7 +60,7 @@ const Topic = ({ topicId, showDivider, index }) => {
               placement="right"
               id={`tooltip-${id}-discussions`}
               overlay={(
-                <Tooltip id={`tooltip-${id}-discussions`}>
+                <Tooltip className="discussions-portal" id={`tooltip-${id}-discussions`}>
                   <div className="d-flex flex-column align-items-start">
                     {intl.formatMessage(messages.discussions, {
                       count: threadCounts?.discussion || 0,
@@ -79,7 +78,7 @@ const Topic = ({ topicId, showDivider, index }) => {
               placement="right"
               id={`tooltip-${id}-questions`}
               overlay={(
-                <Tooltip id={`tooltip-${id}-questions`}>
+                <Tooltip className="discussions-portal" id={`tooltip-${id}-questions`}>
                   <div className="d-flex flex-column align-items-start">
                     {intl.formatMessage(messages.questions, {
                       count: threadCounts?.question || 0,
@@ -98,7 +97,7 @@ const Topic = ({ topicId, showDivider, index }) => {
                 id={`tooltip-${id}-flags`}
                 placement="right"
                 overlay={(
-                  <Tooltip id={`tooltip-${id}-flags`}>
+                  <Tooltip className="discussions-portal" id={`tooltip-${id}-flags`}>
                     <div className="d-flex flex-column align-items-start">
                       {Boolean(activeFlags) && (
                         <span>

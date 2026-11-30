@@ -1,9 +1,6 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
-export const getApiBaseUrl = () => getConfig().LMS_BASE_URL;
-export const getFullUrl = (path) => (
-  new URL(`${getConfig().PUBLIC_PATH.replace(/\/$/, '')}/${path}`, window.location.origin).href
-);
+export const getApiBaseUrl = () => getSiteConfig().lmsBaseUrl;
 
 /**
  * Enum for thread types.
@@ -114,7 +111,7 @@ export const LearnersOrdering = {
 };
 
 /**
- * Enum for discussion provider types supported by the MFE.
+ * Enum for discussion provider types supported by the app.
  * @type {{OPEN_EDX: string, LEGACY: string}}
  */
 export const DiscussionProvider = {

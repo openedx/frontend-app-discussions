@@ -12,9 +12,7 @@ import {
 } from '@tanstack/react-query';
 import camelCase from 'lodash/camelCase';
 
-import { camelCaseObject } from '@edx/frontend-platform';
-import { logError } from '@edx/frontend-platform/logging';
-import { AppContext } from '@edx/frontend-platform/react';
+import { camelCaseObject, logError, SiteContext } from '@openedx/frontend-base';
 
 import { appId } from '../../../constants';
 import { useCurrentCategoryGrouping, useTopicsUnderCategory } from '../../../data/apiHooks';
@@ -180,7 +178,7 @@ export const useThreadListParams = () => {
   const {
     courseId, page, topicId, category, learnerUsername, enableInContextSidebar,
   } = useContext(DiscussionContext);
-  const { authenticatedUser } = useContext(AppContext);
+  const { authenticatedUser } = useContext(SiteContext);
   const { filters, sortedBy } = usePostsContext();
   const { postFilter } = useLearnersContext();
   const { hasModerationPrivileges, isUserAdmin } = useCourseConfig();

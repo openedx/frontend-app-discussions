@@ -68,10 +68,11 @@ export const courseTopicsV3Query = (courseId) => queryOptions({
   queryFn: async () => normalizeTopicsV3(await getCourseTopicsV3(courseId)),
 });
 
-// For the single fetching owner.
-export const useCourseTopicsV3Query = (courseId, { enabled = true } = {}) => useQuery({
+// For the single fetching owner.  `refetchOnMount` is passed on when given.
+export const useCourseTopicsV3Query = (courseId, { enabled = true, refetchOnMount } = {}) => useQuery({
   ...courseTopicsV3Query(courseId),
   enabled,
+  ...(refetchOnMount !== undefined && { refetchOnMount }),
 });
 
 // Passive reader: never fetches, reads what the owner loaded.

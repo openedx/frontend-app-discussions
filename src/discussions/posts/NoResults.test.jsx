@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import { screen } from '@testing-library/react';
 import { Context as ResponsiveContext } from 'react-responsive';
 
-import { initializeMockApp } from '@edx/frontend-platform';
+import { initializeMockApp } from '@openedx/frontend-base';
 
 import { PostsStatusFilter } from '../../data/constants';
 import { renderWithProviders } from '../../tests/render';

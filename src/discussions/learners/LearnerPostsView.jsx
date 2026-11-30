@@ -7,7 +7,7 @@ import { ArrowBack } from '@openedx/paragon/icons';
 import capitalize from 'lodash/capitalize';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { Routes } from '../../data/constants';
 import DiscussionContext from '../common/context';
@@ -26,7 +26,7 @@ const LearnerPostsView = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { courseId, learnerUsername: username } = useContext(DiscussionContext);
+  const { basePath, courseId, learnerUsername: username } = useContext(DiscussionContext);
   const {
     threads, isPending, isSuccess, isFetchingNextPage, hasNextPage, fetchNextPage,
   } = useCurrentThreadList();
@@ -54,7 +54,7 @@ const LearnerPostsView = () => {
           iconAs={Icon}
           style={{ padding: '18px' }}
           size="inline"
-          onClick={() => navigate({ ...discussionsPath(Routes.LEARNERS.PATH, { courseId })(location) })}
+          onClick={() => navigate({ ...discussionsPath(basePath, Routes.LEARNERS.PATH, { courseId })(location) })}
           alt={intl.formatMessage(messages.back)}
         />
         <div className="text-primary-500 font-style font-weight-bold py-2.5">

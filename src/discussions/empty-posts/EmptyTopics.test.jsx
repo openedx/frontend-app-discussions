@@ -1,12 +1,10 @@
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import { Context as ResponsiveContext } from 'react-responsive';
 import { Route, Routes } from 'react-router-dom';
 import { Factory } from 'rosie';
-
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 
 import { getApiBaseUrl, Routes as ROUTES } from '../../data/constants';
 import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';

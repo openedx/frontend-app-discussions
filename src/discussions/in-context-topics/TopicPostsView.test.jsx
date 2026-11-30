@@ -9,8 +9,7 @@ import {
 } from 'react-router-dom';
 import { Factory } from 'rosie';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
 import { PostActionsBar } from '../../components';
 import { Routes as ROUTES } from '../../data/constants';

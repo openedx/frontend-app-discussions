@@ -7,7 +7,7 @@ import {
   Spinner, StatefulButton,
 } from '@openedx/paragon';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import messages from '../messages';
 
@@ -30,7 +30,7 @@ const Confirmation = ({
   const intl = useIntl();
 
   return (
-    <ModalDialog title={title} isOpen={isOpen} hasCloseButton={false} onClose={onClose} zIndex={5000}>
+    <ModalDialog title={title} isOpen={isOpen} hasCloseButton={false} onClose={onClose} zIndex={5000} className="discussions-portal">
       {isDataLoading && !isConfirmButtonPending ? (
         <ModalDialog.Body>
           <div className="d-flex justify-content-center p-4">

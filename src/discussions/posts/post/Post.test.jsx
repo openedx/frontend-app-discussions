@@ -5,9 +5,9 @@ import {
   fireEvent, render, screen, waitFor,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
+import { MemoryRouter } from 'react-router-dom';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
 import { createTestQueryClient } from '../../../tests/queryClient';
 import { getThreadsApiUrl } from '../data/api';
@@ -22,7 +22,8 @@ jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
 
-jest.mock('@edx/frontend-platform/i18n', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   useIntl: () => ({
     formatMessage: (msg) => ((msg && msg.defaultMessage) ? msg.defaultMessage : 'test-message'),
   }),
@@ -137,15 +138,18 @@ describe('Post Component - Delete/Report Confirmation', () => {
     // eslint-disable-next-line global-require
     const DiscussionContext = require('../../common/context').default;
 
+    // A router: `Post` builds its links to the main app with `useHref`.
     return render(
-      <QueryClientProvider client={queryClient}>
-        <DiscussionContext.Provider value={{ postId: mockPostId, enableInContextSidebar: false, courseId: 'course-1' }}>
-          <Post
-            handleAddResponseButton={jest.fn()}
-            openRestrictionDialogue={jest.fn()}
-          />
-        </DiscussionContext.Provider>
-      </QueryClientProvider>,
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <DiscussionContext.Provider value={{ postId: mockPostId, enableInContextSidebar: false, courseId: 'course-1' }}>
+            <Post
+              handleAddResponseButton={jest.fn()}
+              openRestrictionDialogue={jest.fn()}
+            />
+          </DiscussionContext.Provider>
+        </QueryClientProvider>
+      </MemoryRouter>,
     );
   };
 
@@ -190,7 +194,7 @@ describe('Post Component - Delete/Report Confirmation', () => {
       fireEvent.click(screen.getByTestId('trigger-delete'));
       fireEvent.click(screen.getByTestId('confirm'));
 
-      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/test', search: false }));
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/test' }));
       expect(axiosMock.history.delete).toHaveLength(1);
       expect(queryClient.getQueryData(threadKeys.detail(mockPostId))).toBeUndefined();
     });
@@ -202,7 +206,7 @@ describe('Post Component - Delete/Report Confirmation', () => {
       fireEvent.click(screen.getByTestId('trigger-delete'));
       fireEvent.click(screen.getByTestId('confirm'));
 
-      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/test', search: false }));
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/test' }));
       expect(queryClient.getQueryData(threadKeys.detail(mockPostId))).toBeDefined();
     });
 

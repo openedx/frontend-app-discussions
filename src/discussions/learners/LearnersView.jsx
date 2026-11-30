@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 
 import { Button, Spinner } from '@openedx/paragon';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import SearchInfo from '../../components/SearchInfo';
 import { useIsCourseConfigLoaded } from '../data/apiHooks';

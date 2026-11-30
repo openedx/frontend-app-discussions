@@ -1,9 +1,7 @@
 import { useCallback, useContext } from 'react';
 
+import { camelCaseObject, SiteContext } from '@openedx/frontend-base';
 import { queryOptions, useQuery } from '@tanstack/react-query';
-
-import { camelCaseObject } from '@edx/frontend-platform';
-import { AppContext } from '@edx/frontend-platform/react';
 
 import { appId } from '../constants';
 import DiscussionContext from '../discussions/common/context';
@@ -97,11 +95,12 @@ export const courseBlocksQuery = (courseId, username) => queryOptions({
 });
 
 /**
- * The course blocks query, for its single fetching owner.
+ * The course blocks query, for its single fetching owner.  `refetchOnMount` is passed on when given.
  */
-export const useCourseBlocksQuery = (courseId, username, { enabled = true } = {}) => useQuery({
+export const useCourseBlocksQuery = (courseId, username, { enabled = true, refetchOnMount } = {}) => useQuery({
   ...courseBlocksQuery(courseId, username),
   enabled,
+  ...(refetchOnMount !== undefined && { refetchOnMount }),
 });
 
 const EMPTY_COURSE_BLOCKS = {
@@ -116,7 +115,7 @@ const EMPTY_COURSE_BLOCKS = {
  */
 export const useCourseBlocks = () => {
   const { courseId } = useContext(DiscussionContext);
-  const { authenticatedUser } = useContext(AppContext);
+  const { authenticatedUser } = useContext(SiteContext);
   const { data } = useCourseBlocksQuery(courseId, authenticatedUser?.username, { enabled: false });
   return data ?? EMPTY_COURSE_BLOCKS;
 };

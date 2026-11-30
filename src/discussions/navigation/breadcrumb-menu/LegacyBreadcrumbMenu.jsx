@@ -1,8 +1,9 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useContext, useMemo } from 'react';
 
 import { useParams } from 'react-router-dom';
 
 import { Routes } from '../../../data/constants';
+import DiscussionContext from '../../common/context';
 import {
   getNonCoursewareTopics,
   getTopic,
@@ -18,6 +19,7 @@ const LegacyBreadcrumbMenu = () => {
     category,
     topicId: currentTopicId,
   } = useParams();
+  const { basePath } = useContext(DiscussionContext);
   const courseTopics = useCourseTopics();
   const currentTopic = getTopic(courseTopics, currentTopicId);
   const currentCategory = category || currentTopic?.categoryId;
@@ -42,11 +44,11 @@ const LegacyBreadcrumbMenu = () => {
   ), [currentTopicId]);
 
   const nonCoursewareItemPath = useCallback((topic) => (
-    discussionsPath(Routes.TOPICS.TOPIC, {
+    discussionsPath(basePath, Routes.TOPICS.TOPIC, {
       courseId,
       topicId: topic.id,
     })
-  ), [courseId]);
+  ), [basePath, courseId]);
 
   const coursewareItemLabel = useCallback((catId) => (
     catId
@@ -57,11 +59,11 @@ const LegacyBreadcrumbMenu = () => {
   ), [currentTopicId]);
 
   const coursewareItemPath = useCallback((catId) => (
-    discussionsPath(Routes.TOPICS.CATEGORY, {
+    discussionsPath(basePath, Routes.TOPICS.CATEGORY, {
       courseId,
       category: catId,
     })
-  ), [courseId]);
+  ), [basePath, courseId]);
 
   const categoryItemLabel = useCallback((item) => item?.name, []);
 
@@ -70,11 +72,11 @@ const LegacyBreadcrumbMenu = () => {
   ), [currentTopicId]);
 
   const categoryItemPath = useCallback((topic) => (
-    discussionsPath(Routes.TOPICS.TOPIC, {
+    discussionsPath(basePath, Routes.TOPICS.TOPIC, {
       courseId,
       topicId: topic.id,
     })
-  ), [courseId]);
+  ), [basePath, courseId]);
 
   return (
     <div className="breadcrumb-menu d-flex flex-row bg-light-200 box-shadow-down-1 px-2.5 py-1">
@@ -84,7 +86,7 @@ const LegacyBreadcrumbMenu = () => {
           itemLabelFunc={nonCoursewareItemLabel}
           itemActiveFunc={nonCoursewareActive}
           items={nonCoursewareTopics}
-          showAllPath={discussionsPath(Routes.TOPICS.ALL, { courseId })}
+          showAllPath={discussionsPath(basePath, Routes.TOPICS.ALL, { courseId })}
           itemPathFunc={nonCoursewareItemPath}
         />
       ) : (
@@ -93,7 +95,7 @@ const LegacyBreadcrumbMenu = () => {
           itemLabelFunc={coursewareItemLabel}
           itemActiveFunc={coursewareActive}
           items={categories}
-          showAllPath={discussionsPath(Routes.TOPICS.ALL, { courseId })}
+          showAllPath={discussionsPath(basePath, Routes.TOPICS.ALL, { courseId })}
           itemPathFunc={coursewareItemPath}
         />
       )}
@@ -105,7 +107,7 @@ const LegacyBreadcrumbMenu = () => {
             itemLabelFunc={categoryItemLabel}
             itemActiveFunc={categoryActive}
             items={topicsInCategory}
-            showAllPath={discussionsPath(Routes.TOPICS.CATEGORY, {
+            showAllPath={discussionsPath(basePath, Routes.TOPICS.CATEGORY, {
               courseId,
               category: currentCategory,
             })}

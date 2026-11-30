@@ -1,7 +1,6 @@
+import { logError } from '@openedx/frontend-base';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
-
-import { logError } from '@edx/frontend-platform/logging';
 
 import { appId } from '../constants';
 import { createTestQueryClient } from '../tests/queryClient';
@@ -9,7 +8,8 @@ import {
   queryDefaults, referenceDataDefaults, shouldRetryQuery, useQueryErrorLogging,
 } from './queryClient';
 
-jest.mock('@edx/frontend-platform/logging', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 

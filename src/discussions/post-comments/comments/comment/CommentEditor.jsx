@@ -8,8 +8,7 @@ import { Formik } from 'formik';
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import * as Yup from 'yup';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { AppContext } from '@edx/frontend-platform/react';
+import { SiteContext, useIntl } from '@openedx/frontend-base';
 
 import { TinyMCEEditor } from '../../../../components';
 import FormikErrorFeedback from '../../../../components/FormikErrorFeedback';
@@ -37,7 +36,7 @@ const CommentEditor = ({
   const editorRef = useRef(null);
   const formRef = useRef(null);
   const { executeRecaptcha } = useGoogleReCaptcha();
-  const { authenticatedUser } = useContext(AppContext);
+  const { authenticatedUser } = useContext(SiteContext);
   const { enableInContextSidebar } = useContext(DiscussionContext);
   const {
     hasModerationPrivileges: userHasModerationPrivileges,

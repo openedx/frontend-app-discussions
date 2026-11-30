@@ -1,10 +1,9 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
+import { useIntl } from '@openedx/frontend-base';
 import { Dropdown, DropdownButton } from '@openedx/paragon';
 import { Link } from 'react-router-dom';
-
-import { useIntl } from '@edx/frontend-platform/i18n';
 
 import messages from './messages';
 

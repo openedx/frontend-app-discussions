@@ -1,10 +1,9 @@
 import { useContext } from 'react';
 
+import { initializeMockApp } from '@openedx/frontend-base';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { renderHook, screen } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
-
-import { initializeMockApp } from '@edx/frontend-platform';
 
 import { appId } from '../constants';
 import DiscussionContext from '../discussions/common/context';
