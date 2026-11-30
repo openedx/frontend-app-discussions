@@ -1,8 +1,7 @@
 import MockAdapter from 'axios-mock-adapter';
 import { Factory } from 'rosie';
 
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { initializeMockApp } from '@edx/frontend-platform/testing';
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
 import { getCourseHomeCourseMetadata, getCourseMetadataApiUrl } from './api';
 
@@ -29,13 +28,11 @@ describe('Navigation bar api tests', () => {
     axiosMock.reset();
   });
 
-  it('Successfully get navigation tabs', async () => {
+  it('Successfully gets the course metadata', async () => {
     axiosMock.onGet(`${getCourseMetadataApiUrl(courseId)}`).reply(200, (Factory.build('navigationBar', 1, { isEnrolled: true })));
 
     const metadata = await getCourseHomeCourseMetadata(courseId);
 
-    expect(metadata.tabs).toHaveLength(4);
-    expect(metadata.tabs.map(tab => tab.slug)).toEqual(['outline', 'progress', 'discussion', 'instructor']);
     expect(metadata.courseAccess.hasAccess).toBe(true);
     expect(metadata.isEnrolled).toBe(true);
     expect(metadata.isMasquerading).toBe(false);

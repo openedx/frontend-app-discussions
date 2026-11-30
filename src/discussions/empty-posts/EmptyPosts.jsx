@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import propTypes from 'prop-types';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import withPostingRestrictions from '../common/withPostingRestrictions';
 import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../data/apiHooks';

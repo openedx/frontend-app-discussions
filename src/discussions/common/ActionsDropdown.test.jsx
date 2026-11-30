@@ -5,9 +5,9 @@ import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
 import { Factory } from 'rosie';
 
-import { camelCaseObject, initializeMockApp, snakeCaseObject } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { logError } from '@edx/frontend-platform/logging';
+import {
+  camelCaseObject, getAuthenticatedHttpClient, initializeMockApp, logError, snakeCaseObject,
+} from '@openedx/frontend-base';
 
 import { ContentActions } from '../../data/constants';
 import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
@@ -22,8 +22,8 @@ import ActionsDropdown from './ActionsDropdown';
 import '../post-comments/data/__factories__';
 import '../posts/data/__factories__';
 
-jest.mock('@edx/frontend-platform/logging', () => ({
-  ...jest.requireActual('@edx/frontend-platform/logging'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 
@@ -125,6 +125,7 @@ const renderComponent = ({
   postId = '',
   disabled = false,
   actionHandlers = {},
+  enableInContextSidebar = false,
   ...content
 } = {}) => {
   const { closed = false, type = 'discussion' } = content;
@@ -141,7 +142,7 @@ const renderComponent = ({
         actionHandlers={actionHandlers}
       />
     </PostCommentsContext.Provider>,
-    { queryClient, discussionContext: { courseId } },
+    { queryClient, discussionContext: { courseId, enableInContextSidebar } },
   );
 };
 
@@ -274,14 +275,10 @@ describe('ActionsDropdown', () => {
     });
   });
 
-  it('applies in-context-sidebar class when inContextSidebar is in URL', async () => {
-    const originalLocation = window.location;
-    delete window.location;
-    window.location = { ...originalLocation, search: '?inContextSidebar=true' };
-
+  it('applies in-context-sidebar class in the sidebar', async () => {
     const discussionObject = buildTestContent().discussion;
 
-    renderComponent({ ...camelCaseObject(discussionObject) });
+    renderComponent({ ...camelCaseObject(discussionObject), enableInContextSidebar: true });
 
     const openButton = await findOpenActionsDropdownButton();
     await act(async () => {
@@ -290,15 +287,9 @@ describe('ActionsDropdown', () => {
 
     const dropdown = screen.getByTestId('actions-dropdown-modal-popup').closest('.actions-dropdown');
     expect(dropdown).toHaveClass('in-context-sidebar');
-
-    window.location = originalLocation;
   });
 
-  it('does not apply in-context-sidebar class when inContextSidebar is not in URL', async () => {
-    const originalLocation = window.location;
-    delete window.location;
-    window.location = { ...originalLocation, search: '' };
-
+  it('does not apply in-context-sidebar class in the main app', async () => {
     const discussionObject = buildTestContent().discussion;
 
     renderComponent({ ...camelCaseObject(discussionObject) });
@@ -310,34 +301,6 @@ describe('ActionsDropdown', () => {
 
     const dropdown = screen.getByTestId('actions-dropdown-modal-popup').closest('.actions-dropdown');
     expect(dropdown).not.toHaveClass('in-context-sidebar');
-
-    window.location = originalLocation;
-  });
-
-  it('handles SSR environment when window is undefined', () => {
-    const testSSRLogic = () => {
-      if (typeof window !== 'undefined') {
-        return window.location.search.includes('inContextSidebar');
-      }
-      return false;
-    };
-
-    const originalWindow = global.window;
-    const originalProcess = global.process;
-
-    try {
-      delete global.window;
-
-      const result = testSSRLogic();
-      expect(result).toBe(false);
-
-      global.window = originalWindow;
-      const resultWithWindow = testSSRLogic();
-      expect(resultWithWindow).toBe(false);
-    } finally {
-      global.window = originalWindow;
-      global.process = originalProcess;
-    }
   });
 
   it('calls logError for unknown action', async () => {

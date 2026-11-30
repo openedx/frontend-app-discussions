@@ -6,12 +6,11 @@ import classNames from 'classnames';
 import { toString } from 'lodash';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import HTMLLoader from '../../../components/HTMLLoader';
 import { useTopicContext, useUnitSubsection } from '../../../data/apiHooks';
-import { ContentActions, getFullUrl } from '../../../data/constants';
+import { ContentActions } from '../../../data/constants';
 import { AlertBanner, Confirmation } from '../../common';
 import DiscussionContext from '../../common/context';
 import HoverCard from '../../common/HoverCard';
@@ -20,7 +19,7 @@ import {
   useContentCreationRateLimited, useCourseConfig, useShouldShowEmailConfirmation,
 } from '../../data/apiHooks';
 import { getTopic, useCourseTopics } from '../../topics/data/apiHooks';
-import { truncatePath } from '../../utils';
+import { truncatePath, useMainAppUrl } from '../../utils';
 import { useDeleteThread, useThread, useUpdateThread } from '../data/apiHooks';
 import ClosePostReasonModal from './ClosePostReasonModal';
 import messages from './messages';
@@ -51,6 +50,9 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
   const { hasModerationPrivileges: userHasModerationPrivileges } = useCourseConfig();
   const shouldShowEmailConfirmation = useShouldShowEmailConfirmation();
   const contentCreationRateLimited = useContentCreationRateLimited();
+  // Both always point at the main app, also from the sidebar.
+  const postUrl = useMainAppUrl(`/${courseId}/posts/${postId}`);
+  const topicUrl = useMainAppUrl(`/${courseId}/topics/${topicId}`);
 
   const displayPostFooter = following || voteCount || closed || (groupId && userHasModerationPrivileges);
 
@@ -63,12 +65,9 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
       // Logged by the mutation. Navigate away anyway.
     }
     // Navigate at once, so nothing renders the post against its removed cache entry.
-    navigate({
-      pathname: basePath,
-      search: enableInContextSidebar && '?inContextSidebar',
-    });
+    navigate({ pathname: basePath });
     hideDeleteConfirmation();
-  }, [enableInContextSidebar, postId, hideDeleteConfirmation]);
+  }, [postId, hideDeleteConfirmation]);
 
   const handleReportConfirmation = useCallback(() => {
     updateThread({ threadId: postId, flagged: !abuseFlagged });
@@ -89,8 +88,8 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
   }, [closed, postId, showClosePostModal]);
 
   const handlePostCopyLink = useCallback(() => {
-    navigator.clipboard.writeText(getFullUrl(`${courseId}/posts/${postId}`));
-  }, [window.location.origin, postId, courseId]);
+    navigator.clipboard.writeText(postUrl);
+  }, [postUrl]);
 
   const handlePostPin = useCallback(() => updateThread(
     { threadId: postId, pinned: !pinned },
@@ -213,11 +212,7 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
           </span>
           <Hyperlink
             target="_top"
-            destination={topicContext ? (
-              topicContext.unitLink
-            ) : (
-              `${getConfig().BASE_URL}/${courseId}/topics/${topicId}`
-            )}
+            destination={topicContext ? topicContext.unitLink : topicUrl}
           >
             {(topicContext && !topic) ? (
               <span>

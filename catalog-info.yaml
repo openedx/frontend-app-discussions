@@ -5,14 +5,14 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: 'frontend-app-discussions'
-  description: "The discussion forum for openEdx discussions"
+  description: "Open edX frontend app for course discussion forums."
   links:
     - url: "https://github.com/openedx/frontend-app-discussions"
       title: "Frontend app discussions"
       icon: "Web"
   annotations:
     openedx.org/arch-interest-groups: ""
-    openedx.org/release: "master"
+    openedx.org/release: "legacy-mfe"
 spec:
   owner: group:edx-infinity
   type: 'website'

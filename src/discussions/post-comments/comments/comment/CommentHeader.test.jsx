@@ -2,25 +2,19 @@ import React from 'react';
 
 import { screen } from '@testing-library/react';
 
-import { getConfig } from '@edx/frontend-platform';
-import { initializeMockApp } from '@edx/frontend-platform/testing';
+import { initializeMockApp, mergeAppConfig } from '@openedx/frontend-base';
 
+import { appId } from '../../../../constants';
 import { createTestQueryClient, seedQueryData } from '../../../../tests/queryClient';
 import { renderWithProviders } from '../../../../tests/render';
 import { useAlertBannerVisible } from '../../../data/hooks';
 import { threadKeys } from '../../../posts/data/apiHooks';
 import CommentHeader from './CommentHeader';
 
-jest.mock('@edx/frontend-platform', () => ({
-  ...jest.requireActual('@edx/frontend-platform'),
-  getConfig: jest.fn(),
-}));
 jest.mock('../../../data/hooks', () => ({
   ...jest.requireActual('../../../data/hooks'),
   useAlertBannerVisible: jest.fn(),
 }));
-
-const { getConfig: actualGetConfig } = jest.requireActual('@edx/frontend-platform');
 
 const defaultProps = {
   author: 'test-user',
@@ -62,7 +56,11 @@ describe('CommentHeader', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useAlertBannerVisible.mockReturnValue(false);
-    getConfig.mockReturnValue({ ...actualGetConfig(), ENABLE_PROFILE_IMAGE: 'true' });
+    mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: 'true' });
+  });
+
+  afterEach(() => {
+    mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: false });
   });
 
   it('renders author and avatar with profile image when ENABLE_PROFILE_IMAGE=true', () => {
@@ -73,7 +71,7 @@ describe('CommentHeader', () => {
   });
 
   it('uses the thread avatars if profile image is disabled by config', () => {
-    getConfig.mockReturnValue({ ...actualGetConfig(), ENABLE_PROFILE_IMAGE: 'false' });
+    mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: 'false' });
     const { container } = renderComponent();
     const avatar = container.querySelector('.outline-staff, .outline-anonymous');
     expect(avatar).toBeInTheDocument();

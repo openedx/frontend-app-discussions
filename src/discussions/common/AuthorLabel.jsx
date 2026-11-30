@@ -6,11 +6,11 @@ import classNames from 'classnames';
 import { generatePath, Link } from 'react-router-dom';
 import * as timeago from 'timeago.js';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { Routes } from '../../data/constants';
 import messages from '../messages';
-import { getAuthorLabel } from '../utils';
+import { getAuthorLabel, withBasePath } from '../utils';
 import DiscussionContext from './context';
 import timeLocale from './time-locale';
 
@@ -26,7 +26,7 @@ const AuthorLabel = ({
 }) => {
   timeago.register('time-locale', timeLocale);
   const intl = useIntl();
-  const { courseId, enableInContextSidebar } = useContext(DiscussionContext);
+  const { basePath, courseId, enableInContextSidebar } = useContext(DiscussionContext);
   const { icon, authorLabelMessage } = useMemo(() => getAuthorLabel(intl, authorLabel), [authorLabel]);
 
   const isRetiredUser = author ? author.startsWith('retired__user') : false;
@@ -54,7 +54,7 @@ const AuthorLabel = ({
       <OverlayTrigger
         placement={authorToolTip ? 'top' : 'right'}
         overlay={(
-          <Tooltip id={authorToolTip ? `endorsed-by-${author}-tooltip` : `${authorLabel}-label-tooltip`}>
+          <Tooltip className="discussions-portal" id={authorToolTip ? `endorsed-by-${author}-tooltip` : `${authorLabel}-label-tooltip`}>
             <>
               {authorToolTip ? author : authorLabel}
               <br />
@@ -109,14 +109,14 @@ const AuthorLabel = ({
       <Link
         data-testid="learner-posts-link"
         id="learner-posts-link"
-        to={generatePath(Routes.LEARNERS.POSTS, { learnerUsername: author, courseId })}
+        to={withBasePath(basePath, generatePath(Routes.LEARNERS.POSTS, { learnerUsername: author, courseId }))}
         className="text-decoration-none text-reset"
         style={{ width: 'fit-content' }}
       >
         {!alert && authorName}
       </Link>
     );
-  }, [showUserNameAsLink, author, courseId, alert, authorName]);
+  }, [showUserNameAsLink, author, basePath, courseId, alert, authorName]);
 
   return showUserNameAsLink
     ? (
@@ -125,7 +125,7 @@ const AuthorLabel = ({
           <OverlayTrigger
             placement={authorToolTip ? 'top' : 'right'}
             overlay={(
-              <Tooltip id={authorToolTip ? `endorsed-by-${author}-tooltip` : `${authorLabel}-label-tooltip`}>
+              <Tooltip className="discussions-portal" id={authorToolTip ? `endorsed-by-${author}-tooltip` : `${authorLabel}-label-tooltip`}>
                 <>
                   {intl.formatMessage(messages.authorLearnerTitle)}
                   <br />

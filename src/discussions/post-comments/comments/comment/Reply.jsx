@@ -4,8 +4,7 @@ import PropTypes from 'prop-types';
 import { Avatar, useToggle } from '@openedx/paragon';
 import * as timeago from 'timeago.js';
 
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import HTMLLoader from '../../../../components/HTMLLoader';
 import { AvatarOutlineAndLabelColors, ContentActions } from '../../../../data/constants';
@@ -15,6 +14,7 @@ import {
 import timeLocale from '../../../common/time-locale';
 import { useAlertBannerVisible } from '../../../data/hooks';
 import { useAuthorAvatar } from '../../../posts/data/apiHooks';
+import { isProfileImageEnabled } from '../../../utils';
 import { useDeleteComment, useEditComment } from '../../data/apiHooks';
 import messages from '../../messages';
 import CommentEditor from './CommentEditor';
@@ -78,7 +78,7 @@ const Reply = ({ reply }) => {
     [ContentActions.REPORT]: handleAbusedFlag,
   }), [handleEditContent, handleReplyEndorse, showDeleteConfirmation, handleAbusedFlag]);
 
-  const profileImage = getConfig()?.ENABLE_PROFILE_IMAGE === 'true'
+  const profileImage = isProfileImageEnabled()
     ? Object.values(replyUsers ?? {})[0]?.profile?.image
     : null;
 

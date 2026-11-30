@@ -1,13 +1,11 @@
 import React, { useCallback, useContext } from 'react';
 import propTypes from 'prop-types';
 
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import { Button } from '@openedx/paragon';
 import classNames from 'classnames';
 
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
-
-import ContentUnavailableIcon from '../../assets/ContentUnavailable';
+import ContentUnavailableIcon from './ContentUnavailableIcon';
 import DiscussionContext from '../common/context';
 import { useIsOnTablet, useIsOnXLDesktop } from '../data/hooks';
 import messages from '../messages';
@@ -19,7 +17,7 @@ const ContentUnavailable = ({ subTitleMessage }) => {
   const { courseId } = useContext(DiscussionContext);
 
   const redirectToDashboard = useCallback(() => {
-    window.location.replace(`${getConfig().LMS_BASE_URL}/courses/${courseId}/about`);
+    window.location.replace(`${getSiteConfig().lmsBaseUrl}/courses/${courseId}/about`);
   }, [courseId]);
 
   return (

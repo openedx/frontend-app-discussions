@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { IntlProvider } from 'react-intl';
+import { IntlProvider } from '@openedx/frontend-base';
 
 import SearchInfo from './SearchInfo';
 

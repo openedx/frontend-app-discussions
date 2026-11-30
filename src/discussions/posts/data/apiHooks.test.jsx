@@ -2,9 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { Factory } from 'rosie';
 
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { logError } from '@edx/frontend-platform/logging';
-import { initializeMockApp } from '@edx/frontend-platform/testing';
+import { getAuthenticatedHttpClient, initializeMockApp, logError } from '@openedx/frontend-base';
 
 import getBlocksAPIResponse from '../../../data/__factories__/blocks';
 import { courseBlocksQuery, normaliseCourseBlocks } from '../../../data/apiHooks';
@@ -43,8 +41,8 @@ import { DEFAULT_POSTS_FILTERS, usePostsContext } from './PostsContext';
 
 import './__factories__';
 
-jest.mock('@edx/frontend-platform/logging', () => ({
-  ...jest.requireActual('@edx/frontend-platform/logging'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 

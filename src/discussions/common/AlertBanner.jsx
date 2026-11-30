@@ -1,11 +1,9 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
+import { getAuthenticatedUser, useIntl } from '@openedx/frontend-base';
 import { Alert } from '@openedx/paragon';
 import { Report } from '@openedx/paragon/icons';
-
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
-import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { AvatarOutlineAndLabelColors } from '../../data/constants';
 import { useCourseConfig } from '../data/apiHooks';

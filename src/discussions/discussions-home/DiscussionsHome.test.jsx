@@ -1,3 +1,4 @@
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 import {
   fireEvent, screen, waitFor,
 } from '@testing-library/react';
@@ -5,9 +6,6 @@ import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
 import { Context as ResponsiveContext } from 'react-responsive';
 import { Factory } from 'rosie';
-
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 
 import { getCourseMetadataApiUrl } from '../../components/NavigationBar/data/api';
 import { courseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
@@ -34,10 +32,10 @@ let queryClient;
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 let container;
 
-function renderComponent(location = `/${courseId}/`) {
+function renderComponent(location = `/${courseId}/`, { enableInContextSidebar = false } = {}) {
   const wrapper = renderWithProviders(
     <ResponsiveContext.Provider value={{ width: 1280 }}>
-      <DiscussionsHome />
+      <DiscussionsHome enableInContextSidebar={enableInContextSidebar} />
     </ResponsiveContext.Provider>,
     { queryClient, route: location },
   );
@@ -95,7 +93,7 @@ describe('DiscussionsHome', () => {
   test('in-context view should show close button', async () => {
     axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`).reply(200, { provider: 'openedx' });
     await queryClient.fetchQuery(courseConfigQuery(courseId));
-    renderComponent(`/${courseId}/topics?inContextSidebar`);
+    renderComponent(`/${courseId}/topics`, { enableInContextSidebar: true });
 
     expect(screen.queryByText(navigationBarMessages.allTopics.defaultMessage))
       .not
@@ -110,7 +108,7 @@ describe('DiscussionsHome', () => {
     const { parent } = window;
     delete window.parent;
     window.parent = { ...window, postMessage: jest.fn() };
-    renderComponent(`/${courseId}/topics?inContextSidebar`);
+    renderComponent(`/${courseId}/topics`, { enableInContextSidebar: true });
 
     const closeButton = screen.queryByRole('button', { name: 'Close' });
 
@@ -120,13 +118,6 @@ describe('DiscussionsHome', () => {
 
     await waitFor(() => expect(window.parent.postMessage).toHaveBeenCalled());
     window.parent = parent;
-  });
-
-  test('header, course navigation bar and footer are only visible in Discussions MFE', async () => {
-    renderComponent();
-    waitFor(() => expect(screen.queryByRole('banner')).toBeInTheDocument());
-    expect(document.getElementById('courseTabsNavigation')).toBeInTheDocument();
-    expect(screen.queryByRole('contentinfo')).toBeInTheDocument();
   });
 
   it.each([
@@ -254,12 +245,6 @@ describe('DiscussionsHome', () => {
     await renderComponent(`/${courseId}/topics`);
 
     await screen.findByText('No topic selected');
-  });
-
-  it('should display navigation tabs', async () => {
-    renderComponent(`/${courseId}/topics`);
-
-    await screen.findByText('Discussion');
   });
 
   it('should display content unavailable message when the user is not enrolled in the course.', async () => {

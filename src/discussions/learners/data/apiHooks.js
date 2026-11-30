@@ -2,7 +2,7 @@ import { useContext, useMemo } from 'react';
 
 import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
-import { camelCaseObject, snakeCaseObject } from '@edx/frontend-platform';
+import { camelCaseObject, snakeCaseObject } from '@openedx/frontend-base';
 
 import { appId } from '../../../constants';
 import { queryDefaults } from '../../../data/queryClient';

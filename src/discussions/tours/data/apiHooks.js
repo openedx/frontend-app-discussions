@@ -1,9 +1,7 @@
+import { camelCaseObject, logError } from '@openedx/frontend-base';
 import {
   queryOptions, useMutation, useQuery, useQueryClient,
 } from '@tanstack/react-query';
-
-import { camelCaseObject } from '@edx/frontend-platform';
-import { logError } from '@edx/frontend-platform/logging';
 
 import { appId } from '../../../constants';
 import { referenceDataDefaults } from '../../../data/queryClient';
@@ -16,11 +14,12 @@ export const discussionToursQuery = () => queryOptions({
 });
 
 /**
- * The discussion tours query, for its single fetching owner.
+ * The discussion tours query, for its single fetching owner.  `refetchOnMount` is passed on when given.
  */
-export const useDiscussionToursQuery = ({ enabled = true } = {}) => useQuery({
+export const useDiscussionToursQuery = ({ enabled = true, refetchOnMount } = {}) => useQuery({
   ...discussionToursQuery(),
   enabled,
+  ...(refetchOnMount !== undefined && { refetchOnMount }),
 });
 
 const NO_TOURS = [];

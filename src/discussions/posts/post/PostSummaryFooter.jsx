@@ -10,7 +10,7 @@ import {
 } from '@openedx/paragon/icons';
 import * as timeago from 'timeago.js';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import timeLocale from '../../common/time-locale';
 import { useCourseConfig } from '../../data/apiHooks';
@@ -38,7 +38,7 @@ const PostSummaryFooter = ({
       <div className="d-flex align-items-center mr-4.5">
         <OverlayTrigger
           overlay={(
-            <Tooltip id={`liked-${postId}-tooltip`}>
+            <Tooltip className="discussions-portal" id={`liked-${postId}-tooltip`}>
               {intl.formatMessage(voted ? messages.likedPost : messages.postLikes)}
             </Tooltip>
           )}
@@ -54,7 +54,7 @@ const PostSummaryFooter = ({
 
       <OverlayTrigger
         overlay={(
-          <Tooltip id={`follow-${postId}-tooltip`}>
+          <Tooltip className="discussions-portal" id={`follow-${postId}-tooltip`}>
             {intl.formatMessage(following ? messages.followed : messages.notFollowed)}
           </Tooltip>
         )}
@@ -70,7 +70,7 @@ const PostSummaryFooter = ({
         <div className="d-flex align-items-center ml-4.5 text-gray-700 font-style">
           <OverlayTrigger
             overlay={(
-              <Tooltip id={`follow-${postId}-tooltip`}>
+              <Tooltip className="discussions-portal" id={`follow-${postId}-tooltip`}>
                 {intl.formatMessage(messages.activity)}
               </Tooltip>
             )}
@@ -94,7 +94,7 @@ const PostSummaryFooter = ({
         {groupId && userHasModerationPrivileges && (
           <OverlayTrigger
             overlay={(
-              <Tooltip id={`visibility-${postId}-tooltip`}>{groupName}</Tooltip>
+              <Tooltip className="discussions-portal" id={`visibility-${postId}-tooltip`}>{groupName}</Tooltip>
             )}
           >
             <span data-testid="cohort-icon" className="mr-2">

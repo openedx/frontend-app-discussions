@@ -2,7 +2,7 @@ import { useContext, useMemo } from 'react';
 
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
-import { camelCaseObject } from '@edx/frontend-platform';
+import { camelCaseObject } from '@openedx/frontend-base';
 
 import { useCourseMetadata } from '../../components/NavigationBar/data/apiHooks';
 import { appId } from '../../constants';
@@ -60,11 +60,12 @@ export const courseConfigQuery = (courseId) => queryOptions({
 });
 
 /**
- * The course config query, for its single fetching owner.
+ * The course config query, for its single fetching owner.  `refetchOnMount` is passed on when given.
  */
-export const useCourseConfigQuery = (courseId, { enabled = true } = {}) => useQuery({
+export const useCourseConfigQuery = (courseId, { enabled = true, refetchOnMount } = {}) => useQuery({
   ...courseConfigQuery(courseId),
   enabled,
+  ...(refetchOnMount !== undefined && { refetchOnMount }),
 });
 
 const usePassiveCourseConfigQuery = () => {

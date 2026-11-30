@@ -1,16 +1,16 @@
 import React, {
   lazy, Suspense, useContext, useMemo, useRef,
 } from 'react';
+import PropTypes from 'prop-types';
 
 import classNames from 'classnames';
 import {
-  matchPath, Route, Routes, useLocation, useMatch,
+  Route, Routes, useLocation, useResolvedPath,
 } from 'react-router-dom';
 
 import { Spinner } from '../../components';
 import { useCourseMetadata } from '../../components/NavigationBar/data/apiHooks';
 import { ALL_ROUTES, DiscussionProvider, Routes as ROUTES } from '../../data/constants';
-import HeaderSlot from '../../plugin-slots/HeaderSlot';
 import DiscussionContext from '../common/context';
 import ContentUnavailable from '../content-unavailable/ContentUnavailable';
 import { useCourseConfig, useIsUserLearner } from '../data/apiHooks';
@@ -20,12 +20,9 @@ import EmptyPosts from '../empty-posts/EmptyPosts';
 import { EmptyTopic as InContextEmptyTopics } from '../in-context-topics/components';
 import messages from '../messages';
 import { usePostsContext } from '../posts/data/PostsContext';
-import { isCourseStatusValid } from '../utils';
-import useFeedbackWrapper from './FeedbackWrapper';
+import { isCourseStatusValid, matchDiscussionsPath } from '../utils';
 
-const FooterSlot = lazy(() => import('@edx/frontend-component-footer').then(module => ({ default: module.FooterSlot })));
 const PostActionsBar = lazy(() => import('../posts/post-actions-bar/PostActionsBar'));
-const CourseTabsNavigation = lazy(() => import('../../components/NavigationBar/CourseTabsNavigation'));
 const LegacyBreadcrumbMenu = lazy(() => import('../navigation/breadcrumb-menu/LegacyBreadcrumbMenu'));
 const NavigationBar = lazy(() => import('../navigation/navigation-bar/NavigationBar'));
 const DiscussionsProductTour = lazy(() => import('../tours/DiscussionsProductTour'));
@@ -44,15 +41,12 @@ const DiscussionsHomeContent = () => {
   } = useContext(DiscussionContext);
   const { postEditorVisible } = usePostsContext();
   const { provider, enableInContext } = useCourseConfig();
-  const {
-    courseNumber, courseTitle, org, courseStatus, isEnrolled,
-  } = useCourseMetadata();
+  const { courseStatus, isEnrolled } = useCourseMetadata();
   const isUserLearner = useIsUserLearner();
   const isOnTabletorDesktop = useIsOnTablet();
   let displaySidebar = useSidebarVisible();
 
   useDiscussionsData(courseId, enableInContextSidebar);
-  useFeedbackWrapper();
   /*  Display the content area if we are currently viewing/editing a post or creating one.
   If the window is larger than a particular size, show the sidebar for navigating between posts/topics.
   However, for smaller screens or embeds, only show the sidebar if the content area isn't displayed. */
@@ -61,14 +55,8 @@ const DiscussionsHomeContent = () => {
 
   return (
     <>
-      {!enableInContextSidebar && (
-        <>
-          <DiscussionsConfirmEmailBanner />
-          <HeaderSlot courseOrg={org} courseNumber={courseNumber} courseTitle={courseTitle} />
-        </>
-      )}
+      {!enableInContextSidebar && <DiscussionsConfirmEmailBanner />}
       <main className="container-fluid d-flex flex-column p-0 w-100 font-size" id="main" tabIndex="-1">
-        {!enableInContextSidebar && <CourseTabsNavigation />}
         {(isEnrolled || !isUserLearner) && (
           <div
             className={classNames('header-action-bar bg-white position-sticky', {
@@ -160,26 +148,30 @@ const DiscussionsHomeContent = () => {
         )}
         {!enableInContextSidebar && isEnrolled && (<DiscussionsProductTour />)}
       </main>
-      {!enableInContextSidebar && <FooterSlot />}
     </>
   );
 };
 
 /**
  * Works out the `DiscussionContext` value from the route and provides it to the home screen.
+ *
+ * `basePath` is where the app is mounted: the path of the route that renders this, without a trailing slash
+ * (`/discussions` or `/discussions/sidebar` in the shell, empty without a parent route).  The app's own patterns start
+ * at `/:courseId`, after it.
  */
-const DiscussionsHome = () => {
+const DiscussionsHome = ({ enableInContextSidebar = false }) => {
   const location = useLocation();
-  const pageParams = useMatch(ROUTES.COMMENTS.PAGE)?.params;
-  const page = pageParams?.page || null;
-  const matchPattern = ALL_ROUTES.find((route) => matchPath({ path: route }, location.pathname));
-  const { params } = useMatch(matchPattern);
-  const enableInContextSidebar = Boolean(new URLSearchParams(location.search).get('inContextSidebar') !== null);
+  const basePath = useResolvedPath('.').pathname.replace(/\/+$/, '');
+  const page = matchDiscussionsPath(basePath, ROUTES.COMMENTS.PAGE, location.pathname)?.params.page || null;
+  const params = ALL_ROUTES
+    .map((route) => matchDiscussionsPath(basePath, route, location.pathname))
+    .find(Boolean)?.params ?? {};
   const {
     courseId, postId, topicId, category, learnerUsername,
   } = params;
 
   const discussionContextValue = useMemo(() => ({
+    basePath,
     page,
     courseId,
     postId,
@@ -187,7 +179,7 @@ const DiscussionsHome = () => {
     enableInContextSidebar,
     category,
     learnerUsername,
-  }));
+  }), [basePath, page, courseId, postId, topicId, enableInContextSidebar, category, learnerUsername]);
 
   return (
     <Suspense fallback={(<Spinner />)}>
@@ -196,6 +188,11 @@ const DiscussionsHome = () => {
       </DiscussionContext.Provider>
     </Suspense>
   );
+};
+
+DiscussionsHome.propTypes = {
+  // The sidebar mode Learning embeds: no navigation bar, banner or tour, and a close button.
+  enableInContextSidebar: PropTypes.bool,
 };
 
 export default React.memo(DiscussionsHome);

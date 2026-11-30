@@ -1,9 +1,10 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
   title: {
     id: 'discussions.app.title',
     defaultMessage: 'Discussions',
+    description: 'Title of the course discussions area, shown as a heading at the top of the discussions sidebar embedded in course content.',
   },
   searchAllPosts: {
     id: 'discussions.posts.actionBar.searchAllPosts',

@@ -2,29 +2,31 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { Factory } from 'rosie';
 
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { initializeMockApp } from '@edx/frontend-platform/testing';
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
 import { getCourseMetadataApiUrl } from '../../components/NavigationBar/data/api';
-import { courseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
+import { courseMetadataQuery, useCourseMetadata } from '../../components/NavigationBar/data/apiHooks';
 import getBlocksAPIResponse from '../../data/__factories__/blocks';
 import { getBlocksAPIURL } from '../../data/api';
-import { courseBlocksQuery } from '../../data/apiHooks';
+import { courseBlocksQuery, useCourseBlocks } from '../../data/apiHooks';
 import { ThreadOrdering } from '../../data/constants';
 import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { createWrapper } from '../../tests/render';
+import { createWrapper, renderWithProviders } from '../../tests/render';
+import { getCohortsApiUrl } from '../cohorts/data/api';
+import { useCourseCohorts } from '../cohorts/data/apiHooks';
 import { getCourseTopicsApiUrl as getCourseTopicsV3ApiUrl } from '../in-context-topics/data/api';
-import { courseTopicsV3Query } from '../in-context-topics/data/apiHooks';
+import { courseTopicsV3Query, useCourseTopicsV3 } from '../in-context-topics/data/apiHooks';
 import PostCommentsContext from '../post-comments/postCommentsContext';
 import { threadListQuery } from '../posts/data/apiHooks';
 import { DEFAULT_POSTS_FILTERS } from '../posts/data/PostsContext';
 import { getCourseTopicsApiUrl } from '../topics/data/api';
-import { courseTopicsQuery, DEFAULT_COURSE_TOPICS } from '../topics/data/apiHooks';
+import { courseTopicsQuery, DEFAULT_COURSE_TOPICS, useCourseTopics } from '../topics/data/apiHooks';
+import DiscussionsProductTour from '../tours/DiscussionsProductTour';
 import { getDiscussionTourUrl } from '../tours/data/api';
-import { discussionToursQuery } from '../tours/data/apiHooks';
+import { discussionToursQuery, useDiscussionTours } from '../tours/data/apiHooks';
 import { useToursContext } from '../tours/data/ToursContext';
 import { getDiscussionsConfigUrl } from './api';
-import { courseConfigQuery, DEFAULT_CONFIG } from './apiHooks';
+import { courseConfigQuery, DEFAULT_CONFIG, useCourseConfig } from './apiHooks';
 import {
   useAlertBannerVisible,
   useCurrentDiscussionTopic,
@@ -205,6 +207,100 @@ describe('Hooks', () => {
       await waitFor(() => expect(queryClient.getQueryData(courseMetadataQuery(courseId).queryKey)).toBeDefined());
       expect(requestedUrls()).not.toContain(getBlocksAPIURL());
     });
+
+    it.each([
+      ['v3', 'openedx', topicsV3Url, courseTopicsV3Query],
+      ['v1', 'legacy', topicsUrl, courseTopicsQuery],
+    ])('refetches the cached config, course metadata, blocks and %s topics on mount', async (
+      _version,
+      provider,
+      url,
+      topicsQuery,
+    ) => {
+      mockConfig({ provider });
+      mockMetadata();
+      axiosMock.onGet(getBlocksAPIURL()).reply(200, getBlocksAPIResponse());
+      mockTopics();
+
+      // A previous visit: everything loaded, and fresh for good (reference data never goes stale).
+      const first = renderOwner();
+      await waitFor(() => expect(queryClient.getQueryData(topicsQuery(courseId).queryKey)).toBeDefined());
+      await waitFor(() => expect(requestedUrls()).toContain(getBlocksAPIURL()));
+      first.unmount();
+      axiosMock.resetHistory();
+
+      // The user confirmed their email elsewhere in the site, and comes back.
+      mockMetadata({ isEnrolled: false });
+      renderOwner();
+
+      await waitFor(() => expect(queryClient.getQueryData(courseMetadataQuery(courseId).queryKey).isEnrolled)
+        .toBe(false));
+      await waitFor(() => expect(requestedUrls()).toContain(url));
+      await waitFor(() => expect(requestedUrls()).toContain(getBlocksAPIURL()));
+      [configUrl, metadataUrl, getBlocksAPIURL(), url].forEach(
+        (each) => expect(requestedUrls().filter(requested => requested === each)).toHaveLength(1),
+      );
+    });
+
+    it('refetches the cached tours each time the tour mounts', async () => {
+      axiosMock.onGet(getDiscussionTourUrl()).reply(200, []);
+      const renderTour = () => renderWithProviders(<DiscussionsProductTour />, {
+        queryClient,
+        discussionContext: { courseId },
+      });
+
+      const first = renderTour();
+      await waitFor(() => expect(queryClient.getQueryData(discussionToursQuery().queryKey)).toBeDefined());
+      first.unmount();
+      axiosMock.resetHistory();
+
+      renderTour();
+
+      await waitFor(() => expect(requestedUrls()).toEqual([getDiscussionTourUrl()]));
+    });
+
+    it('does not refetch the cached cohorts when a filter bar mounts again', async () => {
+      seedConfig({ hasModerationPrivileges: true });
+      axiosMock.onGet(getCohortsApiUrl(courseId)).reply(200, []);
+
+      const first = render(useCourseCohorts);
+      await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+      first.unmount();
+      axiosMock.resetHistory();
+
+      const second = render(useCourseCohorts);
+
+      expect(second.result.current.isSuccess).toBe(true);
+      await act(async () => {});
+      expect(requestedUrls()).toEqual([]);
+    });
+
+    it('does not refetch for a passive reader', async () => {
+      mockConfig();
+      mockMetadata();
+      axiosMock.onGet(getBlocksAPIURL()).reply(200, getBlocksAPIResponse());
+      mockTopics();
+      axiosMock.onGet(getDiscussionTourUrl()).reply(200, []);
+      await queryClient.fetchQuery(courseConfigQuery(courseId));
+      await queryClient.fetchQuery(courseMetadataQuery(courseId));
+      await queryClient.fetchQuery(courseBlocksQuery(courseId, username));
+      await queryClient.fetchQuery(courseTopicsQuery(courseId));
+      await queryClient.fetchQuery(courseTopicsV3Query(courseId));
+      await queryClient.fetchQuery(discussionToursQuery());
+      axiosMock.resetHistory();
+
+      render(() => {
+        useCourseConfig();
+        useCourseMetadata();
+        useCourseBlocks();
+        useCourseTopics();
+        useCourseTopicsV3();
+        useDiscussionTours();
+      });
+
+      await act(async () => {});
+      expect(requestedUrls()).toEqual([]);
+    });
   });
 
   describe('useCurrentDiscussionTopic', () => {
@@ -283,6 +379,22 @@ describe('Hooks', () => {
 
     it('is 0 without topics', () => {
       expect(render(useTotalTopicThreadCount).result.current).toEqual(0);
+    });
+
+    it('follows topics that load after the first render', async () => {
+      const { result } = render(useTotalTopicThreadCount);
+      expect(result.current).toEqual(0);
+
+      act(() => {
+        seedQueryData(queryClient, courseTopicsQuery(courseId).queryKey, {
+          ...DEFAULT_COURSE_TOPICS,
+          topics: {
+            'topic-1': { threadCounts: { discussion: 2, question: 1 } },
+          },
+        });
+      });
+
+      await waitFor(() => expect(result.current).toEqual(3));
     });
   });
 

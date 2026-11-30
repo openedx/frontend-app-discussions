@@ -5,7 +5,7 @@ import PropTypes from 'prop-types';
 import { Icon, OverlayTrigger, Tooltip } from '@openedx/paragon';
 import { HelpOutline, PostOutline, Report } from '@openedx/paragon/icons';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useCourseConfig } from '../discussions/data/apiHooks';
 import messages from '../discussions/in-context-topics/messages';
@@ -28,7 +28,7 @@ const TopicStats = ({
         id="discussion-topic-stats"
         placement="right"
         overlay={(
-          <Tooltip id="discussion-topic-stats">
+          <Tooltip className="discussions-portal" id="discussion-topic-stats">
             <div className="d-flex flex-column align-items-start">
               {intl.formatMessage(messages.discussions, {
                 count: threadCounts?.discussion || 0,
@@ -46,7 +46,7 @@ const TopicStats = ({
         id="question-topic-stats"
         placement="right"
         overlay={(
-          <Tooltip id="question-topic-stats">
+          <Tooltip className="discussions-portal" id="question-topic-stats">
             <div className="d-flex flex-column align-items-start">
               {intl.formatMessage(messages.questions, {
                 count: threadCounts?.question || 0,
@@ -65,7 +65,7 @@ const TopicStats = ({
           id="reported-topic-stats"
           placement="right"
           overlay={(
-            <Tooltip id="reported-topic-stats">
+            <Tooltip className="discussions-portal" id="reported-topic-stats">
               <div className="d-flex flex-column align-items-start">
                 {Boolean(activeFlags) && (
                   <span>

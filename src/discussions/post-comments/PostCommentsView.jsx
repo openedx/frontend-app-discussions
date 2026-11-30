@@ -6,7 +6,7 @@ import { Button, Icon, IconButton } from '@openedx/paragon';
 import { ArrowBack } from '@openedx/paragon/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import Spinner from '../../components/Spinner';
 import { PostsPages } from '../../data/constants';
@@ -30,12 +30,12 @@ const PostCommentsView = () => {
   const isOnTabletorDesktop = useIsOnTablet();
   const [addingResponse, setAddingResponse] = useState(false);
   const {
-    courseId, learnerUsername, category, topicId, page, enableInContextSidebar, postId,
+    basePath, courseId, learnerUsername, category, topicId, page, enableInContextSidebar, postId,
   } = useContext(DiscussionContext);
   // This component owns the thread query: `Post` and the rest read it passively.
   const { thread: { closed, id: threadId, type }, isLoading } = usePost(postId);
   const hasComments = useHasComments(postId, type);
-  const redirectUrl = discussionsPath(PostsPages[page], {
+  const redirectUrl = discussionsPath(basePath, PostsPages[page], {
     courseId, learnerUsername, category, topicId,
   })(location);
 

@@ -29,7 +29,7 @@ export default function countFilteredTopics(courseTopics, filter, provider) {
         topic => (
           query
             ? (topic.name.toLowerCase()
-              .includes(query) || matchesFilter)
+                .includes(query) || matchesFilter)
             : true
         ),
       );
