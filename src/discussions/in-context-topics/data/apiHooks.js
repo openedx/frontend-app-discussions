@@ -3,7 +3,8 @@ import { useContext } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { reduce } from 'lodash';
 
-import { APP_ID, referenceDataDefaults } from '../../../data/queryClient';
+import { appId } from '../../../constants';
+import { referenceDataDefaults } from '../../../data/queryClient';
 import DiscussionContext from '../../common/context';
 import { getCourseTopicsV3 } from './api';
 
@@ -63,7 +64,7 @@ export const DEFAULT_COURSE_TOPICS_V3 = {
 
 export const courseTopicsV3Query = (courseId) => queryOptions({
   ...referenceDataDefaults,
-  queryKey: [APP_ID, 'topics', 'v3', courseId],
+  queryKey: [appId, 'topics', 'v3', courseId],
   queryFn: async () => normalizeTopicsV3(await getCourseTopicsV3(courseId)),
 });
 

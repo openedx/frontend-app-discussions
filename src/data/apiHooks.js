@@ -5,12 +5,13 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { camelCaseObject } from '@edx/frontend-platform';
 import { AppContext } from '@edx/frontend-platform/react';
 
+import { appId } from '../constants';
 import DiscussionContext from '../discussions/common/context';
 import { useCourseConfig } from '../discussions/data/apiHooks';
 import { useCourseTopics } from '../discussions/topics/data/apiHooks';
 import { getCourseBlocks } from './api';
 import { DiscussionProvider } from './constants';
-import { APP_ID, referenceDataDefaults } from './queryClient';
+import { referenceDataDefaults } from './queryClient';
 
 export function normaliseCourseBlocks({
   root,
@@ -91,7 +92,7 @@ export function normaliseCourseBlocks({
 
 export const courseBlocksQuery = (courseId, username) => queryOptions({
   ...referenceDataDefaults,
-  queryKey: [APP_ID, 'blocks', courseId, username],
+  queryKey: [appId, 'blocks', courseId, username],
   queryFn: async () => normaliseCourseBlocks(await getCourseBlocks(courseId, username)),
 });
 

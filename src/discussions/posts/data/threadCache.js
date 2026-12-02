@@ -1,9 +1,9 @@
-import { APP_ID } from '../../../data/queryClient';
+import { appId } from '../../../constants';
 
 // Defined here rather than in `apiHooks.js` so the cache helpers can use them without an
 // import cycle. `apiHooks.js` re-exports them.
 export const threadKeys = {
-  all: [APP_ID, 'threads'],
+  all: [appId, 'threads'],
   lists: (courseId) => [...threadKeys.all, 'list', courseId],
   list: (courseId, params) => [...threadKeys.lists(courseId), params],
   details: () => [...threadKeys.all, 'detail'],

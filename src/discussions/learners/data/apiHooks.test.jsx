@@ -5,7 +5,7 @@ import { Factory } from 'rosie';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { initializeMockApp } from '@edx/frontend-platform/testing';
 
-import { APP_ID } from '../../../data/queryClient';
+import { appId } from '../../../constants';
 import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
 import { createWrapper } from '../../../tests/render';
 import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
@@ -75,7 +75,7 @@ describe('Learners api hooks', () => {
 
   it('keys the list by course, order and search', () => {
     expect(learnersQuery(courseId, { orderBy: 'activity', usernameSearch: null }).queryKey)
-      .toEqual([APP_ID, 'learners', courseId, { orderBy: 'activity', usernameSearch: null }]);
+      .toEqual([appId, 'learners', courseId, { orderBy: 'activity', usernameSearch: null }]);
   });
 
   it('keys an empty search as no search', () => {

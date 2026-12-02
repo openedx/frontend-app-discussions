@@ -4,9 +4,8 @@ import { matchQuery, QueryClient, useQueryClient } from '@tanstack/react-query';
 
 import { logError } from '@edx/frontend-platform/logging';
 
+import { appId } from '../constants';
 import { getHttpErrorStatus } from '../discussions/utils';
-
-export const APP_ID = 'org.openedx.frontend.app.discussions';
 
 // Legacy only. The frontend-base conversion deletes this: the shell provides the client.
 export const queryClient = new QueryClient();
@@ -33,7 +32,7 @@ export const referenceDataDefaults = {
   staleTime: Infinity,
 };
 
-const discussionsQueries = { queryKey: [APP_ID] };
+const discussionsQueries = { queryKey: [appId] };
 
 const logDiscussionsQueryError = (event) => {
   if (

@@ -6,7 +6,7 @@ import { useLocation } from 'react-router-dom';
 
 import { initializeMockApp } from '@edx/frontend-platform';
 
-import { APP_ID } from '../data/queryClient';
+import { appId } from '../constants';
 import DiscussionContext from '../discussions/common/context';
 import { createTestQueryClient, seedQueryData } from './queryClient';
 import { createWrapper, renderWithProviders } from './render';
@@ -14,7 +14,7 @@ import { createWrapper, renderWithProviders } from './render';
 const Probe = () => {
   const { courseId } = useContext(DiscussionContext);
   const { pathname } = useLocation();
-  const { data } = useQuery({ queryKey: [APP_ID, 'probe'], queryFn: () => 'fetched' });
+  const { data } = useQuery({ queryKey: [appId, 'probe'], queryFn: () => 'fetched' });
   return <div>{`${courseId} ${pathname} ${data}`}</div>;
 };
 
@@ -29,7 +29,7 @@ describe('renderWithProviders', () => {
 
   it('renders inside the router, the discussion context and the query client', async () => {
     const queryClient = createTestQueryClient();
-    seedQueryData(queryClient, [APP_ID, 'probe'], 'seeded');
+    seedQueryData(queryClient, [appId, 'probe'], 'seeded');
 
     const result = renderWithProviders(<Probe />, {
       queryClient,

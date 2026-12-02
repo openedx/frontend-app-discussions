@@ -4,7 +4,8 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
 import { camelCaseObject, snakeCaseObject } from '@edx/frontend-platform';
 
-import { APP_ID, queryDefaults } from '../../../data/queryClient';
+import { appId } from '../../../constants';
+import { queryDefaults } from '../../../data/queryClient';
 import DiscussionContext from '../../common/context';
 import { getLearners, getUserProfiles } from './api';
 import { useLearnersContext, useLearnerSortedBy } from './LearnersContext';
@@ -37,7 +38,7 @@ export const fetchLearnersPage = async (courseId, { orderBy, page, usernameSearc
 // search (which `Search` does on mount) does not request the same list again.
 export const learnersQuery = (courseId, { orderBy, usernameSearch }) => infiniteQueryOptions({
   ...queryDefaults,
-  queryKey: [APP_ID, 'learners', courseId, { orderBy, usernameSearch: usernameSearch || null }],
+  queryKey: [appId, 'learners', courseId, { orderBy, usernameSearch: usernameSearch || null }],
   queryFn: ({ pageParam }) => fetchLearnersPage(courseId, { orderBy, page: pageParam, usernameSearch }),
   initialPageParam: 1,
   getNextPageParam: (lastPage, allPages, lastPageParam) => (

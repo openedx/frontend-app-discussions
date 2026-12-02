@@ -5,12 +5,13 @@ import {
 import { camelCaseObject } from '@edx/frontend-platform';
 import { logError } from '@edx/frontend-platform/logging';
 
-import { APP_ID, referenceDataDefaults } from '../../../data/queryClient';
+import { appId } from '../../../constants';
+import { referenceDataDefaults } from '../../../data/queryClient';
 import { getDiscussionTours, updateDiscussionTour } from './api';
 
 export const discussionToursQuery = () => queryOptions({
   ...referenceDataDefaults,
-  queryKey: [APP_ID, 'tours'],
+  queryKey: [appId, 'tours'],
   queryFn: async () => camelCaseObject(await getDiscussionTours()),
 });
 

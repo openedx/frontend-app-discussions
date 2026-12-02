@@ -3,9 +3,10 @@ import { renderHook, waitFor } from '@testing-library/react';
 
 import { logError } from '@edx/frontend-platform/logging';
 
+import { appId } from '../constants';
 import { createTestQueryClient } from '../tests/queryClient';
 import {
-  APP_ID, queryDefaults, referenceDataDefaults, shouldRetryQuery, useQueryErrorLogging,
+  queryDefaults, referenceDataDefaults, shouldRetryQuery, useQueryErrorLogging,
 } from './queryClient';
 
 jest.mock('@edx/frontend-platform/logging', () => ({
@@ -68,7 +69,7 @@ describe('useQueryErrorLogging', () => {
 
   it('logs failed queries of this app', async () => {
     const error = httpError(500);
-    await failingQuery([APP_ID, 'something'], error);
+    await failingQuery([appId, 'something'], error);
     await waitFor(() => expect(logError).toHaveBeenCalledWith(error));
     expect(logError).toHaveBeenCalledTimes(1);
   });
@@ -79,7 +80,7 @@ describe('useQueryErrorLogging', () => {
   });
 
   it('ignores successful queries', async () => {
-    await queryClient.fetchQuery({ queryKey: [APP_ID, 'fine'], queryFn: () => 'ok' });
+    await queryClient.fetchQuery({ queryKey: [appId, 'fine'], queryFn: () => 'ok' });
     expect(logError).not.toHaveBeenCalled();
   });
 });

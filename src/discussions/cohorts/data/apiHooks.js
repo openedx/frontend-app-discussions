@@ -4,14 +4,15 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { camelCaseObject } from '@edx/frontend-platform';
 
-import { APP_ID, referenceDataDefaults } from '../../../data/queryClient';
+import { appId } from '../../../constants';
+import { referenceDataDefaults } from '../../../data/queryClient';
 import DiscussionContext from '../../common/context';
 import { useCourseConfig } from '../../data/apiHooks';
 import { getCourseCohorts } from './api';
 
 export const courseCohortsQuery = (courseId) => queryOptions({
   ...referenceDataDefaults,
-  queryKey: [APP_ID, 'cohorts', courseId],
+  queryKey: [appId, 'cohorts', courseId],
   queryFn: async () => camelCaseObject(await getCourseCohorts(courseId)),
 });
 
