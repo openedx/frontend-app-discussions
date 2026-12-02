@@ -16,9 +16,10 @@ import { camelCaseObject } from '@edx/frontend-platform';
 import { logError } from '@edx/frontend-platform/logging';
 import { AppContext } from '@edx/frontend-platform/react';
 
+import { appId } from '../../../constants';
 import { useCurrentCategoryGrouping, useTopicsUnderCategory } from '../../../data/apiHooks';
 import { PostsStatusFilter, ThreadType } from '../../../data/constants';
-import { APP_ID, queryDefaults } from '../../../data/queryClient';
+import { queryDefaults } from '../../../data/queryClient';
 import DiscussionContext from '../../common/context';
 import {
   setContentCreationRateLimited, useCourseConfig, useIsCourseConfigLoaded,
@@ -377,7 +378,7 @@ export const useDeleteThread = () => {
   });
 };
 
-export const accountActivationEmailMutationKey = [APP_ID, 'accountActivationEmail'];
+export const accountActivationEmailMutationKey = [appId, 'accountActivationEmail'];
 
 /**
  * Send the account activation email. Its status is shared: see `useAccountActivationEmailStatus`.

@@ -5,8 +5,9 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { camelCaseObject } from '@edx/frontend-platform';
 
 import { useCourseMetadata } from '../../components/NavigationBar/data/apiHooks';
+import { appId } from '../../constants';
 import { DiscussionProvider } from '../../data/constants';
-import { APP_ID, referenceDataDefaults } from '../../data/queryClient';
+import { referenceDataDefaults } from '../../data/queryClient';
 import DiscussionContext from '../common/context';
 import { isCourseStatusValid } from '../utils';
 import { getDiscussionsConfig, getDiscussionsSettings } from './api';
@@ -54,7 +55,7 @@ async function fetchCourseConfig(courseId) {
 
 export const courseConfigQuery = (courseId) => queryOptions({
   ...referenceDataDefaults,
-  queryKey: [APP_ID, 'config', courseId],
+  queryKey: [appId, 'config', courseId],
   queryFn: () => fetchCourseConfig(courseId),
 });
 

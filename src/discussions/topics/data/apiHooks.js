@@ -4,7 +4,8 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { camelCaseObject } from '@edx/frontend-platform';
 
-import { APP_ID, referenceDataDefaults } from '../../../data/queryClient';
+import { appId } from '../../../constants';
+import { referenceDataDefaults } from '../../../data/queryClient';
 import DiscussionContext from '../../common/context';
 import { getCourseTopics } from './api';
 
@@ -38,7 +39,7 @@ export const DEFAULT_COURSE_TOPICS = {
 
 export const courseTopicsQuery = (courseId) => queryOptions({
   ...referenceDataDefaults,
-  queryKey: [APP_ID, 'topics', 'v1', courseId],
+  queryKey: [appId, 'topics', 'v1', courseId],
   queryFn: async () => normaliseTopics(camelCaseObject(await getCourseTopics(courseId))),
 });
 

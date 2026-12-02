@@ -1,9 +1,9 @@
-import { APP_ID } from '../../../data/queryClient';
+import { appId } from '../../../constants';
 
 // Defined here rather than in `apiHooks.js` so the cache helpers can use them without an
 // import cycle. `apiHooks.js` re-exports them.
 export const commentKeys = {
-  all: [APP_ID, 'comments'],
+  all: [appId, 'comments'],
   // Every cached list of a thread's comments, of every thread.
   threads: () => [...commentKeys.all, 'thread'],
   // Every cached list of one thread's comments, whatever the sort order.

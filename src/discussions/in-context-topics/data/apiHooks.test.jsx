@@ -6,7 +6,7 @@ import { camelCaseObject } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { initializeMockApp } from '@edx/frontend-platform/testing';
 
-import { APP_ID } from '../../../data/queryClient';
+import { appId } from '../../../constants';
 import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
 import { createWrapper } from '../../../tests/render';
 import { getCourseTopicsApiUrl } from './api';
@@ -95,7 +95,7 @@ describe('Topics v3 api hooks', () => {
   });
 
   it('uses a key under the app id', () => {
-    expect(courseTopicsV3Query(courseId).queryKey).toEqual([APP_ID, 'topics', 'v3', courseId]);
+    expect(courseTopicsV3Query(courseId).queryKey).toEqual([appId, 'topics', 'v3', courseId]);
   });
 
   it('fetches and normalises the topics', async () => {

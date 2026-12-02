@@ -2,7 +2,8 @@ import { useContext, useMemo } from 'react';
 
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
-import { APP_ID, referenceDataDefaults } from '../../../data/queryClient';
+import { appId } from '../../../constants';
+import { referenceDataDefaults } from '../../../data/queryClient';
 import DiscussionContext from '../../../discussions/common/context';
 import { getHttpErrorStatus } from '../../../discussions/utils';
 import { getCourseHomeCourseMetadata } from './api';
@@ -12,7 +13,7 @@ import {
 
 export const courseMetadataQuery = (courseId) => queryOptions({
   ...referenceDataDefaults,
-  queryKey: [APP_ID, 'courseMetadata', courseId],
+  queryKey: [appId, 'courseMetadata', courseId],
   queryFn: () => getCourseHomeCourseMetadata(courseId),
 });
 
