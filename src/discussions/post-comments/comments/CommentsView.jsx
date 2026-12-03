@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 
 import { Button, Spinner } from '@openedx/paragon';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { ThreadType } from '../../../data/constants';
 import withPostingRestrictions from '../../common/withPostingRestrictions';

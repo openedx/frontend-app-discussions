@@ -1,14 +1,9 @@
 import snakeCase from 'lodash.snakecase';
 
-import { ensureConfig, getConfig, snakeCaseObject } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, getSiteConfig, snakeCaseObject } from '@openedx/frontend-base';
 
-ensureConfig([
-  'LMS_BASE_URL',
-], 'Posts API service');
-
-export const getThreadsApiUrl = () => `${getConfig().LMS_BASE_URL}/api/discussion/v1/threads/`;
-export const getCoursesApiUrl = () => `${getConfig().LMS_BASE_URL}/api/discussion/v1/courses/`;
+export const getThreadsApiUrl = () => `${getSiteConfig().lmsBaseUrl}/api/discussion/v1/threads/`;
+export const getCoursesApiUrl = () => `${getSiteConfig().lmsBaseUrl}/api/discussion/v1/courses/`;
 
 /**
  * Fetches all the threads in the given course and topic.
@@ -209,7 +204,7 @@ export const uploadFile = async (blob, filename, courseId, threadKey) => {
  * Post send Account Activation Email.
  */
 export const sendEmailForAccountActivation = async () => {
-  const url = `${getConfig().LMS_BASE_URL}/api/send_account_activation_email`;
+  const url = `${getSiteConfig().lmsBaseUrl}/api/send_account_activation_email`;
   const { data } = await getAuthenticatedHttpClient()
     .post(url);
   return data;

@@ -1,8 +1,6 @@
 import MockAdapter from 'axios-mock-adapter';
 
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { initializeMockApp } from '@edx/frontend-platform/testing';
+import { getAuthenticatedHttpClient, getSiteConfig, initializeMockApp } from '@openedx/frontend-base';
 
 import { getHttpErrorStatus } from '../../utils';
 import { getCoursesApiUrl, sendEmailForAccountActivation, uploadFile } from './api';
@@ -37,7 +35,7 @@ describe('Threads/Posts api tests', () => {
   });
 
   test('successfully send email for account activation', async () => {
-    axiosMock.onPost(`${getConfig().LMS_BASE_URL}/api/send_account_activation_email`)
+    axiosMock.onPost(`${getSiteConfig().lmsBaseUrl}/api/send_account_activation_email`)
       .reply(200, { success: true });
 
     await expect(sendEmailForAccountActivation()).resolves.toEqual({ success: true });
@@ -47,7 +45,7 @@ describe('Threads/Posts api tests', () => {
     { status: 500, description: 'server error' },
     { status: 403, description: 'unauthorized' },
   ])('fails to send email for account activation ($description)', async ({ status }) => {
-    axiosMock.onPost(`${getConfig().LMS_BASE_URL}/api/send_account_activation_email`)
+    axiosMock.onPost(`${getSiteConfig().lmsBaseUrl}/api/send_account_activation_email`)
       .reply(status);
 
     const error = await sendEmailForAccountActivation().catch(e => e);

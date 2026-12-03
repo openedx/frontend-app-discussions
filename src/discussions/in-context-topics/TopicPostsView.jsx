@@ -5,7 +5,7 @@ import React, {
 import { Spinner } from '@openedx/paragon';
 import { useLocation } from 'react-router-dom';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { Routes } from '../../data/constants';
 import DiscussionContext from '../common/context';
@@ -21,7 +21,9 @@ import { Topic } from './topic';
 const TopicPostsView = () => {
   const intl = useIntl();
   const location = useLocation();
-  const { courseId, topicId, category } = useContext(DiscussionContext);
+  const {
+    basePath, courseId, topicId, category,
+  } = useContext(DiscussionContext);
   const courseTopics = useCourseTopicsV3();
   const {
     units, nonCoursewareTopics, isLoading: topicsInProgress, isSuccess,
@@ -41,8 +43,8 @@ const TopicPostsView = () => {
   const backButtonPath = useCallback(() => {
     const path = selectedUnit ? Routes.TOPICS.CATEGORY : Routes.TOPICS.ALL;
     const params = selectedUnit ? { courseId, category: selectedUnit?.parentId } : { courseId };
-    return discussionsPath(path, params)(location);
-  }, [selectedUnit]);
+    return discussionsPath(basePath, path, params)(location);
+  }, [selectedUnit, basePath]);
 
   return (
     <div className="discussion-posts d-flex flex-column h-100">
@@ -56,7 +58,7 @@ const TopicPostsView = () => {
       ) : (
         <BackButton
           loading={topicsInProgress}
-          path={discussionsPath(Routes.TOPICS.ALL, { courseId })(location)}
+          path={discussionsPath(basePath, Routes.TOPICS.ALL, { courseId })(location)}
           title={selectedSubsection?.displayName || intl.formatMessage(messages.unnamedSubsection)}
         />
       )}

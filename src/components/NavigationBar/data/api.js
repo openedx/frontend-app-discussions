@@ -1,5 +1,4 @@
-import { camelCaseObject } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
 import { getApiBaseUrl } from '../../../data/constants';
 
@@ -9,11 +8,6 @@ function normalizeCourseHomeCourseMetadata(metadata) {
   const data = camelCaseObject(metadata);
   return {
     ...data,
-    tabs: data.tabs.map(tab => ({
-      slug: tab.tabId === 'courseware' ? 'outline' : tab.tabId,
-      title: tab.title,
-      url: tab.url,
-    })),
     isMasquerading: data.originalUserIsStaff && !data.isStaff,
   };
 }

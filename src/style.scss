@@ -1,0 +1,711 @@
+@use "@openedx/paragon/styles/css/core/custom-media-breakpoints" as paragonCustomMediaBreakpoints;
+
+// This stylesheet stays injected after the user leaves the app, so nothing in it may reach outside the app's own
+// elements:
+//
+// - `.discussions-app` is the app's root element (see `Main.tsx`).
+// - `.discussions-portal` marks content the app renders in a portal, outside the root: modal dialogs and tooltips.
+//   Rules that target a Paragon class on the portal element itself (`.pgn__modal`, `.tooltip`) also match it with `&`.
+// - Portal content that takes no class (TinyMCE's popups and dialogs, `IconButtonWithTooltip`'s tooltip, Paragon's
+//   modal layer) is matched with `:has()`, at the end of the file.
+//
+// Every rule is nested the same way, so they keep the same specificity relative to each other as in the legacy
+// stylesheet.
+
+// The legacy page set `body` to 14px (12px and 10px on narrow screens), and its root node had Paragon's `.small`
+// (87.5%).  The root's own text was therefore 87.5% of the `body` size, which is what this reproduces.  Inside
+// `#main`, the size is set again below.
+.discussions-app.small {
+  font-size: 14px * 0.875;
+}
+
+@media only screen and (min-width: 769px) {
+  .discussions-app.small {
+    font-size: 14px * 0.875;
+  }
+}
+
+@media only screen and (max-width: 768px) {
+  .discussions-app.small {
+    font-size: 12px * 0.875;
+  }
+}
+
+@media only screen and (max-width: 366px) {
+  .discussions-app.small {
+    font-size: 10px * 0.875;
+  }
+}
+
+.discussions-app,
+.discussions-portal {
+  #main
+  {
+    font-size: 14px ;
+  }
+
+  .btn,
+  .form-control,
+  .dropdown-menu,
+  .pgn__modal,
+  &.pgn__modal,
+  .pgn__form-control-floating-label-content,
+  .pgn__form-label {
+    font-size: 14px !important;
+  }
+
+  .btn-md {
+    font-size: 16px !important;
+  }
+
+  .btn-plain {
+      background-color: var(--pgn-color-card-bg-base) !important;
+  }
+
+  #post,
+  #comment,
+  #reply,
+  .discussion-comments,
+  .text-editor,
+  .post-preview {
+    img {
+      height: auto;
+      max-width: 100%;
+    }
+  }
+
+  .text-staff-color {
+    color: var(--pgn-color-warning-700);
+  }
+
+  .outline-staff-color {
+    outline: var(--pgn-color-warning-700) solid 2px;
+  }
+
+  .text-TA-color {
+    color: var(--pgn-color-success-700);
+  }
+
+  .outline-TA-color {
+    outline: var(--pgn-color-success-700) solid 2px;
+  }
+
+  .outline-anonymous {
+    outline: var(--pgn-color-light-400) solid 2px;
+  }
+
+  .font-size-8 {
+    font-size: 8px !important;
+  }
+
+  .font-weight-500 {
+    font-weight: 500 !important;
+  }
+
+  .post-footer-icon-dimensions {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .like-icon-dimensions {
+    width: 21px !important;
+    height: 23px !important;
+  }
+
+  .follow-icon-dimensions {
+    width: 21px !important;
+    height: 24px !important;
+  }
+
+  .dropdown-icon-dimensions {
+    width: 20px !important;
+    height: 21px !important;
+  }
+
+  .post-summary-icons-dimensions {
+    height: 16px !important;
+    width: 16px !important;
+  }
+
+  .post-summary-comment-count-dimensions {
+    height: 15.39px !important;
+    width: 15.5px !important;
+  }
+
+  .post-summary-like-dimensions {
+    height: 16px !important;
+    width: 17px !important;
+  }
+
+  .post-summary-timestamp {
+    font-size: 12px !important;
+    line-height: 20px !important;
+  }
+
+  .post-summary-card-selected {
+    border-right-width: 4px !important;
+    border-right-style: solid !important;
+  }
+
+  .my-14px {
+    margin-top: 14px;
+    margin-bottom: 14px;
+  }
+
+  .my-10px {
+    margin-top: 10px;
+    margin-bottom: 10px;
+  }
+
+  .mb-14px {
+    margin-bottom: 14px;
+  }
+
+  .mr-0\.5 {
+    margin-right: 2px;
+  }
+
+  .mb-0\.5 {
+    margin-bottom: 2px;
+  }
+
+  .mt-0\.5 {
+    margin-top: 2px;
+  }
+
+  .ml-0\.5 {
+    margin-left: 2px;
+  }
+
+  .mt-14px {
+    margin-top: 14px;
+  }
+
+  .mb-10px {
+    margin-bottom: 10px;
+  }
+
+  .mt-10px {
+    margin-top: 10px;
+  }
+
+  .mt-17px {
+    margin-top: 17px !important;
+  }
+
+  .mr-36px {
+    margin-right: 36.6px;
+  }
+
+  .badge-padding {
+    padding-top: 1px;
+    padding-bottom: 1px
+  }
+
+  .discussion-post:hover {
+    background-color: unset !important;
+  }
+
+  .learner > a:hover {
+    background-color: var(--pgn-color-light-300);
+  }
+
+  .py-10px {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+
+  .py-8px {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+
+  .pb-10px {
+    padding-bottom: 10px;
+  }
+
+  .pt-10px {
+    padding-top: 10px !important;
+  }
+
+  .px-10px {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .py-2px {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .question-icon-size {
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+  }
+
+  .question-icon-position {
+    top: 12px;
+    left: 14px;
+  }
+
+  .avarat-img-position {
+    margin-top: 17px;
+    margin-left: 17px;
+  }
+
+  #learner-posts-link {
+    span[role=heading]:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .sidebar-desktop-width {
+    max-width: 28rem !important;
+  }
+
+  .sidebar-tablet-width {
+    max-width: 21rem !important;
+  }
+
+  .sidebar-XL-width {
+    min-width: 29rem !important;
+  }
+
+  .filter-menu:focus-visible {
+    background-color: #e9e6e4 !important;
+  }
+
+  .border-light-400-2 {
+    border: 2px solid var(--pgn-color-light-400) !important;
+    border-width: 2px !important;
+  }
+
+  .border-primary-500-2 {
+    border: 2px solid var(--pgn-color-primary-500) !important;
+    border-width: 2px !important;
+  }
+
+  .post-form {
+    input[type=checkbox] {
+      width: 18px !important;
+      height: 18px !important;
+    }
+    h4 {
+      font-size: 16px !important;
+    }
+  }
+
+  .pointer-cursor-hover :hover {
+    cursor: pointer;
+  }
+
+  .filter-bar:focus-visible,
+  .filter-bar:focus {
+    outline: none;
+  }
+
+  // What is left of the legacy header's rules: inside the app, they reach the product tour's
+  // `<header class="pgn__checkpoint-header">` and its step counter.
+  header {
+    line-height: 28px;
+    font-size: 18px !important;
+
+    span:first-child {
+      font-size: 14px !important;
+      margin-top: 1px !important;
+      margin-bottom: -1px !important;
+    };
+  }
+
+  .min-content-height {
+    min-height: 80vh !important;
+  }
+
+  .header-action-bar {
+    z-index: 2 !important;
+    box-shadow: 0px 2px 4px rgb(0 0 0 / 15%), 0px 2px 8px rgb(0 0 0 / 15%);
+    top: 0;
+
+    .nav-button-group{
+      .nav-item:not(:last-child){
+        .nav-link {
+            border-right: 0;
+
+            @media screen and (max-width: 567px) {
+              border-right: solid 1px #e9e6e4;
+            }
+        }
+      }
+    }
+  }
+
+  .breadcrumb-menu {
+    z-index: 1;
+  }
+
+  .actions-dropdown {
+    z-index: 1;
+  }
+
+  .actions-dropdown.in-context-sidebar {
+    position: fixed !important;
+    z-index: 10 !important;
+  }
+
+  .discussion-topic-group:last-of-type .divider {
+    display: none;
+  }
+
+  .btn-icon.btn-icon-primary:hover {
+    background-color: var(--pgn-color-light-300) !important;
+    color: var(--pgn-color-primary-500) !important
+  }
+
+  .tox .tox-editor-header {
+    z-index: 0 !important;
+  }
+
+  .badge {
+    padding: 1px 5px !important;
+    font-size: 12px !important;
+  }
+
+  .pgn__checkpoint {
+    max-width: 340px !important;
+  }
+
+  .post-card-padding {
+    padding: 24px 24px 10px 24px;
+  }
+
+  .hover-card {
+    height: 36px !important;
+    box-shadow: 0px 8px 16px rgba(0, 0, 0, 0.15), 0px 4px 10px rgba(0, 0, 0, 0.15);
+    border-radius: 3px;
+    max-width: fit-content !important;
+    margin-left: auto;
+    margin-top: -2.063rem;
+    z-index: 1;
+    right: 32px;
+  }
+
+  .response-editor-position {
+    margin-top: 50px !important;
+  }
+
+  .hover-button:hover {
+    background-color: var(--pgn-color-light-300) !important;
+    height: 36px !important;
+    border: none !important;
+  }
+
+  .btn-tertiary:hover {
+    background-color: var(--pgn-color-light-300) !important;
+  }
+
+  .nav-button-group {
+    .nav-link {
+      &:hover {
+        background-color: var(--pgn-color-light-300) !important;
+      }
+    }
+
+    .nav-link.active,
+    .show>.nav-link {
+      background-color: var(--pgn-color-primary-500) !important;
+    }
+  }
+
+  .btn-tertiary:disabled {
+    color: var(--pgn-color-gray-700) !important;
+    background-color: transparent !important;
+  }
+
+  .disable-div {
+    pointer-events: none;
+  }
+
+  .on-focus:focus-within {
+    outline: 2px solid black;
+  }
+
+  .html-loader p:last-child {
+    margin-bottom: 0px;
+  }
+
+  code {
+    text-wrap: initial !important;
+    word-break: break-word !important;
+  }
+
+  .post-card-comment {
+    outline: none;
+
+    &:not(:hover),
+    &:not(:focus) {
+      .hover-card {
+        display: none;
+      }
+    }
+
+    &:hover,
+    &:focus-within {
+      .hover-card {
+        display: flex;
+      }
+    }
+
+    .pgn__avatar {
+      flex-shrink: 0;
+    }
+  }
+
+  .spinner-dimensions {
+    height: 24px !important;
+    width: 24px !important;
+  }
+
+  .MJX-TEX {
+    white-space: normal;
+  }
+
+  .font-style {
+    font-style: normal !important;
+  }
+
+  .in-context-navbar {
+    line-height: 44px;
+  }
+
+  .line-height-24 {
+    line-height: 24px !important;
+  }
+
+  .comments-sort {
+    margin-bottom: -44px;
+    z-index: 0;
+  }
+
+  .comment-line {
+    width: calc(100% - 180px);
+    line-height: 1;
+  }
+
+  .post-preview,
+  .discussion-comments {
+    blockquote {
+      border-left: 2px solid var(--pgn-color-gray-200);
+      margin-left: 1.5rem;
+      padding-left: 1rem;
+    }
+  }
+
+  .add-comment-btn {
+    border: 1px solid var(--pgn-color-light-300) !important;
+  }
+
+  .icon-size-24 {
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+  }
+
+  .actions-dropdown-item {
+    padding: 12px 16px;
+    height: 48px !important;
+    width: 195px !important
+  }
+
+  .font-xl {
+    font-size: 18px !important;
+    line-height: 28px !important;
+  }
+
+  .spinner-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .author-name {
+    line-height: 1.5;
+    word-break: break-all;
+  }
+
+  .content-unavailable-desktop {
+    width: 32.188rem !important;
+  }
+
+  th, td {
+    border: 1px dashed var(--pgn-color-gray-200);
+    padding: 0.4rem;
+    white-space: nowrap;
+  }
+
+  .help-icon {
+    margin: -47px -3px 0px 0px;
+  }
+
+  .help-icon-size {
+    height: 16px !important;
+    width: 16px !important;
+  }
+
+  .confirm-email-now-button {
+    text-decoration: underline !important;
+  }
+
+  @media only screen and (max-width: 367px) {
+
+    .discussion-comments h5,
+    .btn,
+    .alert-message-content,
+    .pgn__form-control-floating-label-content,
+    .form-control,
+    .pgn__modal,
+    &.pgn__modal,
+    .pgn__form-label,
+    .dropdown-menu,
+    .tox-tbtn,
+    .tooltip,
+    &.tooltip {
+      font-size: 10px !important;
+    }
+
+    .badge,
+    .post-summary-timestamp,
+    .hover-card button {
+      font-size: 8px !important;
+    }
+
+    .header-action-bar button {
+      height: 42px;
+      text-wrap: nowrap;
+      ;
+    }
+
+    .nav-item a {
+      padding-left: 14px !important;
+      padding-right: 14px !important;
+    }
+
+    .post-form h4,
+    .discussion-posts .btn-md {
+      font-size: 12px !important;
+    }
+  }
+
+  @media only screen and (min-width: 367px) and (max-width: 768px) {
+
+    .discussion-comments h5,
+    .btn,
+    .alert-message-content,
+    .pgn__form-control-floating-label-content,
+    .form-control,
+    .pgn__form-label,
+    .pgn__modal,
+    &.pgn__modal,
+    .dropdown-menu,
+    .tox-tbtn,
+    .tooltip,
+    &.tooltip {
+      font-size: 12px !important;
+    }
+
+    .badge,
+    .post-summary-timestamp,
+    .hover-card.btn-tertiary {
+      font-size: 10px !important;
+    }
+
+    .post-form h4,
+    .discussion-posts .btn-md {
+      font-size: 14px !important;
+    }
+  }
+
+  @media only screen and (min-width: 769px) {
+
+    #main,
+    .tooltip,
+    &.tooltip {
+      font-size: 14px;
+    }
+  }
+
+  @media only screen and (max-width: 768px) {
+
+    #main {
+      font-size: 12px;
+    }
+  }
+
+  @media only screen and (max-width: 366px) {
+
+    #main {
+      font-size: 10px;
+    }
+  }
+}
+
+// Portal content that cannot carry `.discussions-portal` itself.
+
+// Paragon's modal layer wraps the dialog, which carries `.discussions-portal`.  `.zindex-5000` is the class
+// `ModalDialog` puts on the layer for `zIndex={5000}`.
+.zindex-5000:has(.discussions-portal) {
+  z-index: 5000;
+}
+
+#paragon-portal-root .pgn__modal-layer:has(.discussions-portal) {
+  z-index: 5000 !important;
+}
+
+// `IconButtonWithTooltip` (the post editor's help button) takes no class for its tooltip, so the tooltip's content
+// carries `.discussions-portal` instead.
+#iconbutton-tooltip-top:has(.discussions-portal) {
+  z-index: 0;
+}
+
+@media only screen and (max-width: 367px) {
+  .tooltip:has(.discussions-portal) {
+    font-size: 10px !important;
+  }
+}
+
+@media only screen and (min-width: 367px) and (max-width: 768px) {
+  .tooltip:has(.discussions-portal) {
+    font-size: 12px !important;
+  }
+}
+
+@media only screen and (min-width: 769px) {
+  .tooltip:has(.discussions-portal) {
+    font-size: 14px;
+  }
+}
+
+// TinyMCE appends its menus, floating toolbar and dialogs (`.tox-tinymce-aux`) to `body`, and offers no way to give
+// them a class.  These apply while the app is on the page.
+body:has(.discussions-app) {
+  .tox-tinymce-aux {
+    z-index: 1 !important;
+  }
+
+  @media only screen and (max-width: 767px) {
+    &:not(.tox-force-desktop) .tox .tox-dialog {
+      align-self: center;
+    }
+  }
+
+  @media only screen and (max-width: 367px) {
+    .tox-tinymce-aux .tox-tbtn {
+      font-size: 10px !important;
+    }
+  }
+
+  @media only screen and (min-width: 367px) and (max-width: 768px) {
+    .tox-tinymce-aux .tox-tbtn {
+      font-size: 12px !important;
+    }
+  }
+}

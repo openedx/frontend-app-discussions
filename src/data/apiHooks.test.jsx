@@ -1,8 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { initializeMockApp } from '@edx/frontend-platform/testing';
+import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
 import { courseConfigQuery, DEFAULT_CONFIG } from '../discussions/data/apiHooks';
 import { courseTopicsQuery, DEFAULT_COURSE_TOPICS } from '../discussions/topics/data/apiHooks';

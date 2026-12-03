@@ -4,9 +4,9 @@ import PropTypes from 'prop-types';
 import { Badge, Icon } from '@openedx/paragon';
 import { CheckCircle, PushPin } from '@openedx/paragon/icons';
 import classNames from 'classnames';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { AvatarOutlineAndLabelColors, Routes, ThreadType } from '../../../data/constants';
 import AuthorLabel from '../../common/AuthorLabel';
@@ -22,8 +22,8 @@ const PostLink = ({
   showDivider,
 }) => {
   const intl = useIntl();
-  const { search } = useLocation();
   const {
+    basePath,
     courseId,
     postId: selectedPostId,
     page,
@@ -37,7 +37,7 @@ const PostLink = ({
     users: postUsers,
   } = post;
   const postId = id;
-  const { pathname } = discussionsPath(Routes.COMMENTS.PAGES[page], {
+  const { pathname } = discussionsPath(basePath, Routes.COMMENTS.PAGES[page], {
     0: enableInContextSidebar ? 'in-context' : undefined,
     courseId,
     topicId,
@@ -63,7 +63,7 @@ const PostLink = ({
             'border-bottom border-light-400': showDivider,
           })
         }
-      to={`${pathname}${enableInContextSidebar ? search : ''}`}
+      to={pathname}
       aria-current={checkIsSelected ? 'page' : undefined}
       role="option"
       tabIndex={(checkIsSelected || idx === 0) ? 0 : -1}

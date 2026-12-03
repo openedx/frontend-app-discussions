@@ -5,7 +5,7 @@ import {
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { v4 as uuidv4 } from 'uuid';
 
-import { sendTrackEvent } from '@edx/frontend-platform/analytics';
+import { sendTrackEvent } from '@openedx/frontend-base';
 
 import DiscussionContext from '../../common/context';
 import { useMarkThreadAsRead, useThread } from '../../posts/data/apiHooks';
@@ -39,6 +39,7 @@ export function usePost(postId) {
     if (thread && !thread.read) {
       markThreadAsRead(postId);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId]);
 
   return { thread: thread || NO_THREAD, isLoading };
@@ -125,12 +126,12 @@ export const useDraftContent = () => {
     const newObject = existingObj
       ? { ...existingObj, content }
       : {
-        threadId,
-        content,
-        parentId,
-        id: id || uuidv4(),
-        isNewContent: !id,
-      };
+          threadId,
+          content,
+          parentId,
+          id: id || uuidv4(),
+          isNewContent: !id,
+        };
 
     const updatedComments = parentId ? updateDraftData(comments, newObject) : comments;
     const updatedResponses = !parentId ? updateDraftData(responses, newObject) : responses;
@@ -151,8 +152,8 @@ export const useDraftContent = () => {
   };
 
   const removeItem = (draftData, objId) => {
-    /* eslint-disable-next-line @typescript-eslint/naming-convention */
-    const { [objId]: _, ...newDraftData } = draftData;
+    const newDraftData = { ...draftData };
+    delete newDraftData[objId];
     return newDraftData;
   };
 

@@ -3,7 +3,7 @@ import React, { useCallback, useContext, useEffect } from 'react';
 import { Icon, SearchField } from '@openedx/paragon';
 import { Search as SearchIcon } from '@openedx/paragon/icons';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import DiscussionContext from '../../common/context';
 import postsMessages from '../../posts/post-actions-bar/messages';

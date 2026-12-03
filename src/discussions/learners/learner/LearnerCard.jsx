@@ -15,8 +15,10 @@ const LearnerCard = ({ learner, avatarUrl }) => {
   const {
     username, threads, inactiveFlags, activeFlags, responses, replies,
   } = learner;
-  const { enableInContextSidebar, learnerUsername, courseId } = useContext(DiscussionContext);
-  const linkUrl = discussionsPath(Routes.LEARNERS.POSTS, {
+  const {
+    basePath, enableInContextSidebar, learnerUsername, courseId,
+  } = useContext(DiscussionContext);
+  const linkUrl = discussionsPath(basePath, Routes.LEARNERS.POSTS, {
     0: enableInContextSidebar ? 'in-context' : undefined,
     learnerUsername: learner.username,
     courseId,

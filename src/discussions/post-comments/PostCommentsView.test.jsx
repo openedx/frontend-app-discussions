@@ -12,10 +12,10 @@ import {
 import { Factory } from 'rosie';
 
 import {
-  camelCaseObject, getConfig, initializeMockApp, setConfig,
-} from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+  camelCaseObject, getAuthenticatedHttpClient, initializeMockApp, mergeAppConfig,
+} from '@openedx/frontend-base';
 
+import { appId } from '../../constants';
 import { getCourseMetadataApiUrl } from '../../components/NavigationBar/data/api';
 import { courseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
 import { getApiBaseUrl, Routes as ROUTES, ThreadType } from '../../data/constants';
@@ -196,6 +196,10 @@ const initializeApp = () => {
     },
   });
 };
+
+afterEach(() => {
+  mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: false });
+});
 
 describe('PostView', () => {
   beforeEach(async () => {
@@ -880,10 +884,7 @@ describe('ThreadView', () => {
     });
 
     it('it show avatar for reply author when ENABLE_PROFILE_IMAGE is true', async () => {
-      setConfig({
-        ...getConfig(),
-        ENABLE_PROFILE_IMAGE: 'true',
-      });
+      mergeAppConfig(appId, { ENABLE_PROFILE_IMAGE: 'true' });
       renderComponent(discussionPostId);
 
       const comment = await screen.findByTestId('comment-comment-1');

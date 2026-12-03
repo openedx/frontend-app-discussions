@@ -2,9 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { Factory } from 'rosie';
 
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { logError } from '@edx/frontend-platform/logging';
-import { initializeMockApp } from '@edx/frontend-platform/testing';
+import { getAuthenticatedHttpClient, initializeMockApp, logError } from '@openedx/frontend-base';
 
 import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
 import { createWrapper } from '../../../tests/render';
@@ -28,8 +26,8 @@ import { useCommentsContext } from './CommentsContext';
 import '../../posts/data/__factories__';
 import './__factories__';
 
-jest.mock('@edx/frontend-platform/logging', () => ({
-  ...jest.requireActual('@edx/frontend-platform/logging'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 

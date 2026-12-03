@@ -7,8 +7,9 @@ import { useTourConfiguration } from '../data/hooks';
 import { useDiscussionToursQuery } from './data/apiHooks';
 
 const DiscussionsProductTour = () => {
-  // The single fetching owner of the tours query.
-  useDiscussionToursQuery();
+  // The single fetching owner of the tours query.  It refetches each time it mounts, cached or not: the cache outlives
+  // a visit to the app, and a tour may have been dismissed since.
+  useDiscussionToursQuery({ refetchOnMount: 'always' });
   const config = useTourConfiguration();
 
   return (

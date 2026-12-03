@@ -1,6 +1,6 @@
 import { SearchField } from '@openedx/paragon';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useTopicsContext } from '../../topics/data/TopicsContext';
 import messages from '../messages';

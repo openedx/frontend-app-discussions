@@ -2,7 +2,7 @@ import { useContext } from 'react';
 
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
-import { camelCaseObject } from '@edx/frontend-platform';
+import { camelCaseObject } from '@openedx/frontend-base';
 
 import { appId } from '../../../constants';
 import { referenceDataDefaults } from '../../../data/queryClient';

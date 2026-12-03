@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 
 import { useParams } from 'react-router-dom';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import DiscussionContext from '../../common/context';
 import withPostingRestrictions from '../../common/withPostingRestrictions';

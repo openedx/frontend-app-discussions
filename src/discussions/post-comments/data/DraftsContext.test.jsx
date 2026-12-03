@@ -2,7 +2,7 @@ import React from 'react';
 
 import { act, renderHook } from '@testing-library/react';
 
-import { initializeMockApp } from '@edx/frontend-platform/testing';
+import { initializeMockApp } from '@openedx/frontend-base';
 
 import { createTestQueryClient } from '../../../tests/queryClient';
 import { createWrapper } from '../../../tests/render';

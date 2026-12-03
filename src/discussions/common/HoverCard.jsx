@@ -9,7 +9,7 @@ import {
 } from '@openedx/paragon/icons';
 import classNames from 'classnames';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { ThreadType } from '../../data/constants';
 import { useHasLikePermission, useUserPostingEnabled } from '../data/hooks';
@@ -61,7 +61,7 @@ const HoverCard = ({
         <div className="hover-button">
           <OverlayTrigger
             overlay={(
-              <Tooltip id="endorsed-icon-tooltip">
+              <Tooltip className="discussions-portal" id="endorsed-icon-tooltip">
                 {intl.formatMessage(endorseIcons.label)}
               </Tooltip>
             )}
@@ -84,7 +84,7 @@ const HoverCard = ({
       <div className="hover-button">
         <OverlayTrigger
           overlay={(
-            <Tooltip>
+            <Tooltip className="discussions-portal">
               {intl.formatMessage(voted ? messages.removeLike : messages.like)}
             </Tooltip>
         )}
@@ -107,7 +107,7 @@ const HoverCard = ({
         <div className="hover-button">
           <OverlayTrigger
             overlay={(
-              <Tooltip>
+              <Tooltip className="discussions-portal">
                 {intl.formatMessage(following ? messages.unFollow : messages.follow)}
               </Tooltip>
           )}

@@ -5,7 +5,7 @@ import {
 } from '@openedx/paragon';
 import { Close, HelpOutline } from '@openedx/paragon/icons';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import messages from '../discussions/posts/post-editor/messages';
 
@@ -19,7 +19,7 @@ const PostHelpPanel = () => {
         <IconButtonWithTooltip
           onClick={() => setShowHelpPane(true)}
           alt={intl.formatMessage(messages.showHelpIcon)}
-          tooltipContent={<div>{intl.formatMessage(messages.discussionHelpTooltip)}</div>}
+          tooltipContent={<div className="discussions-portal">{intl.formatMessage(messages.discussionHelpTooltip)}</div>}
           src={HelpOutline}
           iconAs={Icon}
           size="inline"

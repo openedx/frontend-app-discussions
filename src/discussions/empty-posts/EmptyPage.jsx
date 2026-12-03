@@ -4,7 +4,7 @@ import propTypes from 'prop-types';
 import { Button } from '@openedx/paragon';
 import classNames from 'classnames';
 
-import EmptyIcon from '../../assets/Empty';
+import EmptyIcon from './EmptyIcon';
 
 const EmptyPage = ({
   title,

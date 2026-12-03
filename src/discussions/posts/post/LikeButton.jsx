@@ -6,7 +6,7 @@ import {
 } from '@openedx/paragon';
 import { ThumbUpFilled, ThumbUpOutline } from '@openedx/paragon/icons';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import messages from './messages';
 
@@ -24,7 +24,7 @@ const LikeButton = ({ count, onClick, voted }) => {
     <div className="d-flex align-items-center mr-36px text-primary-500">
       <OverlayTrigger
         overlay={(
-          <Tooltip id={`liked-${count}-tooltip`}>
+          <Tooltip className="discussions-portal" id={`liked-${count}-tooltip`}>
             {intl.formatMessage(voted ? messages.removeLike : messages.like)}
           </Tooltip>
         )}

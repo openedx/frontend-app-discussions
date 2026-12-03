@@ -10,7 +10,7 @@ import {
   ModalDialog,
 } from '@openedx/paragon';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useCourseConfig } from '../../data/apiHooks';
 import messages from './messages';
@@ -51,6 +51,7 @@ const ClosePostReasonModal = ({
       onClose={onCancel}
       hasCloseButton={false}
       zIndex={5000}
+      className="discussions-portal"
     >
       <ModalDialog.Header>
         <ModalDialog.Title>

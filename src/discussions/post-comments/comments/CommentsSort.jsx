@@ -5,7 +5,7 @@ import {
 } from '@openedx/paragon';
 import { ExpandLess, ExpandMore } from '@openedx/paragon/icons';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useToursContext } from '../../tours/data/ToursContext';
 import { useCommentsContext } from '../data/CommentsContext';

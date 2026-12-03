@@ -18,19 +18,16 @@ export const courseMetadataQuery = (courseId) => queryOptions({
 });
 
 /**
- * The course metadata query, for its single fetching owner.
+ * The course metadata query, for its single fetching owner.  `refetchOnMount` is passed on when given.
  */
-export const useCourseMetadataQuery = (courseId, { enabled = true } = {}) => useQuery({
+export const useCourseMetadataQuery = (courseId, { enabled = true, refetchOnMount } = {}) => useQuery({
   ...courseMetadataQuery(courseId),
   enabled,
+  ...(refetchOnMount !== undefined && { refetchOnMount }),
 });
 
 const DEFAULT_COURSE_METADATA = {
   isEnrolled: false,
-  org: null,
-  courseNumber: null,
-  courseTitle: null,
-  tabs: [],
 };
 
 const getCourseStatus = (data, error) => {
@@ -45,8 +42,7 @@ const getCourseStatus = (data, error) => {
 
 /**
  * Passive reader of the course metadata of the current course.
- * @returns {{courseStatus: string, isEnrolled: boolean, org: string|null, courseNumber: string|null,
- *   courseTitle: string|null, tabs: Array}}
+ * @returns {{courseStatus: string, isEnrolled: boolean}}
  */
 export const useCourseMetadata = () => {
   const { courseId } = useContext(DiscussionContext);
@@ -60,10 +56,6 @@ export const useCourseMetadata = () => {
     return {
       courseStatus,
       isEnrolled: data.isEnrolled,
-      org: data.org,
-      courseNumber: data.number,
-      courseTitle: data.title,
-      tabs: data.tabs,
     };
   }, [data, error]);
 };

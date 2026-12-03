@@ -1,27 +1,20 @@
-const { createConfig } = require('@openedx/frontend-build');
+const { createConfig } = require('@openedx/frontend-base/tools');
 
-const mergedConfig = createConfig('jest', {
-  // setupFilesAfterEnv is used after the jest environment has been loaded.  In general this is what you want.
-  // If you want to add config BEFORE jest loads, use setupFiles instead.
-  setupFiles: ['<rootDir>/.env.test'],
+module.exports = createConfig('test', {
+  testEnvironment: '<rootDir>/jsdom-environment-with-node-fetch.mjs',
   setupFilesAfterEnv: [
-    '<rootDir>/src/setupTest.jsx',
+    '<rootDir>/src/setupTest.tsx',
   ],
   coveragePathIgnorePatterns: [
-    'src/setupTest.jsx',
+    'src/setupTest.tsx',
     'src/i18n',
+    'src/__mocks__',
+    'src/tests',
+    'src/components/tinymceContentCss.js',
   ],
-});
-
-// Limit ts-jest diagnostics to test files so type errors in transformed
-// dependencies (included via transformIgnorePatterns) don't fail the run.
-mergedConfig.transform['^.+\\.[tj]sx?$'] = [
-  'ts-jest',
-  {
-    diagnostics: {
-      exclude: ['!**/*.test.*'],
-    },
+  moduleNameMapper: {
+    '^@src/(.*)$': '<rootDir>/src/$1',
+    '\\.svg$': '<rootDir>/src/__mocks__/svg.js',
+    '\\.(jpg|jpeg|png|gif|eot|otf|webp|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)$': '<rootDir>/src/__mocks__/file.js',
   },
-];
-
-module.exports = mergedConfig;
+});

@@ -1,9 +1,6 @@
+import { getAuthenticatedHttpClient, initializeMockApp, logError } from '@openedx/frontend-base';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
-
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { logError } from '@edx/frontend-platform/logging';
-import { initializeMockApp } from '@edx/frontend-platform/testing';
 
 import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
 import { createWrapper } from '../../../tests/render';
@@ -13,8 +10,8 @@ import {
 } from './apiHooks';
 import { useToursContext } from './ToursContext';
 
-jest.mock('@edx/frontend-platform/logging', () => ({
-  ...jest.requireActual('@edx/frontend-platform/logging'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 
