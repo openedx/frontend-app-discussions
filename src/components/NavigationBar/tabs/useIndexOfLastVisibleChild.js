@@ -43,7 +43,8 @@ export default function useIndexOfLastVisibleChild() {
       setIndexOfLastVisibleChild(firstHidden === -1 ? items.length - 1 : firstHidden - 1);
     };
 
-    // Observing an element also reports its current size, which gives the first measurement.
+    // Measure before the browser paints; the observer's first report would come after it.
+    measure();
     const observer = new ResizeObserver(measure);
     [container, ...children].forEach(element => observer.observe(element));
     return () => observer.disconnect();

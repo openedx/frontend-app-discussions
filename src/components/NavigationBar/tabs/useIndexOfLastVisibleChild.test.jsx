@@ -45,11 +45,8 @@ describe('useIndexOfLastVisibleChild', () => {
     jest.restoreAllMocks();
   });
 
-  const renderNav = (props) => {
-    const result = render(<TestNav {...props} />);
-    act(() => notifySizeChange());
-    return result;
-  };
+  // The observer never reports here, so every result below comes from the measurement made during render.
+  const renderNav = (props) => render(<TestNav {...props} />);
   const lastVisibleIndex = () => Number(screen.getByTestId('nav').dataset.index);
 
   it('keeps the tabs that fit next to the overflow menu', () => {
