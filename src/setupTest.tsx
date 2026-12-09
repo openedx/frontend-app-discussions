@@ -79,6 +79,9 @@ jest.mock('@tinymce/tinymce-react', () => {
   };
 });
 
+// The sidebar widget's imports from Learning, as stand-ins: see `src/tests/learning.tsx`.
+jest.mock('@openedx/frontend-app-learning', () => jest.requireActual('./tests/learning'));
+
 // Mock ResizeObserver since JSDOM doesn't provider an implementation.
 global.ResizeObserver = jest.fn().mockImplementation(() => ({
   observe: jest.fn(),

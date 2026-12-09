@@ -45,7 +45,7 @@ const CommentsView = ({ threadType, openRestrictionDialogue }) => {
 
   const handleDefinition = useCallback((message, commentsLength) => (
     <div
-      className="comment-line line-height-24 mx-4 my-14px text-gray-700 font-style"
+      className="comment-line line-height-24 content-gutter my-14px text-gray-700 font-style"
       role="heading"
       aria-level="2"
     >
@@ -54,7 +54,7 @@ const CommentsView = ({ threadType, openRestrictionDialogue }) => {
   ), []);
 
   const handleComments = useCallback((postComments) => (
-    <div className="mx-4" role="list">
+    <div className="content-gutter" role="list">
       {postComments.map((comment) => (
         <Comment
           comment={comment}
@@ -94,7 +94,7 @@ const CommentsView = ({ threadType, openRestrictionDialogue }) => {
       )}
       {(isUserPrivilegedInPostingRestriction && (!!unEndorsedComments.length || !!endorsedComments.length)
          && !isClosed) && (
-         <div className="mx-4">
+         <div className="content-gutter">
            {!addingResponse && (
            <Button
              variant="plain"

@@ -5,7 +5,6 @@ import {
 } from '@openedx/paragon';
 import { ArrowBack } from '@openedx/paragon/icons';
 import capitalize from 'lodash/capitalize';
-import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
@@ -15,6 +14,7 @@ import { sortPinnedFirst, useCurrentThreadList } from '@src/discussions/posts/da
 import NoResults from '@src/discussions/posts/NoResults';
 import { PostLink } from '@src/discussions/posts/post';
 import { discussionsPath } from '@src/discussions/utils';
+import { useLocation, useNavigate } from '@src/routing';
 import LearnerPostFilterBar from './learner-post-filter-bar/LearnerPostFilterBar';
 import messages from './messages';
 

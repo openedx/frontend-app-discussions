@@ -2,11 +2,11 @@ import React, { useContext } from 'react';
 import PropTypes from 'prop-types';
 
 import capitalize from 'lodash/capitalize';
-import { Link } from 'react-router-dom';
 
 import { Routes } from '@src/data/constants';
 import DiscussionContext from '@src/discussions/common/context';
 import { discussionsPath } from '@src/discussions/utils';
+import { Link } from '@src/routing';
 import LearnerAvatar from './LearnerAvatar';
 import LearnerFooter from './LearnerFooter';
 import learnerShape from './proptypes';
@@ -15,11 +15,8 @@ const LearnerCard = ({ learner, avatarUrl }) => {
   const {
     username, threads, inactiveFlags, activeFlags, responses, replies,
   } = learner;
-  const {
-    basePath, enableInContextSidebar, learnerUsername, courseId,
-  } = useContext(DiscussionContext);
+  const { basePath, learnerUsername, courseId } = useContext(DiscussionContext);
   const linkUrl = discussionsPath(basePath, Routes.LEARNERS.POSTS, {
-    0: enableInContextSidebar ? 'in-context' : undefined,
     learnerUsername: learner.username,
     courseId,
   })();

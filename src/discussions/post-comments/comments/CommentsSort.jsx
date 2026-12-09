@@ -36,7 +36,7 @@ const CommentSortDropdown = () => {
 
   return (
     <>
-      <div className="comments-sort d-flex justify-content-end mx-4 mt-2">
+      <div className="comments-sort d-flex justify-content-end content-gutter mt-2">
         <Button
           alt={intl.formatMessage(messages.actionsAlt)}
           ref={setTarget}
