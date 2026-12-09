@@ -6,11 +6,11 @@ import { Context as ResponsiveContext } from 'react-responsive';
 
 import { initializeMockApp } from '@openedx/frontend-base';
 
-import { PostsStatusFilter } from '../../data/constants';
-import { renderWithProviders } from '../../tests/render';
-import { useLearnersContext } from '../learners/data/LearnersContext';
-import messages from '../messages';
-import { useTopicsContext } from '../topics/data/TopicsContext';
+import { PostsStatusFilter } from '@src/data/constants';
+import { renderWithProviders } from '@src/tests/render';
+import { useLearnersContext } from '@src/discussions/learners/data/LearnersContext';
+import messages from '@src/discussions/messages';
+import { useTopicsContext } from '@src/discussions/topics/data/TopicsContext';
 import { PostsProvider } from './data/PostsContext';
 import NoResults from './NoResults';
 

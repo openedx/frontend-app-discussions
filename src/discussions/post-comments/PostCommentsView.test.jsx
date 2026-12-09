@@ -15,28 +15,28 @@ import {
   camelCaseObject, getAuthenticatedHttpClient, initializeMockApp, mergeAppConfig,
 } from '@openedx/frontend-base';
 
-import { appId } from '../../constants';
-import { getCourseMetadataApiUrl } from '../../components/NavigationBar/data/api';
-import { courseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
-import { getApiBaseUrl, Routes as ROUTES, ThreadType } from '../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { getCohortsApiUrl } from '../cohorts/data/api';
-import { courseCohortsQuery } from '../cohorts/data/apiHooks';
-import DiscussionContext from '../common/context';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
-import { getThreadsApiUrl } from '../posts/data/api';
-import { threadListQuery, threadQuery } from '../posts/data/apiHooks';
-import { courseTopicsQuery } from '../topics/data/apiHooks';
-import { useToursContext } from '../tours/data/ToursContext';
+import { appId } from '@src/constants';
+import { getCourseMetadataApiUrl } from '@src/components/NavigationBar/data/api';
+import { courseMetadataQuery } from '@src/components/NavigationBar/data/apiHooks';
+import { getApiBaseUrl, Routes as ROUTES, ThreadType } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { getCohortsApiUrl } from '@src/discussions/cohorts/data/api';
+import { courseCohortsQuery } from '@src/discussions/cohorts/data/apiHooks';
+import DiscussionContext from '@src/discussions/common/context';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { getThreadsApiUrl } from '@src/discussions/posts/data/api';
+import { threadListQuery, threadQuery } from '@src/discussions/posts/data/apiHooks';
+import { courseTopicsQuery } from '@src/discussions/topics/data/apiHooks';
+import { useToursContext } from '@src/discussions/tours/data/ToursContext';
 import { getCommentsApiUrl } from './data/api';
 import PostCommentsView from './PostCommentsView';
 
-import '../posts/data/__factories__';
+import '@src/discussions/posts/data/__factories__';
 import './data/__factories__';
-import '../topics/data/__factories__';
-import '../cohorts/data/__factories__';
-import '../../components/NavigationBar/data/__factories__';
+import '@src/discussions/topics/data/__factories__';
+import '@src/discussions/cohorts/data/__factories__';
+import '@src/components/NavigationBar/data/__factories__';
 
 const commentsApiUrl = getCommentsApiUrl();
 const threadsApiUrl = getThreadsApiUrl();

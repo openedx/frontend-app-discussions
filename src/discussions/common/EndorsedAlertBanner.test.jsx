@@ -3,16 +3,16 @@ import { Factory } from 'rosie';
 
 import { camelCaseObject, initializeMockApp, snakeCaseObject } from '@openedx/frontend-base';
 
-import { ThreadType } from '../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
-import messages from '../post-comments/messages';
-import PostCommentsContext from '../post-comments/postCommentsContext';
+import { ThreadType } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import messages from '@src/discussions/post-comments/messages';
+import PostCommentsContext from '@src/discussions/post-comments/postCommentsContext';
 import EndorsedAlertBanner from './EndorsedAlertBanner';
 
-import '../post-comments/data/__factories__';
-import '../posts/data/__factories__';
+import '@src/discussions/post-comments/data/__factories__';
+import '@src/discussions/posts/data/__factories__';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 let queryClient;

@@ -7,10 +7,10 @@ import { useLocation } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { Routes } from '../../data/constants';
-import DiscussionContext from '../common/context';
-import PostsList from '../posts/PostsList';
-import { discussionsPath, handleKeyDown } from '../utils';
+import { Routes } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import PostsList from '@src/discussions/posts/PostsList';
+import { discussionsPath, handleKeyDown } from '@src/discussions/utils';
 import {
   getArchivedTopic, getSubsection, getSubsectionUnits, useCourseTopicsV3,
 } from './data/apiHooks';

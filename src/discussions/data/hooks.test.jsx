@@ -4,27 +4,27 @@ import { Factory } from 'rosie';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { getCourseMetadataApiUrl } from '../../components/NavigationBar/data/api';
-import { courseMetadataQuery, useCourseMetadata } from '../../components/NavigationBar/data/apiHooks';
-import getBlocksAPIResponse from '../../data/__factories__/blocks';
-import { getBlocksAPIURL } from '../../data/api';
-import { courseBlocksQuery, useCourseBlocks } from '../../data/apiHooks';
-import { ThreadOrdering } from '../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { createWrapper, renderWithProviders } from '../../tests/render';
-import { getCohortsApiUrl } from '../cohorts/data/api';
-import { useCourseCohorts } from '../cohorts/data/apiHooks';
-import { getCourseTopicsApiUrl as getCourseTopicsV3ApiUrl } from '../in-context-topics/data/api';
-import { courseTopicsV3Query, useCourseTopicsV3 } from '../in-context-topics/data/apiHooks';
-import PostCommentsContext from '../post-comments/postCommentsContext';
-import { threadListQuery } from '../posts/data/apiHooks';
-import { DEFAULT_POSTS_FILTERS } from '../posts/data/PostsContext';
-import { getCourseTopicsApiUrl } from '../topics/data/api';
-import { courseTopicsQuery, DEFAULT_COURSE_TOPICS, useCourseTopics } from '../topics/data/apiHooks';
-import DiscussionsProductTour from '../tours/DiscussionsProductTour';
-import { getDiscussionTourUrl } from '../tours/data/api';
-import { discussionToursQuery, useDiscussionTours } from '../tours/data/apiHooks';
-import { useToursContext } from '../tours/data/ToursContext';
+import { getCourseMetadataApiUrl } from '@src/components/NavigationBar/data/api';
+import { courseMetadataQuery, useCourseMetadata } from '@src/components/NavigationBar/data/apiHooks';
+import getBlocksAPIResponse from '@src/data/__factories__/blocks';
+import { getBlocksAPIURL } from '@src/data/api';
+import { courseBlocksQuery, useCourseBlocks } from '@src/data/apiHooks';
+import { ThreadOrdering } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { createWrapper, renderWithProviders } from '@src/tests/render';
+import { getCohortsApiUrl } from '@src/discussions/cohorts/data/api';
+import { useCourseCohorts } from '@src/discussions/cohorts/data/apiHooks';
+import { getCourseTopicsApiUrl as getCourseTopicsV3ApiUrl } from '@src/discussions/in-context-topics/data/api';
+import { courseTopicsV3Query, useCourseTopicsV3 } from '@src/discussions/in-context-topics/data/apiHooks';
+import PostCommentsContext from '@src/discussions/post-comments/postCommentsContext';
+import { threadListQuery } from '@src/discussions/posts/data/apiHooks';
+import { DEFAULT_POSTS_FILTERS } from '@src/discussions/posts/data/PostsContext';
+import { getCourseTopicsApiUrl } from '@src/discussions/topics/data/api';
+import { courseTopicsQuery, DEFAULT_COURSE_TOPICS, useCourseTopics } from '@src/discussions/topics/data/apiHooks';
+import DiscussionsProductTour from '@src/discussions/tours/DiscussionsProductTour';
+import { getDiscussionTourUrl } from '@src/discussions/tours/data/api';
+import { discussionToursQuery, useDiscussionTours } from '@src/discussions/tours/data/apiHooks';
+import { useToursContext } from '@src/discussions/tours/data/ToursContext';
 import { getDiscussionsConfigUrl } from './api';
 import { courseConfigQuery, DEFAULT_CONFIG, useCourseConfig } from './apiHooks';
 import {
@@ -38,7 +38,7 @@ import {
   useUserPostingEnabled,
 } from './hooks';
 
-import '../../components/NavigationBar/data/__factories__';
+import '@src/components/NavigationBar/data/__factories__';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
 const username = 'abc123';

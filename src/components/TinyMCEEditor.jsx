@@ -11,10 +11,10 @@ import tinymce from 'tinymce/tinymce';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { MAX_UPLOAD_FILE_SIZE } from '../data/constants';
-import DiscussionContext from '../discussions/common/context';
-import messages from '../discussions/messages';
-import { uploadFile } from '../discussions/posts/data/api';
+import { MAX_UPLOAD_FILE_SIZE } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import messages from '@src/discussions/messages';
+import { uploadFile } from '@src/discussions/posts/data/api';
 
 import 'tinymce/plugins/code';
 // Theme

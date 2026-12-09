@@ -1,4 +1,4 @@
-import { DiscussionProvider } from '../../data/constants';
+import { DiscussionProvider } from '@src/data/constants';
 
 /**
  * Count the legacy topics that match `filter`.

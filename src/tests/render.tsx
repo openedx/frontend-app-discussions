@@ -7,9 +7,9 @@ import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, type RenderResult } from '@testing-library/react';
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom';
 
-import { appId } from '../constants';
-import DiscussionContext from '../discussions/common/context';
-import DiscussionsProviders from '../discussions/DiscussionsProviders';
+import { appId } from '@src/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import DiscussionsProviders from '@src/discussions/DiscussionsProviders';
 import { createTestQueryClient } from './queryClient';
 
 type DiscussionContextValue = ContextType<typeof DiscussionContext>;

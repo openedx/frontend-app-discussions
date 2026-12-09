@@ -4,16 +4,16 @@ import { screen } from '@testing-library/react';
 
 import { initializeMockApp, mergeAppConfig } from '@openedx/frontend-base';
 
-import { appId } from '../../../constants';
-import { AvatarOutlineAndLabelColors, ThreadType } from '../../../data/constants';
-import { createTestQueryClient } from '../../../tests/queryClient';
-import { renderWithProviders } from '../../../tests/render';
-import { useAlertBannerVisible } from '../../data/hooks';
-import { threadKeys } from '../data/apiHooks';
+import { appId } from '@src/constants';
+import { AvatarOutlineAndLabelColors, ThreadType } from '@src/data/constants';
+import { createTestQueryClient } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { useAlertBannerVisible } from '@src/discussions/data/hooks';
+import { threadKeys } from '@src/discussions/posts/data/apiHooks';
 import PostHeader, { PostAvatar } from './PostHeader';
 
-jest.mock('../../data/hooks', () => ({
-  ...jest.requireActual('../../data/hooks'),
+jest.mock('@src/discussions/data/hooks', () => ({
+  ...jest.requireActual('@src/discussions/data/hooks'),
   useAlertBannerVisible: jest.fn(),
 }));
 

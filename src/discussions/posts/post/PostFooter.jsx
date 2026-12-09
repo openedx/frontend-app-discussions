@@ -10,7 +10,7 @@ import {
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { useUpdateThread } from '../data/apiHooks';
+import { useUpdateThread } from '@src/discussions/posts/data/apiHooks';
 import LikeButton from './LikeButton';
 import messages from './messages';
 

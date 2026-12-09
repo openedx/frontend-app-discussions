@@ -3,8 +3,8 @@ import {
   queryOptions, useMutation, useQuery, useQueryClient,
 } from '@tanstack/react-query';
 
-import { appId } from '../../../constants';
-import { referenceDataDefaults } from '../../../data/queryClient';
+import { appId } from '@src/constants';
+import { referenceDataDefaults } from '@src/data/queryClient';
 import { getDiscussionTours, updateDiscussionTour } from './api';
 
 export const discussionToursQuery = () => queryOptions({

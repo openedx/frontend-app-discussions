@@ -1,6 +1,6 @@
 import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
-import { getApiBaseUrl } from '../../../data/constants';
+import { getApiBaseUrl } from '@src/data/constants';
 
 export const getCourseMetadataApiUrl = (courseId) => `${getApiBaseUrl()}/api/course_home/course_metadata/${courseId}`;
 

@@ -15,25 +15,25 @@ import * as Yup from 'yup';
 
 import { SiteContext, useIntl } from '@openedx/frontend-base';
 
-import { TinyMCEEditor } from '../../../components';
-import FormikErrorFeedback from '../../../components/FormikErrorFeedback';
-import PostHelpPanel from '../../../components/PostHelpPanel';
-import PostPreviewPanel from '../../../components/PostPreviewPanel';
-import { Routes } from '../../../data/constants';
-import { useCourseCohorts } from '../../cohorts/data/apiHooks';
-import DiscussionContext from '../../common/context';
-import withPostingRestrictions from '../../common/withPostingRestrictions';
-import { useContentCreationRateLimited, useCourseConfig, useIsUserLearner } from '../../data/apiHooks';
-import { useCurrentDiscussionTopic } from '../../data/hooks';
-import EmptyPage from '../../empty-posts/EmptyPage';
-import { useCourseTopicsV3 } from '../../in-context-topics/data/apiHooks';
-import { getCoursewareTopics, getNonCoursewareTopics, useCourseTopics } from '../../topics/data/apiHooks';
-import { useToursContext } from '../../tours/data/ToursContext';
+import { TinyMCEEditor } from '@src/components';
+import FormikErrorFeedback from '@src/components/FormikErrorFeedback';
+import PostHelpPanel from '@src/components/PostHelpPanel';
+import PostPreviewPanel from '@src/components/PostPreviewPanel';
+import { Routes } from '@src/data/constants';
+import { useCourseCohorts } from '@src/discussions/cohorts/data/apiHooks';
+import DiscussionContext from '@src/discussions/common/context';
+import withPostingRestrictions from '@src/discussions/common/withPostingRestrictions';
+import { useContentCreationRateLimited, useCourseConfig, useIsUserLearner } from '@src/discussions/data/apiHooks';
+import { useCurrentDiscussionTopic } from '@src/discussions/data/hooks';
+import EmptyPage from '@src/discussions/empty-posts/EmptyPage';
+import { useCourseTopicsV3 } from '@src/discussions/in-context-topics/data/apiHooks';
+import { getCoursewareTopics, getNonCoursewareTopics, useCourseTopics } from '@src/discussions/topics/data/apiHooks';
+import { useToursContext } from '@src/discussions/tours/data/ToursContext';
 import {
   discussionsPath, formikCompatibleHandler, isFormikFieldInvalid, useCommentsPagePath,
-} from '../../utils';
-import { useCreateThread, useThread, useUpdateThread } from '../data/apiHooks';
-import { usePostsContext } from '../data/PostsContext';
+} from '@src/discussions/utils';
+import { useCreateThread, useThread, useUpdateThread } from '@src/discussions/posts/data/apiHooks';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
 import messages from './messages';
 import PostTypeCard from './PostTypeCard';
 

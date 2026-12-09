@@ -1,4 +1,4 @@
-import { DiscussionsHome } from '../discussions';
+import { DiscussionsHome } from '@src/discussions';
 
 const DiscussionsPage = () => <DiscussionsHome />;
 

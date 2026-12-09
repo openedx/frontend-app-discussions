@@ -4,17 +4,17 @@ import { Factory } from 'rosie';
 
 import { getAuthenticatedHttpClient, initializeMockApp, logError } from '@openedx/frontend-base';
 
-import getBlocksAPIResponse from '../../../data/__factories__/blocks';
-import { courseBlocksQuery, normaliseCourseBlocks } from '../../../data/apiHooks';
+import getBlocksAPIResponse from '@src/data/__factories__/blocks';
+import { courseBlocksQuery, normaliseCourseBlocks } from '@src/data/apiHooks';
 import {
   PostsStatusFilter, ThreadOrdering, ThreadType,
-} from '../../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { createWrapper } from '../../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
-import { learnerPostsApiUrl } from '../../learners/data/api';
-import { DEFAULT_LEARNER_POST_FILTER, useLearnersContext } from '../../learners/data/LearnersContext';
-import { courseTopicsQuery, DEFAULT_COURSE_TOPICS } from '../../topics/data/apiHooks';
+} from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { learnerPostsApiUrl } from '@src/discussions/learners/data/api';
+import { DEFAULT_LEARNER_POST_FILTER, useLearnersContext } from '@src/discussions/learners/data/LearnersContext';
+import { courseTopicsQuery, DEFAULT_COURSE_TOPICS } from '@src/discussions/topics/data/apiHooks';
 import { getThreadsApiUrl } from './api';
 import {
   accountActivationEmailMutationKey,

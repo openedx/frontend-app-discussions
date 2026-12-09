@@ -4,9 +4,9 @@ import { useIntl } from '@openedx/frontend-base';
 import { Nav } from '@openedx/paragon';
 import { NavLink, useLocation } from 'react-router-dom';
 
-import { Routes } from '../../../data/constants';
-import DiscussionContext from '../../common/context';
-import { discussionsPath, matchDiscussionsPath } from '../../utils';
+import { Routes } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import { discussionsPath, matchDiscussionsPath } from '@src/discussions/utils';
 import messages from './messages';
 
 const NavigationBar = () => {

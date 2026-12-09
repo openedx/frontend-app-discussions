@@ -4,11 +4,11 @@ import { Factory } from 'rosie';
 
 import { getAuthenticatedHttpClient, initializeMockApp, logError } from '@openedx/frontend-base';
 
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { createWrapper } from '../../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
-import { getThreadsApiUrl } from '../../posts/data/api';
-import { threadKeys } from '../../posts/data/apiHooks';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { getThreadsApiUrl } from '@src/discussions/posts/data/api';
+import { threadKeys } from '@src/discussions/posts/data/apiHooks';
 import { getCommentsApiUrl } from './api';
 import {
   commentKeys,
@@ -23,7 +23,7 @@ import {
 } from './apiHooks';
 import { useCommentsContext } from './CommentsContext';
 
-import '../../posts/data/__factories__';
+import '@src/discussions/posts/data/__factories__';
 import './__factories__';
 
 jest.mock('@openedx/frontend-base', () => ({

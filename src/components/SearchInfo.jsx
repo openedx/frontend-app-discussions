@@ -6,7 +6,7 @@ import { Search } from '@openedx/paragon/icons';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import messages from '../discussions/posts/post-actions-bar/messages';
+import messages from '@src/discussions/posts/post-actions-bar/messages';
 
 const SearchInfo = ({
   count,

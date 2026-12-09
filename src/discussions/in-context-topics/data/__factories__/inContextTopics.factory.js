@@ -1,6 +1,6 @@
 import { Factory } from 'rosie';
 
-import { getApiBaseUrl } from '../../../../data/constants';
+import { getApiBaseUrl } from '@src/data/constants';
 
 Factory.define('topic')
   .sequence('id', ['topicPrefix'], (idx, topicPrefix) => `${topicPrefix}-${idx}`)

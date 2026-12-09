@@ -6,10 +6,10 @@ import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
 import { Context as ResponsiveContext } from 'react-responsive';
 
-import { createTestQueryClient } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { getDiscussionsConfigUrl } from '../data/api';
-import { courseConfigQuery } from '../data/apiHooks';
+import { createTestQueryClient } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { getDiscussionsConfigUrl } from '@src/discussions/data/api';
+import { courseConfigQuery } from '@src/discussions/data/apiHooks';
 import DiscussionsConfirmEmailBanner from './DiscussionsConfirmEmailBanner';
 import messages from './messages';
 

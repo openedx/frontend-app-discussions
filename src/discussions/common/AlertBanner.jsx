@@ -5,9 +5,9 @@ import { getAuthenticatedUser, useIntl } from '@openedx/frontend-base';
 import { Alert } from '@openedx/paragon';
 import { Report } from '@openedx/paragon/icons';
 
-import { AvatarOutlineAndLabelColors } from '../../data/constants';
-import { useCourseConfig } from '../data/apiHooks';
-import messages from '../post-comments/messages';
+import { AvatarOutlineAndLabelColors } from '@src/data/constants';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import messages from '@src/discussions/post-comments/messages';
 import AlertBar from './AlertBar';
 
 const AlertBanner = ({

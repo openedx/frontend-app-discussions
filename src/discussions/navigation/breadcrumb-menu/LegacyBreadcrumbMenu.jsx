@@ -2,15 +2,15 @@ import React, { useCallback, useContext, useMemo } from 'react';
 
 import { useParams } from 'react-router-dom';
 
-import { Routes } from '../../../data/constants';
-import DiscussionContext from '../../common/context';
+import { Routes } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
 import {
   getNonCoursewareTopics,
   getTopic,
   getTopicsInCategory,
   useCourseTopics,
-} from '../../topics/data/apiHooks';
-import { discussionsPath } from '../../utils';
+} from '@src/discussions/topics/data/apiHooks';
+import { discussionsPath } from '@src/discussions/utils';
 import BreadcrumbDropdown from './BreadcrumbDropdown';
 
 const LegacyBreadcrumbMenu = () => {

@@ -3,8 +3,8 @@ import React, { useCallback, useState } from 'react';
 import { useIntl } from '@openedx/frontend-base';
 import { PageBanner } from '@openedx/paragon';
 
-import { useCourseConfig, useIsCourseConfigLoaded } from '../data/apiHooks';
-import messages from '../messages';
+import { useCourseConfig, useIsCourseConfigLoaded } from '@src/discussions/data/apiHooks';
+import messages from '@src/discussions/messages';
 
 const DiscussionsRestrictionBanner = () => {
   const intl = useIntl();

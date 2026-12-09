@@ -2,8 +2,8 @@ import React from 'react';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { useIsOnTablet } from '../data/hooks';
-import messages from '../messages';
+import { useIsOnTablet } from '@src/discussions/data/hooks';
+import messages from '@src/discussions/messages';
 import EmptyPage from './EmptyPage';
 
 const EmptyLearners = () => {

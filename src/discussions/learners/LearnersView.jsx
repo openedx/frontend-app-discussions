@@ -4,9 +4,9 @@ import { Button, Spinner } from '@openedx/paragon';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import SearchInfo from '../../components/SearchInfo';
-import { useIsCourseConfigLoaded } from '../data/apiHooks';
-import NoResults from '../posts/NoResults';
+import SearchInfo from '@src/components/SearchInfo';
+import { useIsCourseConfigLoaded } from '@src/discussions/data/apiHooks';
+import NoResults from '@src/discussions/posts/NoResults';
 import { useLearners } from './data/apiHooks';
 import { useLearnersContext } from './data/LearnersContext';
 import { LearnerCard, LearnerFilterBar } from './learner';

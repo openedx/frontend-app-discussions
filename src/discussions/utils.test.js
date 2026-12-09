@@ -1,9 +1,9 @@
 import { getSiteConfig, mergeAppConfig, resolveRouteByRole } from '@openedx/frontend-base';
 import { renderHook } from '@testing-library/react';
 
-import { appId, discussionsRole, learningRole } from '../constants';
-import { createTestQueryClient } from '../tests/queryClient';
-import { createWrapper } from '../tests/render';
+import { appId, discussionsRole, learningRole } from '@src/constants';
+import { createTestQueryClient } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
 import {
   handleKeyDown, isProfileImageEnabled, postMessageToParent, useMainAppUrl,
 } from './utils';

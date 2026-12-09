@@ -4,12 +4,12 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { camelCaseObject } from '@openedx/frontend-base';
 
-import { useCourseMetadata } from '../../components/NavigationBar/data/apiHooks';
-import { appId } from '../../constants';
-import { DiscussionProvider } from '../../data/constants';
-import { referenceDataDefaults } from '../../data/queryClient';
-import DiscussionContext from '../common/context';
-import { isCourseStatusValid } from '../utils';
+import { useCourseMetadata } from '@src/components/NavigationBar/data/apiHooks';
+import { appId } from '@src/constants';
+import { DiscussionProvider } from '@src/data/constants';
+import { referenceDataDefaults } from '@src/data/queryClient';
+import DiscussionContext from '@src/discussions/common/context';
+import { isCourseStatusValid } from '@src/discussions/utils';
 import { getDiscussionsConfig, getDiscussionsSettings } from './api';
 
 // What components read until the config has loaded (or when it fails).

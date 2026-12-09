@@ -5,12 +5,12 @@ import { Link } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { Routes } from '../../../data/constants';
-import DiscussionContext from '../../common/context';
-import { discussionsPath } from '../../utils';
-import { getTopicsById, useCourseTopics } from '../data/apiHooks';
-import { useLegacyTopicFilter } from '../data/TopicsContext';
-import messages from '../messages';
+import { Routes } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import { discussionsPath } from '@src/discussions/utils';
+import { getTopicsById, useCourseTopics } from '@src/discussions/topics/data/apiHooks';
+import { useLegacyTopicFilter } from '@src/discussions/topics/data/TopicsContext';
+import messages from '@src/discussions/topics/messages';
 import Topic from './topic/Topic';
 
 const TopicGroupBase = ({

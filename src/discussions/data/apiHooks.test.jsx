@@ -4,9 +4,9 @@ import { Factory } from 'rosie';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { courseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { createWrapper } from '../../tests/render';
+import { courseMetadataQuery } from '@src/components/NavigationBar/data/apiHooks';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
 import { getDiscussionsConfigUrl, getDiscussionsSettingsUrl } from './api';
 import {
   courseConfigQuery,

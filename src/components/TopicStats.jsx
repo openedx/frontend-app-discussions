@@ -7,8 +7,8 @@ import { HelpOutline, PostOutline, Report } from '@openedx/paragon/icons';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { useCourseConfig } from '../discussions/data/apiHooks';
-import messages from '../discussions/in-context-topics/messages';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import messages from '@src/discussions/in-context-topics/messages';
 
 const TopicStats = ({
   threadCounts,

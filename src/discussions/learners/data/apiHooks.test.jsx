@@ -4,10 +4,10 @@ import { Factory } from 'rosie';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { appId } from '../../../constants';
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { createWrapper } from '../../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
+import { appId } from '@src/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
 import { getUserProfileApiUrl, learnersApiUrl } from './api';
 import { fetchLearnersPage, learnersQuery, useLearners } from './apiHooks';
 import { useLearnersContext } from './LearnersContext';

@@ -1,6 +1,6 @@
 import { Factory } from 'rosie';
 
-import '../../../posts/data/__factories__';
+import '@src/discussions/posts/data/__factories__';
 
 Factory.define('learner')
   .sequence('id')

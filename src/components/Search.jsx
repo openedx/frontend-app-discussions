@@ -8,11 +8,11 @@ import camelCase from 'lodash/camelCase';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import DiscussionContext from '../discussions/common/context';
-import { useLearnersContext } from '../discussions/learners/data/LearnersContext';
-import { usePostsContext } from '../discussions/posts/data/PostsContext';
-import postsMessages from '../discussions/posts/post-actions-bar/messages';
-import { useTopicsContext } from '../discussions/topics/data/TopicsContext';
+import DiscussionContext from '@src/discussions/common/context';
+import { useLearnersContext } from '@src/discussions/learners/data/LearnersContext';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import postsMessages from '@src/discussions/posts/post-actions-bar/messages';
+import { useTopicsContext } from '@src/discussions/topics/data/TopicsContext';
 
 const Search = () => {
   const intl = useIntl();

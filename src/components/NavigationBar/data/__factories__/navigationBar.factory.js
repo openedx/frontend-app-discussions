@@ -1,6 +1,6 @@
 import { Factory } from 'rosie';
 
-import { getApiBaseUrl } from '../../../../data/constants';
+import { getApiBaseUrl } from '@src/data/constants';
 
 Factory.define('navigationBar')
   .attr('can_show_upgrade_sock', null, false)

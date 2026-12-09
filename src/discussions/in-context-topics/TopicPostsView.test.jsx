@@ -11,19 +11,19 @@ import { Factory } from 'rosie';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { PostActionsBar } from '../../components';
-import { Routes as ROUTES } from '../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
-import { getThreadsApiUrl } from '../posts/data/api';
+import { PostActionsBar } from '@src/components';
+import { Routes as ROUTES } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { getThreadsApiUrl } from '@src/discussions/posts/data/api';
 import { getCourseTopicsApiUrl } from './data/api';
 import { courseTopicsV3Query } from './data/apiHooks';
 import TopicPostsView from './TopicPostsView';
 import TopicsView from './TopicsView';
 
 import './data/__factories__';
-import '../posts/data/__factories__/threads.factory';
+import '@src/discussions/posts/data/__factories__/threads.factory';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const threadsApiUrl = getThreadsApiUrl();

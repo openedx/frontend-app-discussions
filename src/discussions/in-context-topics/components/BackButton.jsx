@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import messages from '../messages';
+import messages from '@src/discussions/in-context-topics/messages';
 
 const BackButton = ({
   path,

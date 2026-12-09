@@ -3,7 +3,7 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 
-import { PostsStatusFilter, ThreadOrdering, ThreadType } from '../../../data/constants';
+import { PostsStatusFilter, ThreadOrdering, ThreadType } from '@src/data/constants';
 
 export const DEFAULT_POSTS_FILTERS = {
   status: PostsStatusFilter.ALL,

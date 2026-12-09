@@ -7,9 +7,9 @@ import * as timeago from 'timeago.js';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { ThreadType } from '../../data/constants';
-import messages from '../post-comments/messages';
-import PostCommentsContext from '../post-comments/postCommentsContext';
+import { ThreadType } from '@src/data/constants';
+import messages from '@src/discussions/post-comments/messages';
+import PostCommentsContext from '@src/discussions/post-comments/postCommentsContext';
 import AuthorLabel from './AuthorLabel';
 import timeLocale from './time-locale';
 

@@ -5,10 +5,10 @@ import PropTypes from 'prop-types';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../data/apiHooks';
-import { useAccountActivationEmailStatus, useSendAccountActivationEmail } from '../posts/data/apiHooks';
-import { usePostsContext } from '../posts/data/PostsContext';
-import postMessages from '../posts/post-actions-bar/messages';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '@src/discussions/data/apiHooks';
+import { useAccountActivationEmailStatus, useSendAccountActivationEmail } from '@src/discussions/posts/data/apiHooks';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import postMessages from '@src/discussions/posts/post-actions-bar/messages';
 import { Confirmation } from '.';
 
 const withPostingRestrictions = (WrappedComponent) => {

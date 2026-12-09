@@ -2,8 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 
 import { initializeMockApp } from '@openedx/frontend-base';
 
-import { createTestQueryClient } from '../../../tests/queryClient';
-import { createWrapper } from '../../../tests/render';
+import { createTestQueryClient } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
 import {
   TopicsProvider, useInContextTopicFilter, useLegacyTopicFilter, useTopicsContext,
 } from './TopicsContext';

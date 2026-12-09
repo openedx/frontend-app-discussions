@@ -9,7 +9,7 @@ import {
 
 import { useIntl } from '@openedx/frontend-base';
 
-import messages from '../messages';
+import messages from '@src/discussions/messages';
 
 const Confirmation = ({
   isOpen,

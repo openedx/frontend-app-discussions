@@ -5,12 +5,12 @@ import { Factory } from 'rosie';
 
 import { camelCaseObject, initializeMockApp } from '@openedx/frontend-base';
 
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { renderWithProviders } from '../../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
 import PostLink from './PostLink';
 
-import '../data/__factories__';
+import '@src/discussions/posts/data/__factories__';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const postId = 'thread-1';

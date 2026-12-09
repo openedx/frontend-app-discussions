@@ -5,14 +5,14 @@ import { Button, Spinner } from '@openedx/paragon';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { ThreadType } from '../../../data/constants';
-import withPostingRestrictions from '../../common/withPostingRestrictions';
-import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../../data/apiHooks';
-import { useUserPostingEnabled } from '../../data/hooks';
-import { isLastElementOfList } from '../../utils';
-import { usePostComments } from '../data/hooks';
-import messages from '../messages';
-import PostCommentsContext from '../postCommentsContext';
+import { ThreadType } from '@src/data/constants';
+import withPostingRestrictions from '@src/discussions/common/withPostingRestrictions';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '@src/discussions/data/apiHooks';
+import { useUserPostingEnabled } from '@src/discussions/data/hooks';
+import { isLastElementOfList } from '@src/discussions/utils';
+import { usePostComments } from '@src/discussions/post-comments/data/hooks';
+import messages from '@src/discussions/post-comments/messages';
+import PostCommentsContext from '@src/discussions/post-comments/postCommentsContext';
 import { Comment, ResponseEditor } from './comment';
 
 const CommentsView = ({ threadType, openRestrictionDialogue }) => {

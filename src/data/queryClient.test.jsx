@@ -2,8 +2,8 @@ import { logError } from '@openedx/frontend-base';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { appId } from '../constants';
-import { createTestQueryClient } from '../tests/queryClient';
+import { appId } from '@src/constants';
+import { createTestQueryClient } from '@src/tests/queryClient';
 import {
   queryDefaults, referenceDataDefaults, shouldRetryQuery, useQueryErrorLogging,
 } from './queryClient';

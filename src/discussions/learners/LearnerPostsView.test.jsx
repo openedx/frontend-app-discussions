@@ -12,15 +12,15 @@ import { Factory } from 'rosie';
 
 import { camelCaseObject, getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { getCohortsApiUrl } from '../cohorts/data/api';
-import { courseCohortsQuery } from '../cohorts/data/apiHooks';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { getCohortsApiUrl } from '@src/discussions/cohorts/data/api';
+import { courseCohortsQuery } from '@src/discussions/cohorts/data/apiHooks';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
 import { learnerPostsApiUrl } from './data/api';
 import LearnerPostsView from './LearnerPostsView';
 
-import '../cohorts/data/__factories__/cohorts.factory';
+import '@src/discussions/cohorts/data/__factories__/cohorts.factory';
 import './data/__factories__';
 
 let queryClient;

@@ -9,9 +9,9 @@ import {
   PageBanner,
 } from '@openedx/paragon';
 
-import confirmEmailSVG from '../../assets/confirm-email.svg';
-import { useCourseConfig } from '../data/apiHooks';
-import { useSendAccountActivationEmail } from '../posts/data/apiHooks';
+import confirmEmailSVG from '@src/assets/confirm-email.svg';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import { useSendAccountActivationEmail } from '@src/discussions/posts/data/apiHooks';
 import messages from './messages';
 
 const DiscussionsConfirmEmailBanner = () => {

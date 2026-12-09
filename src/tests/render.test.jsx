@@ -5,8 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { renderHook, screen } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
 
-import { appId } from '../constants';
-import DiscussionContext from '../discussions/common/context';
+import { appId } from '@src/constants';
+import DiscussionContext from '@src/discussions/common/context';
 import { createTestQueryClient, seedQueryData } from './queryClient';
 import { createWrapper, renderWithProviders } from './render';
 

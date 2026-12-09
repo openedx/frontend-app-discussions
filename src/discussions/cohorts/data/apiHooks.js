@@ -4,10 +4,10 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { camelCaseObject } from '@openedx/frontend-base';
 
-import { appId } from '../../../constants';
-import { referenceDataDefaults } from '../../../data/queryClient';
-import DiscussionContext from '../../common/context';
-import { useCourseConfig } from '../../data/apiHooks';
+import { appId } from '@src/constants';
+import { referenceDataDefaults } from '@src/data/queryClient';
+import DiscussionContext from '@src/discussions/common/context';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
 import { getCourseCohorts } from './api';
 
 export const courseCohortsQuery = (courseId) => queryOptions({

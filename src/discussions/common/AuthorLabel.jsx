@@ -8,9 +8,9 @@ import * as timeago from 'timeago.js';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { Routes } from '../../data/constants';
-import messages from '../messages';
-import { getAuthorLabel, withBasePath } from '../utils';
+import { Routes } from '@src/data/constants';
+import messages from '@src/discussions/messages';
+import { getAuthorLabel, withBasePath } from '@src/discussions/utils';
 import DiscussionContext from './context';
 import timeLocale from './time-locale';
 

@@ -8,19 +8,19 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import HTMLLoader from '../../../components/HTMLLoader';
-import { useTopicContext, useUnitSubsection } from '../../../data/apiHooks';
-import { ContentActions } from '../../../data/constants';
-import { AlertBanner, Confirmation } from '../../common';
-import DiscussionContext from '../../common/context';
-import HoverCard from '../../common/HoverCard';
-import withPostingRestrictions from '../../common/withPostingRestrictions';
+import HTMLLoader from '@src/components/HTMLLoader';
+import { useTopicContext, useUnitSubsection } from '@src/data/apiHooks';
+import { ContentActions } from '@src/data/constants';
+import { AlertBanner, Confirmation } from '@src/discussions/common';
+import DiscussionContext from '@src/discussions/common/context';
+import HoverCard from '@src/discussions/common/HoverCard';
+import withPostingRestrictions from '@src/discussions/common/withPostingRestrictions';
 import {
   useContentCreationRateLimited, useCourseConfig, useShouldShowEmailConfirmation,
-} from '../../data/apiHooks';
-import { getTopic, useCourseTopics } from '../../topics/data/apiHooks';
-import { truncatePath, useMainAppUrl } from '../../utils';
-import { useDeleteThread, useThread, useUpdateThread } from '../data/apiHooks';
+} from '@src/discussions/data/apiHooks';
+import { getTopic, useCourseTopics } from '@src/discussions/topics/data/apiHooks';
+import { truncatePath, useMainAppUrl } from '@src/discussions/utils';
+import { useDeleteThread, useThread, useUpdateThread } from '@src/discussions/posts/data/apiHooks';
 import ClosePostReasonModal from './ClosePostReasonModal';
 import messages from './messages';
 import PostFooter from './PostFooter';

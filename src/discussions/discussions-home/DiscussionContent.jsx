@@ -3,13 +3,13 @@ import React, { lazy, Suspense } from 'react';
 import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
 import { Route, Routes } from 'react-router-dom';
 
-import Spinner from '../../components/Spinner';
-import { Routes as ROUTES } from '../../data/constants';
-import { useCourseConfig } from '../data/apiHooks';
-import { usePostsContext } from '../posts/data/PostsContext';
+import Spinner from '@src/components/Spinner';
+import { Routes as ROUTES } from '@src/data/constants';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
 
-const PostEditor = lazy(() => import('../posts/post-editor/PostEditor'));
-const PostCommentsView = lazy(() => import('../post-comments/PostCommentsView'));
+const PostEditor = lazy(() => import('@src/discussions/posts/post-editor/PostEditor'));
+const PostCommentsView = lazy(() => import('@src/discussions/post-comments/PostCommentsView'));
 
 const DiscussionContent = () => {
   const { postEditorVisible } = usePostsContext();

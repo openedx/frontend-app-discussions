@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import messages from '../messages';
+import messages from '@src/discussions/in-context-topics/messages';
 import Topic, { topicShape } from './Topic';
 
 const ArchivedBaseGroup = ({

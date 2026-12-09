@@ -5,7 +5,7 @@ import { Alert } from '@openedx/paragon';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import messages from '../post-comments/messages';
+import messages from '@src/discussions/post-comments/messages';
 import AuthorLabel from './AuthorLabel';
 
 const AlertBar = ({

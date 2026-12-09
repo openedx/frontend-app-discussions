@@ -7,10 +7,10 @@ import MockAdapter from 'axios-mock-adapter';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
-import { usePostsContext } from '../posts/data/PostsContext';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
 import withPostingRestrictions from './withPostingRestrictions';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';

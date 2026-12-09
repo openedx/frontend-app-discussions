@@ -4,9 +4,9 @@ import { Factory } from 'rosie';
 
 import { camelCaseObject, getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { appId } from '../../../constants';
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { createWrapper } from '../../../tests/render';
+import { appId } from '@src/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
 import { getCourseTopicsApiUrl } from './api';
 import {
   courseTopicsV3Query,

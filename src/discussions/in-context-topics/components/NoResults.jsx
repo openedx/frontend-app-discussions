@@ -2,8 +2,8 @@ import React from 'react';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { useCourseTopicsV3 } from '../data/apiHooks';
-import messages from '../messages';
+import { useCourseTopicsV3 } from '@src/discussions/in-context-topics/data/apiHooks';
+import messages from '@src/discussions/in-context-topics/messages';
 
 const NoResults = () => {
   const intl = useIntl();

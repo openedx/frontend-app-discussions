@@ -2,10 +2,10 @@ import { act, fireEvent, screen } from '@testing-library/react';
 
 import { initializeMockApp } from '@openedx/frontend-base';
 
-import { useLearnersContext } from '../discussions/learners/data/LearnersContext';
-import { usePostsContext } from '../discussions/posts/data/PostsContext';
-import { useTopicsContext } from '../discussions/topics/data/TopicsContext';
-import { renderWithProviders } from '../tests/render';
+import { useLearnersContext } from '@src/discussions/learners/data/LearnersContext';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import { useTopicsContext } from '@src/discussions/topics/data/TopicsContext';
+import { renderWithProviders } from '@src/tests/render';
 import Search from './Search';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';

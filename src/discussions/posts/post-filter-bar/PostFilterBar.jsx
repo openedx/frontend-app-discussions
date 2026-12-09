@@ -15,11 +15,11 @@ import { sendTrackEvent, useIntl } from '@openedx/frontend-base';
 import {
   PostsStatusFilter,
   ThreadOrdering, ThreadType,
-} from '../../../data/constants';
-import { useCourseCohorts } from '../../cohorts/data/apiHooks';
-import DiscussionContext from '../../common/context';
-import { useCourseConfig } from '../../data/apiHooks';
-import { usePostsContext } from '../data/PostsContext';
+} from '@src/data/constants';
+import { useCourseCohorts } from '@src/discussions/cohorts/data/apiHooks';
+import DiscussionContext from '@src/discussions/common/context';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
 import messages from './messages';
 
 export const ActionItem = React.memo(({

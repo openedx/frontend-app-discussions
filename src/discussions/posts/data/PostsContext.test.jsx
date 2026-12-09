@@ -4,9 +4,9 @@ import { act, renderHook } from '@testing-library/react';
 
 import { initializeMockApp } from '@openedx/frontend-base';
 
-import { PostsStatusFilter, ThreadOrdering, ThreadType } from '../../../data/constants';
-import { createTestQueryClient } from '../../../tests/queryClient';
-import { createWrapper } from '../../../tests/render';
+import { PostsStatusFilter, ThreadOrdering, ThreadType } from '@src/data/constants';
+import { createTestQueryClient } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
 import {
   areThreadsFiltered,
   DEFAULT_POSTS_FILTERS,

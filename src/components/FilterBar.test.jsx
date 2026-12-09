@@ -4,14 +4,14 @@ import { Factory } from 'rosie';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { PostsStatusFilter, ThreadOrdering, ThreadType } from '../data/constants';
-import { getCohortsApiUrl } from '../discussions/cohorts/data/api';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../discussions/data/apiHooks';
-import { createTestQueryClient, seedQueryData } from '../tests/queryClient';
-import { renderWithProviders } from '../tests/render';
+import { PostsStatusFilter, ThreadOrdering, ThreadType } from '@src/data/constants';
+import { getCohortsApiUrl } from '@src/discussions/cohorts/data/api';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
 import FilterBar from './FilterBar';
 
-import '../discussions/cohorts/data/__factories__';
+import '@src/discussions/cohorts/data/__factories__';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 let axiosMock;

@@ -1,4 +1,4 @@
-export { default as PostActionsBar } from '../discussions/posts/post-actions-bar/PostActionsBar';
+export { default as PostActionsBar } from '@src/discussions/posts/post-actions-bar/PostActionsBar';
 export { default as Search } from './Search';
 export { default as Spinner } from './Spinner';
 export { default as TinyMCEEditor } from './TinyMCEEditor';

@@ -5,9 +5,9 @@ import { act } from 'react-dom/test-utils';
 
 import { initializeMockApp } from '@openedx/frontend-base';
 
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { renderWithProviders } from '../../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
 import LearnerFooter from './LearnerFooter';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';

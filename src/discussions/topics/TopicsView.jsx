@@ -2,10 +2,10 @@ import { useCallback, useMemo } from 'react';
 
 import { useParams } from 'react-router-dom';
 
-import SearchInfo from '../../components/SearchInfo';
-import { useCourseConfig } from '../data/apiHooks';
-import NoResults from '../posts/NoResults';
-import { handleKeyDown } from '../utils';
+import SearchInfo from '@src/components/SearchInfo';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import NoResults from '@src/discussions/posts/NoResults';
+import { handleKeyDown } from '@src/discussions/utils';
 import { getNonCoursewareTopics, useCourseTopics } from './data/apiHooks';
 import { useLegacyTopicFilter, useTopicsContext } from './data/TopicsContext';
 import LegacyTopicGroup from './topic-group/LegacyTopicGroup';

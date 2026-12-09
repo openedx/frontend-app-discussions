@@ -1,4 +1,4 @@
-import { DiscussionsHome } from '../discussions';
+import { DiscussionsHome } from '@src/discussions';
 
 // The chromeless page Learning's auxiliary sidebar embeds.
 const DiscussionsSidebarPage = () => (

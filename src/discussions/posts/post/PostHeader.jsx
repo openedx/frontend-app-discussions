@@ -7,11 +7,11 @@ import classNames from 'classnames';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { AvatarOutlineAndLabelColors, ThreadType } from '../../../data/constants';
-import { AuthorLabel } from '../../common';
-import { useAlertBannerVisible } from '../../data/hooks';
-import { isProfileImageEnabled } from '../../utils';
-import { useAuthorAvatar } from '../data/apiHooks';
+import { AvatarOutlineAndLabelColors, ThreadType } from '@src/data/constants';
+import { AuthorLabel } from '@src/discussions/common';
+import { useAlertBannerVisible } from '@src/discussions/data/hooks';
+import { isProfileImageEnabled } from '@src/discussions/utils';
+import { useAuthorAvatar } from '@src/discussions/posts/data/apiHooks';
 import messages from './messages';
 
 export const PostAvatar = React.memo(({

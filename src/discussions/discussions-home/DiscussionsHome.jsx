@@ -8,24 +8,24 @@ import {
   Route, Routes, useLocation, useResolvedPath,
 } from 'react-router-dom';
 
-import { Spinner } from '../../components';
-import { useCourseMetadata } from '../../components/NavigationBar/data/apiHooks';
-import { ALL_ROUTES, DiscussionProvider, Routes as ROUTES } from '../../data/constants';
-import DiscussionContext from '../common/context';
-import ContentUnavailable from '../content-unavailable/ContentUnavailable';
-import { useCourseConfig, useIsUserLearner } from '../data/apiHooks';
-import { useDiscussionsData, useIsOnTablet, useSidebarVisible } from '../data/hooks';
-import { EmptyLearners, EmptyTopics } from '../empty-posts';
-import EmptyPosts from '../empty-posts/EmptyPosts';
-import { EmptyTopic as InContextEmptyTopics } from '../in-context-topics/components';
-import messages from '../messages';
-import { usePostsContext } from '../posts/data/PostsContext';
-import { isCourseStatusValid, matchDiscussionsPath } from '../utils';
+import { Spinner } from '@src/components';
+import { useCourseMetadata } from '@src/components/NavigationBar/data/apiHooks';
+import { ALL_ROUTES, DiscussionProvider, Routes as ROUTES } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import ContentUnavailable from '@src/discussions/content-unavailable/ContentUnavailable';
+import { useCourseConfig, useIsUserLearner } from '@src/discussions/data/apiHooks';
+import { useDiscussionsData, useIsOnTablet, useSidebarVisible } from '@src/discussions/data/hooks';
+import { EmptyLearners, EmptyTopics } from '@src/discussions/empty-posts';
+import EmptyPosts from '@src/discussions/empty-posts/EmptyPosts';
+import { EmptyTopic as InContextEmptyTopics } from '@src/discussions/in-context-topics/components';
+import messages from '@src/discussions/messages';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import { isCourseStatusValid, matchDiscussionsPath } from '@src/discussions/utils';
 
-const PostActionsBar = lazy(() => import('../posts/post-actions-bar/PostActionsBar'));
-const LegacyBreadcrumbMenu = lazy(() => import('../navigation/breadcrumb-menu/LegacyBreadcrumbMenu'));
-const NavigationBar = lazy(() => import('../navigation/navigation-bar/NavigationBar'));
-const DiscussionsProductTour = lazy(() => import('../tours/DiscussionsProductTour'));
+const PostActionsBar = lazy(() => import('@src/discussions/posts/post-actions-bar/PostActionsBar'));
+const LegacyBreadcrumbMenu = lazy(() => import('@src/discussions/navigation/breadcrumb-menu/LegacyBreadcrumbMenu'));
+const NavigationBar = lazy(() => import('@src/discussions/navigation/navigation-bar/NavigationBar'));
+const DiscussionsProductTour = lazy(() => import('@src/discussions/tours/DiscussionsProductTour'));
 const DiscussionsRestrictionBanner = lazy(() => import('./DiscussionsRestrictionBanner'));
 const DiscussionContent = lazy(() => import('./DiscussionContent'));
 const DiscussionSidebar = lazy(() => import('./DiscussionSidebar'));

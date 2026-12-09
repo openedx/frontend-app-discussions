@@ -2,9 +2,9 @@ import { screen } from '@testing-library/react';
 
 import { initializeMockApp } from '@openedx/frontend-base';
 
-import { courseConfigQuery, DEFAULT_CONFIG } from '../discussions/data/apiHooks';
-import { createTestQueryClient, seedQueryData } from '../tests/queryClient';
-import { renderWithProviders } from '../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
 import TopicStats from './TopicStats';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';

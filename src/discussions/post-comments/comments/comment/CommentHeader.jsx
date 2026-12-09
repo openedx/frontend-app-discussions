@@ -4,11 +4,11 @@ import PropTypes from 'prop-types';
 import { Avatar } from '@openedx/paragon';
 import classNames from 'classnames';
 
-import { AvatarOutlineAndLabelColors } from '../../../../data/constants';
-import { AuthorLabel } from '../../../common';
-import { useAlertBannerVisible } from '../../../data/hooks';
-import { useAuthorAvatar } from '../../../posts/data/apiHooks';
-import { isProfileImageEnabled } from '../../../utils';
+import { AvatarOutlineAndLabelColors } from '@src/data/constants';
+import { AuthorLabel } from '@src/discussions/common';
+import { useAlertBannerVisible } from '@src/discussions/data/hooks';
+import { useAuthorAvatar } from '@src/discussions/posts/data/apiHooks';
+import { isProfileImageEnabled } from '@src/discussions/utils';
 
 const CommentHeader = ({
   author,

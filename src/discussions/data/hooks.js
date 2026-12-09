@@ -7,21 +7,21 @@ import { getAuthenticatedUser, SiteContext, useIntl } from '@openedx/frontend-ba
 import { breakpoints, useWindowSize } from '@openedx/paragon';
 import { useLocation } from 'react-router-dom';
 
-import { useCourseMetadata, useCourseMetadataQuery } from '../../components/NavigationBar/data/apiHooks';
-import { LOADED } from '../../components/NavigationBar/data/constants';
-import { useCourseBlocksQuery, useTopicsUnderCategory } from '../../data/apiHooks';
-import { ContentActions, Routes } from '../../data/constants';
-import DiscussionContext from '../common/context';
-import { useCourseTopicsV3Query } from '../in-context-topics/data/apiHooks';
-import PostCommentsContext from '../post-comments/postCommentsContext';
-import { useCurrentThreadList } from '../posts/data/apiHooks';
-import { usePostsContext } from '../posts/data/PostsContext';
-import { useCourseTopics, useCourseTopicsQuery } from '../topics/data/apiHooks';
-import tourCheckpoints from '../tours/constants';
-import { useDiscussionTours, useDismissTour } from '../tours/data/apiHooks';
-import { useToursContext } from '../tours/data/ToursContext';
-import messages from '../tours/messages';
-import { checkPermissions, matchDiscussionsPath, useDiscussionsMatch } from '../utils';
+import { useCourseMetadata, useCourseMetadataQuery } from '@src/components/NavigationBar/data/apiHooks';
+import { LOADED } from '@src/components/NavigationBar/data/constants';
+import { useCourseBlocksQuery, useTopicsUnderCategory } from '@src/data/apiHooks';
+import { ContentActions, Routes } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import { useCourseTopicsV3Query } from '@src/discussions/in-context-topics/data/apiHooks';
+import PostCommentsContext from '@src/discussions/post-comments/postCommentsContext';
+import { useCurrentThreadList } from '@src/discussions/posts/data/apiHooks';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import { useCourseTopics, useCourseTopicsQuery } from '@src/discussions/topics/data/apiHooks';
+import tourCheckpoints from '@src/discussions/tours/constants';
+import { useDiscussionTours, useDismissTour } from '@src/discussions/tours/data/apiHooks';
+import { useToursContext } from '@src/discussions/tours/data/ToursContext';
+import messages from '@src/discussions/tours/messages';
+import { checkPermissions, matchDiscussionsPath, useDiscussionsMatch } from '@src/discussions/utils';
 import { useCourseConfig, useCourseConfigQuery, useIsUserLearner } from './apiHooks';
 
 export function useTotalTopicThreadCount() {

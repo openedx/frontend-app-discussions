@@ -6,17 +6,17 @@ import * as timeago from 'timeago.js';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import HTMLLoader from '../../../../components/HTMLLoader';
-import { AvatarOutlineAndLabelColors, ContentActions } from '../../../../data/constants';
+import HTMLLoader from '@src/components/HTMLLoader';
+import { AvatarOutlineAndLabelColors, ContentActions } from '@src/data/constants';
 import {
   ActionsDropdown, AlertBanner, AuthorLabel, Confirmation,
-} from '../../../common';
-import timeLocale from '../../../common/time-locale';
-import { useAlertBannerVisible } from '../../../data/hooks';
-import { useAuthorAvatar } from '../../../posts/data/apiHooks';
-import { isProfileImageEnabled } from '../../../utils';
-import { useDeleteComment, useEditComment } from '../../data/apiHooks';
-import messages from '../../messages';
+} from '@src/discussions/common';
+import timeLocale from '@src/discussions/common/time-locale';
+import { useAlertBannerVisible } from '@src/discussions/data/hooks';
+import { useAuthorAvatar } from '@src/discussions/posts/data/apiHooks';
+import { isProfileImageEnabled } from '@src/discussions/utils';
+import { useDeleteComment, useEditComment } from '@src/discussions/post-comments/data/apiHooks';
+import messages from '@src/discussions/post-comments/messages';
 import CommentEditor from './CommentEditor';
 
 const Reply = ({ reply }) => {

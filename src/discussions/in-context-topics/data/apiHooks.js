@@ -3,9 +3,9 @@ import { useContext } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { reduce } from 'lodash';
 
-import { appId } from '../../../constants';
-import { referenceDataDefaults } from '../../../data/queryClient';
-import DiscussionContext from '../../common/context';
+import { appId } from '@src/constants';
+import { referenceDataDefaults } from '@src/data/queryClient';
+import DiscussionContext from '@src/discussions/common/context';
 import { getCourseTopicsV3 } from './api';
 
 export function normalizeTopicsV3(topics) {

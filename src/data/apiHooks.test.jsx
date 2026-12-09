@@ -3,10 +3,10 @@ import MockAdapter from 'axios-mock-adapter';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { courseConfigQuery, DEFAULT_CONFIG } from '../discussions/data/apiHooks';
-import { courseTopicsQuery, DEFAULT_COURSE_TOPICS } from '../discussions/topics/data/apiHooks';
-import { createTestQueryClient, seedQueryData } from '../tests/queryClient';
-import { createWrapper } from '../tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { courseTopicsQuery, DEFAULT_COURSE_TOPICS } from '@src/discussions/topics/data/apiHooks';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
 import getBlocksAPIResponse from './__factories__/blocks';
 import { getBlocksAPIURL } from './api';
 import {

@@ -12,7 +12,7 @@ import {
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { useCourseConfig } from '../../data/apiHooks';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
 import messages from './messages';
 
 const ClosePostReasonModal = ({

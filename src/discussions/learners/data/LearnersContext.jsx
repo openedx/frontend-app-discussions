@@ -5,8 +5,8 @@ import PropTypes from 'prop-types';
 
 import {
   LearnersOrdering, PostsStatusFilter, ThreadOrdering, ThreadType,
-} from '../../../data/constants';
-import { useCourseConfig } from '../../data/apiHooks';
+} from '@src/data/constants';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
 
 export const DEFAULT_LEARNER_POST_FILTER = {
   postType: ThreadType.ALL,

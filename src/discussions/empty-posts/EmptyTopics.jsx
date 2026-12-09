@@ -4,13 +4,13 @@ import propTypes from 'prop-types';
 import { useIntl } from '@openedx/frontend-base';
 import { useParams } from 'react-router-dom';
 
-import withPostingRestrictions from '../common/withPostingRestrictions';
-import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../data/apiHooks';
-import { useIsOnTablet, useTotalTopicThreadCount } from '../data/hooks';
-import messages from '../messages';
-import { usePostsContext } from '../posts/data/PostsContext';
-import postMessages from '../posts/post-actions-bar/messages';
-import { getTopic, useCourseTopics } from '../topics/data/apiHooks';
+import withPostingRestrictions from '@src/discussions/common/withPostingRestrictions';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '@src/discussions/data/apiHooks';
+import { useIsOnTablet, useTotalTopicThreadCount } from '@src/discussions/data/hooks';
+import messages from '@src/discussions/messages';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import postMessages from '@src/discussions/posts/post-actions-bar/messages';
+import { getTopic, useCourseTopics } from '@src/discussions/topics/data/apiHooks';
 import EmptyPage from './EmptyPage';
 
 const getTopicThreadCount = (topic) => (

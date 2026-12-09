@@ -7,10 +7,10 @@ import classNames from 'classnames';
 
 import { sendTrackEvent, useIntl } from '@openedx/frontend-base';
 
-import { LearnersOrdering } from '../../../data/constants';
-import { useCourseConfig } from '../../data/apiHooks';
-import { useLearnersContext, useLearnerSortedBy } from '../data/LearnersContext';
-import messages from '../messages';
+import { LearnersOrdering } from '@src/data/constants';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import { useLearnersContext, useLearnerSortedBy } from '@src/discussions/learners/data/LearnersContext';
+import messages from '@src/discussions/learners/messages';
 
 const ActionItem = React.memo(({
   id,

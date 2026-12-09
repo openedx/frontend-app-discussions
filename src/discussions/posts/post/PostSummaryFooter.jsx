@@ -12,8 +12,8 @@ import * as timeago from 'timeago.js';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import timeLocale from '../../common/time-locale';
-import { useCourseConfig } from '../../data/apiHooks';
+import timeLocale from '@src/discussions/common/time-locale';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
 import messages from './messages';
 
 const PostSummaryFooter = ({

@@ -3,7 +3,7 @@ import React from 'react';
 import { ProductTour } from '@openedx/paragon';
 import isEmpty from 'lodash/isEmpty';
 
-import { useTourConfiguration } from '../data/hooks';
+import { useTourConfiguration } from '@src/discussions/data/hooks';
 import { useDiscussionToursQuery } from './data/apiHooks';
 
 const DiscussionsProductTour = () => {

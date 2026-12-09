@@ -1,6 +1,6 @@
 import { getAuthenticatedHttpClient, getSiteConfig, snakeCaseObject } from '@openedx/frontend-base';
 
-import { ThreadType } from '../../../data/constants';
+import { ThreadType } from '@src/data/constants';
 
 export const getCommentsApiUrl = () => `${getSiteConfig().lmsBaseUrl}/api/discussion/v1/comments/`;
 

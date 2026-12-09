@@ -1,6 +1,6 @@
 import { getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
-import { getApiBaseUrl } from '../../../data/constants';
+import { getApiBaseUrl } from '@src/data/constants';
 
 export const getCourseTopicsApiUrl = () => `${getApiBaseUrl()}/api/discussion/v1/course_topics/`;
 
