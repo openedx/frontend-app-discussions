@@ -9,20 +9,20 @@ import {
   Navigate, Route, Routes,
 } from 'react-router-dom';
 
-import Spinner from '../../components/Spinner';
-import { Routes as ROUTES } from '../../data/constants';
-import DiscussionContext from '../common/context';
-import { useCourseConfig, useIsCourseConfigLoaded } from '../data/apiHooks';
+import Spinner from '@src/components/Spinner';
+import { Routes as ROUTES } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import { useCourseConfig, useIsCourseConfigLoaded } from '@src/discussions/data/apiHooks';
 import {
   useContainerSize, useIsOnDesktop, useIsOnTablet, useIsOnXLDesktop,
-} from '../data/hooks';
+} from '@src/discussions/data/hooks';
 
-const TopicPostsView = lazy(() => import('../in-context-topics/TopicPostsView'));
-const InContextTopicsView = lazy(() => import('../in-context-topics/TopicsView'));
-const LearnerPostsView = lazy(() => import('../learners/LearnerPostsView'));
-const LearnersView = lazy(() => import('../learners/LearnersView'));
-const PostsView = lazy(() => import('../posts/PostsView'));
-const LegacyTopicsView = lazy(() => import('../topics/TopicsView'));
+const TopicPostsView = lazy(() => import('@src/discussions/in-context-topics/TopicPostsView'));
+const InContextTopicsView = lazy(() => import('@src/discussions/in-context-topics/TopicsView'));
+const LearnerPostsView = lazy(() => import('@src/discussions/learners/LearnerPostsView'));
+const LearnersView = lazy(() => import('@src/discussions/learners/LearnersView'));
+const PostsView = lazy(() => import('@src/discussions/posts/PostsView'));
+const LegacyTopicsView = lazy(() => import('@src/discussions/topics/TopicsView'));
 
 const DiscussionSidebar = ({ displaySidebar, postActionBarRef }) => {
   const isOnDesktop = useIsOnDesktop();

@@ -6,11 +6,11 @@ import {
 
 import { camelCaseObject, logError } from '@openedx/frontend-base';
 
-import { queryDefaults } from '../../../data/queryClient';
-import DiscussionContext from '../../common/context';
-import { setContentCreationRateLimited } from '../../data/apiHooks';
-import { threadQuery } from '../../posts/data/apiHooks';
-import { getHttpErrorStatus } from '../../utils';
+import { queryDefaults } from '@src/data/queryClient';
+import DiscussionContext from '@src/discussions/common/context';
+import { setContentCreationRateLimited } from '@src/discussions/data/apiHooks';
+import { threadQuery } from '@src/discussions/posts/data/apiHooks';
+import { getHttpErrorStatus } from '@src/discussions/utils';
 import {
   deleteComment, getCommentResponses, getThreadComments, postComment, updateComment,
 } from './api';

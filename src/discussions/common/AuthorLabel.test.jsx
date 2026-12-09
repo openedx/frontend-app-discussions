@@ -5,10 +5,10 @@ import MockAdapter from 'axios-mock-adapter';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { createTestQueryClient } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { getDiscussionsConfigUrl, getDiscussionsSettingsUrl } from '../data/api';
-import { courseConfigQuery } from '../data/apiHooks';
+import { createTestQueryClient } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { getDiscussionsConfigUrl, getDiscussionsSettingsUrl } from '@src/discussions/data/api';
+import { courseConfigQuery } from '@src/discussions/data/apiHooks';
 import AuthorLabel from './AuthorLabel';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';

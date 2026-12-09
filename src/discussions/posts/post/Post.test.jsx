@@ -9,9 +9,9 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { createTestQueryClient } from '../../../tests/queryClient';
-import { getThreadsApiUrl } from '../data/api';
-import { threadKeys } from '../data/apiHooks';
+import { createTestQueryClient } from '@src/tests/queryClient';
+import { getThreadsApiUrl } from '@src/discussions/posts/data/api';
+import { threadKeys } from '@src/discussions/posts/data/apiHooks';
 import Post from './Post';
 
 const mockNavigate = jest.fn();
@@ -45,7 +45,7 @@ jest.mock('@openedx/paragon', () => {
   };
 });
 
-jest.mock('../../common', () => {
+jest.mock('@src/discussions/common', () => {
   // eslint-disable-next-line global-require
   const PropTypes = require('prop-types');
 
@@ -77,11 +77,11 @@ jest.mock('../../common', () => {
 jest.mock('./PostHeader', () => function MockPostHeader() { return <div>PostHeader</div>; });
 jest.mock('./PostFooter', () => function MockPostFooter() { return <div>PostFooter</div>; });
 jest.mock('./ClosePostReasonModal', () => function MockCloseModal() { return <div />; });
-jest.mock('../../../components/HTMLLoader', () => function MockLoader() { return <div>Body Content</div>; });
+jest.mock('@src/components/HTMLLoader', () => function MockLoader() { return <div>Body Content</div>; });
 
-jest.mock('../../common/HoverCard', () => {
+jest.mock('@src/discussions/common/HoverCard', () => {
   // eslint-disable-next-line global-require
-  const { ContentActions } = require('../../../data/constants');
+  const { ContentActions } = require('@src/data/constants');
   // eslint-disable-next-line global-require
   const PropTypes = require('prop-types');
 
@@ -136,7 +136,7 @@ describe('Post Component - Delete/Report Confirmation', () => {
 
   const renderPost = () => {
     // eslint-disable-next-line global-require
-    const DiscussionContext = require('../../common/context').default;
+    const DiscussionContext = require('@src/discussions/common/context').default;
 
     // A router: `Post` builds its links to the main app with `useHref`.
     return render(

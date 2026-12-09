@@ -1,4 +1,4 @@
-import { DiscussionProvider } from '../../data/constants';
+import { DiscussionProvider } from '@src/data/constants';
 import countFilteredTopics from './utils';
 
 const courseTopics = {

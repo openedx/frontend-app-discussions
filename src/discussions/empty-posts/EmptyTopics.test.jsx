@@ -6,16 +6,16 @@ import { Context as ResponsiveContext } from 'react-responsive';
 import { Route, Routes } from 'react-router-dom';
 import { Factory } from 'rosie';
 
-import { getApiBaseUrl, Routes as ROUTES } from '../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
-import messages from '../messages';
-import { usePostsContext } from '../posts/data/PostsContext';
-import { courseTopicsQuery } from '../topics/data/apiHooks';
+import { getApiBaseUrl, Routes as ROUTES } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import messages from '@src/discussions/messages';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import { courseTopicsQuery } from '@src/discussions/topics/data/apiHooks';
 import EmptyTopics from './EmptyTopics';
 
-import '../topics/data/__factories__';
+import '@src/discussions/topics/data/__factories__';
 
 let queryClient;
 const courseId = 'course-v1:edX+DemoX+Demo_Course';

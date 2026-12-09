@@ -4,9 +4,9 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
 import { camelCaseObject, snakeCaseObject } from '@openedx/frontend-base';
 
-import { appId } from '../../../constants';
-import { queryDefaults } from '../../../data/queryClient';
-import DiscussionContext from '../../common/context';
+import { appId } from '@src/constants';
+import { queryDefaults } from '@src/data/queryClient';
+import DiscussionContext from '@src/discussions/common/context';
 import { getLearners, getUserProfiles } from './api';
 import { useLearnersContext, useLearnerSortedBy } from './LearnersContext';
 

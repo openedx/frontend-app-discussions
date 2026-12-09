@@ -2,10 +2,10 @@ import { act, renderHook } from '@testing-library/react';
 
 import { initializeMockApp } from '@openedx/frontend-base';
 
-import { LearnersOrdering } from '../../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { createWrapper } from '../../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
+import { LearnersOrdering } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
 import {
   DEFAULT_LEARNER_POST_FILTER, useLearnersContext, useLearnerSortedBy,
 } from './LearnersContext';

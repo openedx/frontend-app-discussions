@@ -8,12 +8,12 @@ import { Link, useParams } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { Routes } from '../../../../data/constants';
-import DiscussionContext from '../../../common/context';
-import { useCourseConfig } from '../../../data/apiHooks';
-import { discussionsPath } from '../../../utils';
-import { getTopic, useCourseTopics } from '../../data/apiHooks';
-import messages from '../../messages';
+import { Routes } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import { discussionsPath } from '@src/discussions/utils';
+import { getTopic, useCourseTopics } from '@src/discussions/topics/data/apiHooks';
+import messages from '@src/discussions/topics/messages';
 
 const Topic = ({ topicId, showDivider, index }) => {
   const intl = useIntl();

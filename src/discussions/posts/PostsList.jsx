@@ -5,9 +5,9 @@ import { Button, Spinner } from '@openedx/paragon';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { ThreadOrdering } from '../../data/constants';
-import DiscussionContext from '../common/context';
-import messages from '../messages';
+import { ThreadOrdering } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import messages from '@src/discussions/messages';
 import {
   sortPinnedFirst, useCurrentThreadList, useThread, withDirectLinkThread,
 } from './data/apiHooks';

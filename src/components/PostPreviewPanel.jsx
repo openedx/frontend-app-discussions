@@ -6,7 +6,7 @@ import { Close } from '@openedx/paragon/icons';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import messages from '../discussions/posts/post-editor/messages';
+import messages from '@src/discussions/posts/post-editor/messages';
 import HTMLLoader from './HTMLLoader';
 
 const PostPreviewPanel = ({

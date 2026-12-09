@@ -6,11 +6,11 @@ import { Link, useParams } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import TopicStats from '../../../components/TopicStats';
-import { Routes } from '../../../data/constants';
-import DiscussionContext from '../../common/context';
-import { discussionsPath } from '../../utils';
-import messages from '../messages';
+import TopicStats from '@src/components/TopicStats';
+import { Routes } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import { discussionsPath } from '@src/discussions/utils';
+import messages from '@src/discussions/in-context-topics/messages';
 import { topicShape } from './Topic';
 
 const SectionBaseGroup = ({

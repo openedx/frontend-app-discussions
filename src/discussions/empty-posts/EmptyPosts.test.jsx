@@ -4,15 +4,15 @@ import MockAdapter from 'axios-mock-adapter';
 import { Context as ResponsiveContext } from 'react-responsive';
 import { Factory } from 'rosie';
 
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
-import { learnerPostsApiUrl } from '../learners/data/api';
-import messages from '../messages';
-import { useCurrentThreadList } from '../posts/data/apiHooks';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { learnerPostsApiUrl } from '@src/discussions/learners/data/api';
+import messages from '@src/discussions/messages';
+import { useCurrentThreadList } from '@src/discussions/posts/data/apiHooks';
 import EmptyPosts from './EmptyPosts';
 
-import '../posts/data/__factories__';
+import '@src/discussions/posts/data/__factories__';
 
 let queryClient;
 let axiosMock;

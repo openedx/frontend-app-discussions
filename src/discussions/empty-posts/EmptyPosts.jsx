@@ -3,13 +3,13 @@ import propTypes from 'prop-types';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import withPostingRestrictions from '../common/withPostingRestrictions';
-import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../data/apiHooks';
-import { useIsOnTablet } from '../data/hooks';
-import messages from '../messages';
-import { useCurrentThreadList } from '../posts/data/apiHooks';
-import { usePostsContext } from '../posts/data/PostsContext';
-import postMessages from '../posts/post-actions-bar/messages';
+import withPostingRestrictions from '@src/discussions/common/withPostingRestrictions';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '@src/discussions/data/apiHooks';
+import { useIsOnTablet } from '@src/discussions/data/hooks';
+import messages from '@src/discussions/messages';
+import { useCurrentThreadList } from '@src/discussions/posts/data/apiHooks';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import postMessages from '@src/discussions/posts/post-actions-bar/messages';
 import EmptyPage from './EmptyPage';
 
 const EmptyPosts = ({ subTitleMessage, openRestrictionDialogue }) => {

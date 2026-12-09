@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-import { useQueryErrorLogging } from '../data/queryClient';
+import { useQueryErrorLogging } from '@src/data/queryClient';
 import { LearnersProvider } from './learners/data/LearnersContext';
 import { CommentsProvider } from './post-comments/data/CommentsContext';
 import { DraftsProvider } from './post-comments/data/DraftsContext';

@@ -12,10 +12,10 @@ import { useIntl } from '@openedx/frontend-base';
 import {
   PostsStatusFilter,
   ThreadOrdering, ThreadType,
-} from '../data/constants';
-import { useCourseCohorts } from '../discussions/cohorts/data/apiHooks';
-import messages from '../discussions/posts/post-filter-bar/messages';
-import { ActionItem } from '../discussions/posts/post-filter-bar/PostFilterBar';
+} from '@src/data/constants';
+import { useCourseCohorts } from '@src/discussions/cohorts/data/apiHooks';
+import messages from '@src/discussions/posts/post-filter-bar/messages';
+import { ActionItem } from '@src/discussions/posts/post-filter-bar/PostFilterBar';
 
 const FilterBar = ({
   filters,

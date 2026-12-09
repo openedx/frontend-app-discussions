@@ -1,10 +1,10 @@
 import { initializeMockApp } from '@openedx/frontend-base';
 import { screen } from '@testing-library/react';
 
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
-import messages from '../messages';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import messages from '@src/discussions/messages';
 import DiscussionsRestrictionBanner from './DiscussionsRestrictionBanner';
 
 let container;

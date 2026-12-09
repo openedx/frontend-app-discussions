@@ -7,9 +7,9 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { sendTrackEvent } from '@openedx/frontend-base';
 
-import DiscussionContext from '../../common/context';
-import { useMarkThreadAsRead, useThread } from '../../posts/data/apiHooks';
-import { filterPosts } from '../../utils';
+import DiscussionContext from '@src/discussions/common/context';
+import { useMarkThreadAsRead, useThread } from '@src/discussions/posts/data/apiHooks';
+import { filterPosts } from '@src/discussions/utils';
 import { threadCommentsQuery, useThreadComments } from './apiHooks';
 import { useCommentsContext } from './CommentsContext';
 import { useDraftsContext } from './DraftsContext';

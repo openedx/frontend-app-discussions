@@ -11,10 +11,10 @@ import classNames from 'classnames';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { ThreadType } from '../../data/constants';
-import { useHasLikePermission, useUserPostingEnabled } from '../data/hooks';
-import PostCommentsContext from '../post-comments/postCommentsContext';
-import messages from '../posts/post/messages';
+import { ThreadType } from '@src/data/constants';
+import { useHasLikePermission, useUserPostingEnabled } from '@src/discussions/data/hooks';
+import PostCommentsContext from '@src/discussions/post-comments/postCommentsContext';
+import messages from '@src/discussions/posts/post/messages';
 import ActionsDropdown from './ActionsDropdown';
 import DiscussionContext from './context';
 

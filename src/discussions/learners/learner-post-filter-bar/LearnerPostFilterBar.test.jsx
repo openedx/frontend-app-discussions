@@ -8,11 +8,11 @@ import {
 
 import { initializeMockApp } from '@openedx/frontend-base';
 
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { renderWithProviders } from '../../../tests/render';
-import { courseCohortsQuery } from '../../cohorts/data/apiHooks';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
-import { DEFAULT_LEARNER_POST_FILTER, useLearnersContext } from '../data/LearnersContext';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseCohortsQuery } from '@src/discussions/cohorts/data/apiHooks';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { DEFAULT_LEARNER_POST_FILTER, useLearnersContext } from '@src/discussions/learners/data/LearnersContext';
 import LearnerPostFilterBar from './LearnerPostFilterBar';
 
 const username = 'abc123';

@@ -3,10 +3,10 @@ import { useCallback, useContext } from 'react';
 import { camelCaseObject, SiteContext } from '@openedx/frontend-base';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
-import { appId } from '../constants';
-import DiscussionContext from '../discussions/common/context';
-import { useCourseConfig } from '../discussions/data/apiHooks';
-import { useCourseTopics } from '../discussions/topics/data/apiHooks';
+import { appId } from '@src/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import { useCourseTopics } from '@src/discussions/topics/data/apiHooks';
 import { getCourseBlocks } from './api';
 import { DiscussionProvider } from './constants';
 import { referenceDataDefaults } from './queryClient';

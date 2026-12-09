@@ -4,9 +4,9 @@ import PropTypes from 'prop-types';
 import capitalize from 'lodash/capitalize';
 import { Link } from 'react-router-dom';
 
-import { Routes } from '../../../data/constants';
-import DiscussionContext from '../../common/context';
-import { discussionsPath } from '../../utils';
+import { Routes } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import { discussionsPath } from '@src/discussions/utils';
 import LearnerAvatar from './LearnerAvatar';
 import LearnerFooter from './LearnerFooter';
 import learnerShape from './proptypes';

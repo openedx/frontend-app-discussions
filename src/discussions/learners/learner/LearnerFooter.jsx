@@ -8,8 +8,8 @@ import {
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { useCourseConfig } from '../../data/apiHooks';
-import messages from '../messages';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import messages from '@src/discussions/learners/messages';
 
 const LearnerFooter = ({
   inactiveFlags, activeFlags, threads, responses, replies, username,

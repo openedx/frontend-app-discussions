@@ -8,20 +8,20 @@ import classNames from 'classnames';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import HTMLLoader from '../../../../components/HTMLLoader';
-import { ContentActions, EndorsementStatus } from '../../../../data/constants';
-import { AlertBanner, Confirmation, EndorsedAlertBanner } from '../../../common';
-import HoverCard from '../../../common/HoverCard';
-import withPostingRestrictions from '../../../common/withPostingRestrictions';
-import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../../../data/apiHooks';
-import { useUserPostingEnabled } from '../../../data/hooks';
-import LikeButton from '../../../posts/post/LikeButton';
-import { useActions } from '../../../utils';
+import HTMLLoader from '@src/components/HTMLLoader';
+import { ContentActions, EndorsementStatus } from '@src/data/constants';
+import { AlertBanner, Confirmation, EndorsedAlertBanner } from '@src/discussions/common';
+import HoverCard from '@src/discussions/common/HoverCard';
+import withPostingRestrictions from '@src/discussions/common/withPostingRestrictions';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '@src/discussions/data/apiHooks';
+import { useUserPostingEnabled } from '@src/discussions/data/hooks';
+import LikeButton from '@src/discussions/posts/post/LikeButton';
+import { useActions } from '@src/discussions/utils';
 import {
   useCommentResponses, useDeleteComment, useEditComment, useEndorseComment,
-} from '../../data/apiHooks';
-import messages from '../../messages';
-import PostCommentsContext from '../../postCommentsContext';
+} from '@src/discussions/post-comments/data/apiHooks';
+import messages from '@src/discussions/post-comments/messages';
+import PostCommentsContext from '@src/discussions/post-comments/postCommentsContext';
 import CommentEditor from './CommentEditor';
 import CommentHeader from './CommentHeader';
 import Reply from './Reply';

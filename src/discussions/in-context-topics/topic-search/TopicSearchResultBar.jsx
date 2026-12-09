@@ -2,8 +2,8 @@ import { SearchField } from '@openedx/paragon';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { useTopicsContext } from '../../topics/data/TopicsContext';
-import messages from '../messages';
+import { useTopicsContext } from '@src/discussions/topics/data/TopicsContext';
+import messages from '@src/discussions/in-context-topics/messages';
 
 const TopicSearchResultBar = () => {
   const intl = useIntl();

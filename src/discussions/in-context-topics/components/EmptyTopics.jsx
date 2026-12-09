@@ -5,16 +5,16 @@ import { useParams } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import DiscussionContext from '../../common/context';
-import withPostingRestrictions from '../../common/withPostingRestrictions';
-import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '../../data/apiHooks';
-import { useIsOnTablet } from '../../data/hooks';
-import EmptyPage from '../../empty-posts/EmptyPage';
-import messages from '../../messages';
-import { messages as postMessages } from '../../posts';
-import { useCurrentThreadList } from '../../posts/data/apiHooks';
-import { usePostsContext } from '../../posts/data/PostsContext';
-import { getCourseWareThreadsCount, getTotalTopicsThreadsCount, useCourseTopicsV3 } from '../data/apiHooks';
+import DiscussionContext from '@src/discussions/common/context';
+import withPostingRestrictions from '@src/discussions/common/withPostingRestrictions';
+import { useContentCreationRateLimited, useShouldShowEmailConfirmation } from '@src/discussions/data/apiHooks';
+import { useIsOnTablet } from '@src/discussions/data/hooks';
+import EmptyPage from '@src/discussions/empty-posts/EmptyPage';
+import messages from '@src/discussions/messages';
+import { messages as postMessages } from '@src/discussions/posts';
+import { useCurrentThreadList } from '@src/discussions/posts/data/apiHooks';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import { getCourseWareThreadsCount, getTotalTopicsThreadsCount, useCourseTopicsV3 } from '@src/discussions/in-context-topics/data/apiHooks';
 
 const EmptyTopics = ({ openRestrictionDialogue }) => {
   const intl = useIntl();

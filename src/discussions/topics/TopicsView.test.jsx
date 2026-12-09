@@ -9,10 +9,10 @@ import { Factory } from 'rosie';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { getApiBaseUrl } from '../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
+import { getApiBaseUrl } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
 import { courseTopicsQuery, getCoursewareTopics, getNonCoursewareTopics } from './data/apiHooks';
 import { useTopicsContext } from './data/TopicsContext';
 import TopicsView from './TopicsView';

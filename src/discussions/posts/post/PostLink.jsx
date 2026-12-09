@@ -8,10 +8,10 @@ import { Link } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { AvatarOutlineAndLabelColors, Routes, ThreadType } from '../../../data/constants';
-import AuthorLabel from '../../common/AuthorLabel';
-import DiscussionContext from '../../common/context';
-import { discussionsPath, isPostPreviewAvailable } from '../../utils';
+import { AvatarOutlineAndLabelColors, Routes, ThreadType } from '@src/data/constants';
+import AuthorLabel from '@src/discussions/common/AuthorLabel';
+import DiscussionContext from '@src/discussions/common/context';
+import { discussionsPath, isPostPreviewAvailable } from '@src/discussions/utils';
 import messages from './messages';
 import { PostAvatar } from './PostHeader';
 import PostSummaryFooter from './PostSummaryFooter';

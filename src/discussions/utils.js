@@ -14,11 +14,11 @@ import {
   generatePath, matchPath, useHref, useLocation, useMatch,
 } from 'react-router-dom';
 
-import { DENIED, LOADED } from '../components/NavigationBar/data/constants';
-import { appId, discussionsRole, learningRole } from '../constants';
+import { DENIED, LOADED } from '@src/components/NavigationBar/data/constants';
+import { appId, discussionsRole, learningRole } from '@src/constants';
 import {
   ContentActions, Routes, ThreadType,
-} from '../data/constants';
+} from '@src/data/constants';
 import DiscussionContext from './common/context';
 import PostCommentsContext from './post-comments/postCommentsContext';
 import messages from './messages';

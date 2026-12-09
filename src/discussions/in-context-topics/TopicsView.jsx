@@ -4,11 +4,11 @@ import { Spinner } from '@openedx/paragon';
 import classNames from 'classnames';
 import isEmpty from 'lodash/isEmpty';
 
-import SearchInfo from '../../components/SearchInfo';
-import { usePostsContext } from '../posts/data/PostsContext';
-import NoResults from '../posts/NoResults';
-import { useInContextTopicFilter, useTopicsContext } from '../topics/data/TopicsContext';
-import { handleKeyDown } from '../utils';
+import SearchInfo from '@src/components/SearchInfo';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import NoResults from '@src/discussions/posts/NoResults';
+import { useInContextTopicFilter, useTopicsContext } from '@src/discussions/topics/data/TopicsContext';
+import { handleKeyDown } from '@src/discussions/utils';
 import { getFilteredTopics, useCourseTopicsV3 } from './data/apiHooks';
 import { ArchivedBaseGroup, SectionBaseGroup, Topic } from './topic';
 

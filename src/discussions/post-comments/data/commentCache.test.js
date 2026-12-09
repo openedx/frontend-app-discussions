@@ -1,4 +1,4 @@
-import { createTestQueryClient } from '../../../tests/queryClient';
+import { createTestQueryClient } from '@src/tests/queryClient';
 import {
   appendComment, commentKeys, patchComment, removeComment,
 } from './commentCache';

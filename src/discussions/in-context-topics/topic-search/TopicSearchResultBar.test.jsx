@@ -2,9 +2,9 @@ import { fireEvent, screen } from '@testing-library/react';
 
 import { initializeMockApp } from '@openedx/frontend-base';
 
-import { renderWithProviders } from '../../../tests/render';
-import { useTopicsContext } from '../../topics/data/TopicsContext';
-import messages from '../messages';
+import { renderWithProviders } from '@src/tests/render';
+import { useTopicsContext } from '@src/discussions/topics/data/TopicsContext';
+import messages from '@src/discussions/in-context-topics/messages';
 import TopicSearchResultBar from './TopicSearchResultBar';
 
 const FilterReader = () => {

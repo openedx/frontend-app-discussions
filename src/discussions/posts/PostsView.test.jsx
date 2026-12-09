@@ -8,22 +8,22 @@ import { Factory } from 'rosie';
 
 import { camelCaseObject, getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { courseBlocksQuery } from '../../data/apiHooks';
-import { getApiBaseUrl, Routes as ROUTES, ThreadType } from '../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { getCohortsApiUrl } from '../cohorts/data/api';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
-import { getCoursesApiUrl } from '../learners/data/api';
-import { courseTopicsQuery } from '../topics/data/apiHooks';
+import { courseBlocksQuery } from '@src/data/apiHooks';
+import { getApiBaseUrl, Routes as ROUTES, ThreadType } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { getCohortsApiUrl } from '@src/discussions/cohorts/data/api';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { getCoursesApiUrl } from '@src/discussions/learners/data/api';
+import { courseTopicsQuery } from '@src/discussions/topics/data/apiHooks';
 import { getThreadsApiUrl } from './data/api';
 import { threadKeys } from './data/apiHooks';
 import { PostsProvider } from './data/PostsContext';
 import { PostsView } from './index';
 
 import './data/__factories__';
-import '../cohorts/data/__factories__';
-import '../topics/data/__factories__';
+import '@src/discussions/cohorts/data/__factories__';
+import '@src/discussions/topics/data/__factories__';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
 const coursesApiUrl = getCoursesApiUrl();

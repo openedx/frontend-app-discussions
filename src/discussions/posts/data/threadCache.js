@@ -1,4 +1,4 @@
-import { appId } from '../../../constants';
+import { appId } from '@src/constants';
 
 // Defined here rather than in `apiHooks.js` so the cache helpers can use them without an
 // import cycle. `apiHooks.js` re-exports them.

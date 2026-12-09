@@ -8,13 +8,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import Spinner from '../../components/Spinner';
-import { PostsPages } from '../../data/constants';
-import DiscussionContext from '../common/context';
-import { useIsOnTablet } from '../data/hooks';
-import { EmptyPage } from '../empty-posts';
-import { Post } from '../posts';
-import { discussionsPath } from '../utils';
+import Spinner from '@src/components/Spinner';
+import { PostsPages } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import { useIsOnTablet } from '@src/discussions/data/hooks';
+import { EmptyPage } from '@src/discussions/empty-posts';
+import { Post } from '@src/discussions/posts';
+import { discussionsPath } from '@src/discussions/utils';
 import { ResponseEditor } from './comments/comment';
 import { useHasComments, usePost } from './data/hooks';
 import messages from './messages';

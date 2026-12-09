@@ -5,7 +5,7 @@ import DOMPurify from 'dompurify';
 
 import { logError } from '@openedx/frontend-base';
 
-import { useDebounce } from '../discussions/data/hooks';
+import { useDebounce } from '@src/discussions/data/hooks';
 
 const defaultSanitizeOptions = {
   USE_PROFILES: { html: true },

@@ -14,17 +14,17 @@ import camelCase from 'lodash/camelCase';
 
 import { camelCaseObject, logError, SiteContext } from '@openedx/frontend-base';
 
-import { appId } from '../../../constants';
-import { useCurrentCategoryGrouping, useTopicsUnderCategory } from '../../../data/apiHooks';
-import { PostsStatusFilter, ThreadType } from '../../../data/constants';
-import { queryDefaults } from '../../../data/queryClient';
-import DiscussionContext from '../../common/context';
+import { appId } from '@src/constants';
+import { useCurrentCategoryGrouping, useTopicsUnderCategory } from '@src/data/apiHooks';
+import { PostsStatusFilter, ThreadType } from '@src/data/constants';
+import { queryDefaults } from '@src/data/queryClient';
+import DiscussionContext from '@src/discussions/common/context';
 import {
   setContentCreationRateLimited, useCourseConfig, useIsCourseConfigLoaded,
-} from '../../data/apiHooks';
-import { getUserPosts } from '../../learners/data/api';
-import { useLearnersContext } from '../../learners/data/LearnersContext';
-import { getHttpErrorStatus } from '../../utils';
+} from '@src/discussions/data/apiHooks';
+import { getUserPosts } from '@src/discussions/learners/data/api';
+import { useLearnersContext } from '@src/discussions/learners/data/LearnersContext';
+import { getHttpErrorStatus } from '@src/discussions/utils';
 import {
   deleteThread, getThread, getThreads, postThread, sendEmailForAccountActivation, updateThread,
 } from './api';

@@ -2,10 +2,10 @@ import React from 'react';
 
 import { sendTrackEvent } from '@openedx/frontend-base';
 
-import FilterBar from '../../../components/FilterBar';
-import { PostsStatusFilter, ThreadType } from '../../../data/constants';
-import { useCourseConfig } from '../../data/apiHooks';
-import { useLearnersContext } from '../data/LearnersContext';
+import FilterBar from '@src/components/FilterBar';
+import { PostsStatusFilter, ThreadType } from '@src/data/constants';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import { useLearnersContext } from '@src/discussions/learners/data/LearnersContext';
 
 const LearnerPostFilterBar = () => {
   const {

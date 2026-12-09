@@ -2,10 +2,10 @@ import { useContext, useMemo } from 'react';
 
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
-import { appId } from '../../../constants';
-import { referenceDataDefaults } from '../../../data/queryClient';
-import DiscussionContext from '../../../discussions/common/context';
-import { getHttpErrorStatus } from '../../../discussions/utils';
+import { appId } from '@src/constants';
+import { referenceDataDefaults } from '@src/data/queryClient';
+import DiscussionContext from '@src/discussions/common/context';
+import { getHttpErrorStatus } from '@src/discussions/utils';
 import { getCourseHomeCourseMetadata } from './api';
 import {
   DENIED, FAILED, LOADED, LOADING,

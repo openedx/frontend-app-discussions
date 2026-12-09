@@ -9,10 +9,10 @@ import {
 } from '@openedx/paragon';
 import { MoreHoriz } from '@openedx/paragon/icons';
 
-import { ContentActions } from '../../data/constants';
-import { useCourseConfig } from '../data/apiHooks';
-import messages from '../messages';
-import { useActions } from '../utils';
+import { ContentActions } from '@src/data/constants';
+import { useCourseConfig } from '@src/discussions/data/apiHooks';
+import messages from '@src/discussions/messages';
+import { useActions } from '@src/discussions/utils';
 import DiscussionContext from './context';
 
 const ActionsDropdown = ({

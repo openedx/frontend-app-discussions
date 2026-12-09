@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import { Card, Form } from '@openedx/paragon';
 import classNames from 'classnames';
 
-import DiscussionContext from '../../common/context';
+import DiscussionContext from '@src/discussions/common/context';
 
 const PostTypeCard = ({
   value,

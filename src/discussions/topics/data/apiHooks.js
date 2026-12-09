@@ -4,9 +4,9 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { camelCaseObject } from '@openedx/frontend-base';
 
-import { appId } from '../../../constants';
-import { referenceDataDefaults } from '../../../data/queryClient';
-import DiscussionContext from '../../common/context';
+import { appId } from '@src/constants';
+import { referenceDataDefaults } from '@src/data/queryClient';
+import DiscussionContext from '@src/discussions/common/context';
 import { getCourseTopics } from './api';
 
 export function normaliseTopics(data) {

@@ -2,7 +2,7 @@ import MockAdapter from 'axios-mock-adapter';
 
 import { getAuthenticatedHttpClient, getSiteConfig, initializeMockApp } from '@openedx/frontend-base';
 
-import { getHttpErrorStatus } from '../../utils';
+import { getHttpErrorStatus } from '@src/discussions/utils';
 import { getCoursesApiUrl, sendEmailForAccountActivation, uploadFile } from './api';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';

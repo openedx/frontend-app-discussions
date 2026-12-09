@@ -12,25 +12,25 @@ import { Factory } from 'rosie';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { getCourseMetadataApiUrl } from '../../../components/NavigationBar/data/api';
-import { courseMetadataQuery } from '../../../components/NavigationBar/data/apiHooks';
-import { getApiBaseUrl, Routes as ROUTES } from '../../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { renderWithProviders } from '../../../tests/render';
-import { getCohortsApiUrl } from '../../cohorts/data/api';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
-import { courseTopicsQuery } from '../../topics/data/apiHooks';
-import { useToursContext } from '../../tours/data/ToursContext';
-import { getThreadsApiUrl } from '../data/api';
-import { threadQuery } from '../data/apiHooks';
-import { PostsProvider, usePostsContext } from '../data/PostsContext';
+import { getCourseMetadataApiUrl } from '@src/components/NavigationBar/data/api';
+import { courseMetadataQuery } from '@src/components/NavigationBar/data/apiHooks';
+import { getApiBaseUrl, Routes as ROUTES } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { getCohortsApiUrl } from '@src/discussions/cohorts/data/api';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { courseTopicsQuery } from '@src/discussions/topics/data/apiHooks';
+import { useToursContext } from '@src/discussions/tours/data/ToursContext';
+import { getThreadsApiUrl } from '@src/discussions/posts/data/api';
+import { threadQuery } from '@src/discussions/posts/data/apiHooks';
+import { PostsProvider, usePostsContext } from '@src/discussions/posts/data/PostsContext';
 import PostEditor from './PostEditor';
 
-import '../../cohorts/data/__factories__';
-import '../../data/__factories__';
-import '../../topics/data/__factories__';
-import '../data/__factories__';
-import '../../../components/NavigationBar/data/__factories__';
+import '@src/discussions/cohorts/data/__factories__';
+import '@src/discussions/data/__factories__';
+import '@src/discussions/topics/data/__factories__';
+import '@src/discussions/posts/data/__factories__';
+import '@src/components/NavigationBar/data/__factories__';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const topicsApiUrl = `${getApiBaseUrl()}/api/discussion/v1/course_topics/${courseId}`;

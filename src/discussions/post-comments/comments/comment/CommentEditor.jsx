@@ -10,17 +10,17 @@ import * as Yup from 'yup';
 
 import { SiteContext, useIntl } from '@openedx/frontend-base';
 
-import { TinyMCEEditor } from '../../../../components';
-import FormikErrorFeedback from '../../../../components/FormikErrorFeedback';
-import PostPreviewPanel from '../../../../components/PostPreviewPanel';
-import DiscussionContext from '../../../common/context';
-import withPostingRestrictions from '../../../common/withPostingRestrictions';
-import { useContentCreationRateLimited, useCourseConfig, useIsUserLearner } from '../../../data/apiHooks';
-import { extractContent, formikCompatibleHandler, isFormikFieldInvalid } from '../../../utils';
-import { useAddComment, useEditComment } from '../../data/apiHooks';
-import { useDraftsContext } from '../../data/DraftsContext';
-import { useDraftContent } from '../../data/hooks';
-import messages from '../../messages';
+import { TinyMCEEditor } from '@src/components';
+import FormikErrorFeedback from '@src/components/FormikErrorFeedback';
+import PostPreviewPanel from '@src/components/PostPreviewPanel';
+import DiscussionContext from '@src/discussions/common/context';
+import withPostingRestrictions from '@src/discussions/common/withPostingRestrictions';
+import { useContentCreationRateLimited, useCourseConfig, useIsUserLearner } from '@src/discussions/data/apiHooks';
+import { extractContent, formikCompatibleHandler, isFormikFieldInvalid } from '@src/discussions/utils';
+import { useAddComment, useEditComment } from '@src/discussions/post-comments/data/apiHooks';
+import { useDraftsContext } from '@src/discussions/post-comments/data/DraftsContext';
+import { useDraftContent } from '@src/discussions/post-comments/data/hooks';
+import messages from '@src/discussions/post-comments/messages';
 
 const CommentEditor = ({
   comment,

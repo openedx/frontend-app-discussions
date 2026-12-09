@@ -6,9 +6,9 @@ import { Button } from '@openedx/paragon';
 import classNames from 'classnames';
 
 import ContentUnavailableIcon from './ContentUnavailableIcon';
-import DiscussionContext from '../common/context';
-import { useIsOnTablet, useIsOnXLDesktop } from '../data/hooks';
-import messages from '../messages';
+import DiscussionContext from '@src/discussions/common/context';
+import { useIsOnTablet, useIsOnXLDesktop } from '@src/discussions/data/hooks';
+import messages from '@src/discussions/messages';
 
 const ContentUnavailable = ({ subTitleMessage }) => {
   const intl = useIntl();

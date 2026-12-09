@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 
-import SearchInfo from '../../components/SearchInfo';
-import { handleKeyDown } from '../utils';
+import SearchInfo from '@src/components/SearchInfo';
+import { handleKeyDown } from '@src/discussions/utils';
 import { useCurrentThreadList } from './data/apiHooks';
 import { usePostsContext } from './data/PostsContext';
 import PostFilterBar from './post-filter-bar/PostFilterBar';

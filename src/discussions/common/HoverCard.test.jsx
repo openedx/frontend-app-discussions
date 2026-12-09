@@ -5,16 +5,16 @@ import { Factory } from 'rosie';
 
 import { camelCaseObject, initializeMockApp } from '@openedx/frontend-base';
 
-import { ContentActions } from '../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
-import PostCommentsContext from '../post-comments/postCommentsContext';
-import { ACTIONS_LIST } from '../utils';
+import { ContentActions } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import PostCommentsContext from '@src/discussions/post-comments/postCommentsContext';
+import { ACTIONS_LIST } from '@src/discussions/utils';
 import HoverCard from './HoverCard';
 
-import '../posts/data/__factories__';
-import '../post-comments/data/__factories__';
+import '@src/discussions/posts/data/__factories__';
+import '@src/discussions/post-comments/data/__factories__';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
 const endorseIcons = ACTIONS_LIST.find(({ id }) => id === 'endorse');

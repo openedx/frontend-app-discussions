@@ -5,9 +5,9 @@ import { Search as SearchIcon } from '@openedx/paragon/icons';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import DiscussionContext from '../../common/context';
-import postsMessages from '../../posts/post-actions-bar/messages';
-import { useTopicsContext } from '../../topics/data/TopicsContext';
+import DiscussionContext from '@src/discussions/common/context';
+import postsMessages from '@src/discussions/posts/post-actions-bar/messages';
+import { useTopicsContext } from '@src/discussions/topics/data/TopicsContext';
 
 const TopicSearchBar = () => {
   const intl = useIntl();

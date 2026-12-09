@@ -4,8 +4,8 @@ import { Factory } from 'rosie';
 
 import { getAuthenticatedHttpClient, initializeMockApp } from '@openedx/frontend-base';
 
-import { createTestQueryClient } from '../../../tests/queryClient';
-import { createWrapper } from '../../../tests/render';
+import { createTestQueryClient } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
 import { getCourseMetadataApiUrl } from './api';
 import { courseMetadataQuery, useCourseMetadata, useCourseMetadataQuery } from './apiHooks';
 import {

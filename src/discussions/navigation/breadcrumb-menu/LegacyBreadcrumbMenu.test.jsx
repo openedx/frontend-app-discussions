@@ -8,14 +8,14 @@ import MockAdapter from 'axios-mock-adapter';
 import { Route, Routes } from 'react-router-dom';
 import { Factory } from 'rosie';
 
-import { getApiBaseUrl, Routes as ROUTES } from '../../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { renderWithProviders } from '../../../tests/render';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../../data/apiHooks';
-import { courseTopicsQuery } from '../../topics/data/apiHooks';
-import { LegacyBreadcrumbMenu } from '../index';
+import { getApiBaseUrl, Routes as ROUTES } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import { courseTopicsQuery } from '@src/discussions/topics/data/apiHooks';
+import { LegacyBreadcrumbMenu } from '@src/discussions/navigation/index';
 
-import '../../topics/data/__factories__';
+import '@src/discussions/topics/data/__factories__';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
 const topicsApiUrl = `${getApiBaseUrl()}/api/discussion/v1/course_topics/${courseId}`;

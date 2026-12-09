@@ -9,19 +9,19 @@ import classNames from 'classnames';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import Search from '../../../components/Search';
-import DiscussionContext from '../../common/context';
-import withPostingRestrictions from '../../common/withPostingRestrictions';
+import Search from '@src/components/Search';
+import DiscussionContext from '@src/discussions/common/context';
+import withPostingRestrictions from '@src/discussions/common/withPostingRestrictions';
 import {
   useContentCreationRateLimited,
   useCourseConfig,
   useIsCourseConfigLoaded,
   useShouldShowEmailConfirmation,
-} from '../../data/apiHooks';
-import { useUserPostingEnabled } from '../../data/hooks';
-import { TopicSearchBar as IncontextSearch } from '../../in-context-topics/topic-search';
-import { postMessageToParent } from '../../utils';
-import { usePostsContext } from '../data/PostsContext';
+} from '@src/discussions/data/apiHooks';
+import { useUserPostingEnabled } from '@src/discussions/data/hooks';
+import { TopicSearchBar as IncontextSearch } from '@src/discussions/in-context-topics/topic-search';
+import { postMessageToParent } from '@src/discussions/utils';
+import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
 import messages from './messages';
 
 import './actionBar.scss';

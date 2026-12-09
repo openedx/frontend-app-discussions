@@ -2,8 +2,8 @@ import { getAuthenticatedHttpClient, initializeMockApp, logError } from '@opened
 import { act, renderHook, waitFor } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 
-import { createTestQueryClient, seedQueryData } from '../../../tests/queryClient';
-import { createWrapper } from '../../../tests/render';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { createWrapper } from '@src/tests/render';
 import { getDiscussionTourUrl } from './api';
 import {
   discussionToursQuery, useDiscussionTours, useDiscussionToursQuery, useDismissTour,

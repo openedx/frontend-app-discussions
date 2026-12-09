@@ -4,9 +4,9 @@ import classNames from 'classnames';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { useLearnersContext } from '../learners/data/LearnersContext';
-import messages from '../messages';
-import { useInContextTopicFilter, useTopicsContext } from '../topics/data/TopicsContext';
+import { useLearnersContext } from '@src/discussions/learners/data/LearnersContext';
+import messages from '@src/discussions/messages';
+import { useInContextTopicFilter, useTopicsContext } from '@src/discussions/topics/data/TopicsContext';
 import { usePostsContext } from './data/PostsContext';
 
 const NoResults = () => {

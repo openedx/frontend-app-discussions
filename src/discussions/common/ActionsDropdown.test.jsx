@@ -9,18 +9,18 @@ import {
   camelCaseObject, getAuthenticatedHttpClient, initializeMockApp, logError, snakeCaseObject,
 } from '@openedx/frontend-base';
 
-import { ContentActions } from '../../data/constants';
-import { createTestQueryClient, seedQueryData } from '../../tests/queryClient';
-import { renderWithProviders } from '../../tests/render';
-import { getCourseConfigApiUrl } from '../data/api';
-import { courseConfigQuery, DEFAULT_CONFIG } from '../data/apiHooks';
-import messages from '../messages';
-import PostCommentsContext from '../post-comments/postCommentsContext';
-import { ACTIONS_LIST } from '../utils';
+import { ContentActions } from '@src/data/constants';
+import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
+import { renderWithProviders } from '@src/tests/render';
+import { getCourseConfigApiUrl } from '@src/discussions/data/api';
+import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
+import messages from '@src/discussions/messages';
+import PostCommentsContext from '@src/discussions/post-comments/postCommentsContext';
+import { ACTIONS_LIST } from '@src/discussions/utils';
 import ActionsDropdown from './ActionsDropdown';
 
-import '../post-comments/data/__factories__';
-import '../posts/data/__factories__';
+import '@src/discussions/post-comments/data/__factories__';
+import '@src/discussions/posts/data/__factories__';
 
 jest.mock('@openedx/frontend-base', () => ({
   ...jest.requireActual('@openedx/frontend-base'),

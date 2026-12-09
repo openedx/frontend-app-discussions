@@ -7,9 +7,9 @@ import { ExpandLess, ExpandMore } from '@openedx/paragon/icons';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { useToursContext } from '../../tours/data/ToursContext';
-import { useCommentsContext } from '../data/CommentsContext';
-import messages from '../messages';
+import { useToursContext } from '@src/discussions/tours/data/ToursContext';
+import { useCommentsContext } from '@src/discussions/post-comments/data/CommentsContext';
+import messages from '@src/discussions/post-comments/messages';
 
 const CommentSortDropdown = () => {
   const intl = useIntl();

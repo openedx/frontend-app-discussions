@@ -9,12 +9,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { Routes } from '../../data/constants';
-import DiscussionContext from '../common/context';
-import { sortPinnedFirst, useCurrentThreadList } from '../posts/data/apiHooks';
-import NoResults from '../posts/NoResults';
-import { PostLink } from '../posts/post';
-import { discussionsPath } from '../utils';
+import { Routes } from '@src/data/constants';
+import DiscussionContext from '@src/discussions/common/context';
+import { sortPinnedFirst, useCurrentThreadList } from '@src/discussions/posts/data/apiHooks';
+import NoResults from '@src/discussions/posts/NoResults';
+import { PostLink } from '@src/discussions/posts/post';
+import { discussionsPath } from '@src/discussions/utils';
 import LearnerPostFilterBar from './learner-post-filter-bar/LearnerPostFilterBar';
 import messages from './messages';
 

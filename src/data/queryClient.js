@@ -3,8 +3,8 @@ import { useEffect } from 'react';
 import { logError } from '@openedx/frontend-base';
 import { matchQuery, useQueryClient } from '@tanstack/react-query';
 
-import { appId } from '../constants';
-import { getHttpErrorStatus } from '../discussions/utils';
+import { appId } from '@src/constants';
+import { getHttpErrorStatus } from '@src/discussions/utils';
 
 // 4xx is an answer, not a failure: a 403 drives the "content unavailable" page and must show at once.
 export const shouldRetryQuery = (failureCount, error) => {
