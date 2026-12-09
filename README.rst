@@ -21,9 +21,39 @@ to write them.
 It also serves a chromeless version of the same pages, which Learning embeds in
 its in-context discussions sidebar next to a unit.
 
+*********************
+Branches and Releases
+*********************
+
+``semantic-release`` publishes this app to NPM, and its branches follow
+`OEP-10 ADR 0002`_:
+
+``master``
+  Unstable. Every merge publishes an alpha prerelease: on the ``latest``
+  dist-tag until ``stable`` first publishes, and on ``alpha`` from then on.
+  Breaking changes land here with no DEPR process and no warning, so it is not
+  supported in production. All changes, bug fixes included, target this branch
+  first.
+
+``stable``
+  Carries the newest stable major and owns the ``latest`` dist-tag. Changes
+  arrive as backports from ``master``, and no breaking change lands after
+  publication. It is cut, but has not published yet.
+
+``n.x`` and ``n.m.x``
+  Maintenance branches for majors and minors that ``stable`` has moved past.
+  Each owns the dist-tag matching its own name, so consumers select a
+  maintained line by semver range, e.g. ``"1.x"``.
+
+This repository is no longer branched or tagged for Open edX releases. It
+participates by published version instead, per `OEP-10 ADR 0003`_.
+
 The legacy micro-frontend this app replaces lives on in the ``legacy-mfe``
-branch. Open edX releases that still ship the micro-frontend are cut from
-there.
+branch, where any further ``release/RELEASENAME`` branches for it are cut, for
+as long as a supported release still ships it.
+
+.. _OEP-10 ADR 0002: https://docs.openedx.org/projects/openedx-proposals/en/latest/processes/oep-0010/decisions/0002-frontend-stable-branches.html
+.. _OEP-10 ADR 0003: https://docs.openedx.org/projects/openedx-proposals/en/latest/processes/oep-0010/decisions/0003-frontend-release-strategy.html
 
 ***************
 Getting Started
