@@ -20,7 +20,7 @@ import type { SidebarWidgetProps } from './types';
 
 import '../../style.scss';
 
-// An element's width, from its first layout on, kept up to date as it resizes.
+// An element's width, from its first layout on (`null` before it), kept up to date as it resizes.
 const useElementWidth = (ref: RefObject<HTMLElement>) => {
   const [width, setWidth] = useState<number | null>(null);
 
@@ -61,11 +61,17 @@ const SidebarContent = ({ courseId, unitId, onClose }: SidebarContentProps) => {
       <DiscussionsProviders>
         <div className="discussions-sidebar-scroll discussions-container">
           <div className="discussions-app small" ref={rootRef}>
-            <RootWidthContext.Provider value={width}>
-              <EmbeddedRouter initialPath={`/${courseId}/category/${unitId}`} toHref={toMainAppUrl}>
-                <DiscussionsHome enableInContextSidebar onClose={onClose} />
-              </EmbeddedRouter>
-            </RootWidthContext.Provider>
+            {/*
+              * The app mounts once the root is measured (still before paint), so its first render already lays itself
+              * out for the panel, and not for the window.
+              */}
+            {width !== null && (
+              <RootWidthContext.Provider value={width}>
+                <EmbeddedRouter initialPath={`/${courseId}/category/${unitId}`} toHref={toMainAppUrl}>
+                  <DiscussionsHome enableInContextSidebar onClose={onClose} />
+                </EmbeddedRouter>
+              </RootWidthContext.Provider>
+            )}
           </div>
         </div>
       </DiscussionsProviders>
