@@ -1,8 +1,6 @@
 import { useCallback, useContext, useMemo } from 'react';
 
-import {
-  getAppConfig, getSiteConfig, resolveRouteByRole,
-} from '@openedx/frontend-base';
+import { getAppConfig } from '@openedx/frontend-base';
 import {
   CheckCircle, CheckCircleOutline, Delete, Edit, InsertLink,
   Institution, Lock, LockOpen, Pin, Report, School,
@@ -10,15 +8,15 @@ import {
 } from '@openedx/paragon/icons';
 import { getIn } from 'formik';
 import { uniqBy } from 'lodash';
-import {
-  generatePath, matchPath, useHref, useLocation, useMatch,
-} from 'react-router-dom';
 
 import { DENIED, LOADED } from '@src/components/NavigationBar/data/constants';
-import { appId, discussionsRole, learningRole } from '@src/constants';
+import { appId } from '@src/constants';
 import {
   ContentActions, Routes, ThreadType,
 } from '@src/data/constants';
+import {
+  generatePath, matchPath, useLocation, useMatch,
+} from '@src/routing';
 import DiscussionContext from './common/context';
 import PostCommentsContext from './post-comments/postCommentsContext';
 import messages from './messages';
@@ -55,26 +53,6 @@ export const matchDiscussionsPath = (basePath, pattern, pathname) => (
 export function useDiscussionsMatch(pattern) {
   const { basePath } = useContext(DiscussionContext);
   return useMatch(withBasePath(basePath, pattern));
-}
-
-/**
- * An absolute URL to a page of the main app (not the sidebar), wherever this is rendered: the route the site provides
- * for the discussions role, or this app's own mount path when nothing does.  Used for the links users copy or open in
- * the top window.
- * @param {string} path A path starting at `/<course id>`.
- * @returns {string}
- */
-export function useMainAppUrl(path) {
-  const { basePath } = useContext(DiscussionContext);
-  const main = resolveRouteByRole(discussionsRole);
-  const isExternal = Boolean(main && !main.isInternal);
-  const internalBase = isExternal ? '' : (main?.url ?? basePath ?? '').replace(/\/+$/, '');
-  // `useHref` adds the site's basename.  Always called, as hooks must be.
-  const href = useHref(`${internalBase}${path}`);
-  if (isExternal) {
-    return `${main.url.replace(/\/+$/, '')}${path}`;
-  }
-  return new URL(href, window.location.origin).href;
 }
 
 /**
@@ -289,42 +267,6 @@ export const discussionsPath = (basePath, path, params) => {
   const pathname = withBasePath(basePath, generatePath(path, params));
   return (location) => ({ ...location, pathname });
 };
-
-/**
- * The origin the sidebar's parent window is expected to have: that of the route the site provides for the learning
- * role when it is external, and this page's own otherwise (Learning in the same site, or nothing providing the role).
- * @returns {string}
- */
-export const getLearningOrigin = () => {
-  const learning = resolveRouteByRole(learningRole);
-  if (learning && !learning.isInternal) {
-    return new URL(learning.url, window.location.origin).origin;
-  }
-  return window.location.origin;
-};
-
-/**
- * Helper function to make a postMessage call
- * @param {string} type message type
- * @param {object} payload data to send in message
- */
-export function postMessageToParent(type, payload = {}) {
-  if (window.parent !== window) {
-    const messageTargets = [
-      getLearningOrigin(),
-      getSiteConfig().lmsBaseUrl,
-    ];
-    messageTargets.forEach(target => {
-      window.parent.postMessage(
-        {
-          type,
-          payload,
-        },
-        target,
-      );
-    });
-  }
-}
 
 /**
  * Whether to show profile images, per the app's ENABLE_PROFILE_IMAGE config.

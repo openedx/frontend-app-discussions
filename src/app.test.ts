@@ -5,17 +5,25 @@ import {
   providesChromelessRolesId,
   providesCourseBarRolesId,
   type RoleRouteObject,
+  WidgetOperationTypes,
 } from '@openedx/frontend-base';
 
-import { discussionsApp, discussionsRoutes } from './index';
 import {
-  appId, discussionsRole, discussionsSidebarRole,
+  discussionsApp, discussionsRoutes, useDiscussionsSidebarAvailable as exportedAvailabilityCheck,
+} from './index';
+import {
+  appId,
+  auxiliarySidebarSlotId,
+  auxiliarySidebarTriggerSlotId,
+  discussionsRole,
+  discussionsSidebarWidgetId,
 } from './constants';
 import { MathJaxLoader } from './mathjax';
+import { LazyDiscussionsSidebar, LazyDiscussionsTrigger } from './widgets/InContextSidebar/app';
+import { useDiscussionsSidebarAvailable } from './widgets/InContextSidebar/data';
 
 const [main] = discussionsApp.routes ?? [];
-const [page, sidebar, index] = main.children ?? [];
-const [, sidebarIndex] = sidebar.children ?? [];
+const [page, index] = main.children ?? [];
 
 describe('discussionsApp', () => {
   it('declares the Discussions app id and its routes', () => {
@@ -24,15 +32,41 @@ describe('discussionsApp', () => {
     expect(discussionsApp.routes).toBe(discussionsRoutes);
   });
 
-  it('offers no slots', () => {
-    expect(discussionsApp.slots).toEqual([]);
+  it('puts its sidebar widget in Learning\'s two auxiliary sidebar slots, with its options', () => {
+    expect(discussionsSidebarWidgetId).toBe('org.openedx.frontend.widget.discussions.sidebar.v1');
+    expect(discussionsApp.slots).toEqual([
+      {
+        slotId: 'org.openedx.frontend.slot.learning.auxiliarySidebarTrigger.v1',
+        id: discussionsSidebarWidgetId,
+        op: WidgetOperationTypes.APPEND,
+        component: LazyDiscussionsTrigger,
+      },
+      {
+        slotId: 'org.openedx.frontend.slot.learning.auxiliarySidebar.v1',
+        id: discussionsSidebarWidgetId,
+        op: WidgetOperationTypes.APPEND,
+        component: LazyDiscussionsSidebar,
+      },
+      {
+        slotId: 'org.openedx.frontend.slot.learning.auxiliarySidebar.v1',
+        relatedId: discussionsSidebarWidgetId,
+        op: WidgetOperationTypes.OPTIONS,
+        options: { isAvailable: useDiscussionsSidebarAvailable },
+      },
+    ]);
+    expect(auxiliarySidebarTriggerSlotId).toBe('org.openedx.frontend.slot.learning.auxiliarySidebarTrigger.v1');
+    expect(auxiliarySidebarSlotId).toBe('org.openedx.frontend.slot.learning.auxiliarySidebar.v1');
   });
 
-  it('provides the main role to the course bar and the sidebar role to the chromeless list', () => {
+  it('exports the widget\'s availability check, for a site to build its own on', () => {
+    expect(exportedAvailabilityCheck).toBe(useDiscussionsSidebarAvailable);
+  });
+
+  it('provides the main role to the course bar, and no chromeless role', () => {
     expect(discussionsApp.provides).toEqual({
       [providesCourseBarRolesId]: [discussionsRole],
-      [providesChromelessRolesId]: [discussionsSidebarRole],
     });
+    expect(discussionsApp.provides?.[providesChromelessRolesId]).toBeUndefined();
   });
 
   it('loads MathJax', () => {
@@ -58,24 +92,19 @@ describe('routes', () => {
     expect((page.children ?? []).map((route: RoleRouteObject) => route.path)).toEqual([':courseId/*']);
   });
 
-  it('puts the sidebar role on the sidebar route, which has no params', () => {
-    expect(sidebar.path).toBe('sidebar');
-    expect(sidebar.handle?.roles).toEqual([discussionsSidebarRole]);
-    expect((sidebar.children ?? []).map((route: RoleRouteObject) => route.path)).toEqual([':courseId/*', undefined]);
+  it('has no other route', () => {
+    expect(main.children).toHaveLength(2);
   });
 
-  it.each([
-    ['root', index],
-    ['sidebar root', sidebarIndex],
-  ])('answers the %s with a 404', (_name, route) => {
+  it('answers the root with a 404', () => {
     let thrown: unknown;
     try {
-      (route.loader as () => unknown)();
+      (index.loader as () => unknown)();
     } catch (error) {
       thrown = error;
     }
 
-    expect(route.index).toBe(true);
+    expect(index.index).toBe(true);
     expect(thrown).toBeInstanceOf(Response);
     expect((thrown as Response).status).toBe(404);
   });
@@ -83,7 +112,6 @@ describe('routes', () => {
   it.each([
     ['main', main],
     ['page', page],
-    ['sidebar', sidebar],
   ])('resolves the lazy %s route to a component', async (_name, route) => {
     const lazy = route.lazy as () => Promise<{ Component?: unknown }>;
     const { Component } = await lazy();
@@ -98,9 +126,5 @@ describe('role resolution', () => {
 
   it('discussions resolves to the root', () => {
     expect(getUrlByRouteRole(discussionsRole)).toBe('/discussions');
-  });
-
-  it('discussionsSidebar resolves to the sidebar root', () => {
-    expect(getUrlByRouteRole(discussionsSidebarRole)).toBe('/discussions/sidebar');
   });
 });

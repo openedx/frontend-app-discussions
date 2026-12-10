@@ -5,9 +5,6 @@ import PropTypes from 'prop-types';
 
 import { useWindowSize } from '@openedx/paragon';
 import classNames from 'classnames';
-import {
-  Navigate, Route, Routes,
-} from 'react-router-dom';
 
 import Spinner from '@src/components/Spinner';
 import { Routes as ROUTES } from '@src/data/constants';
@@ -16,6 +13,10 @@ import { useCourseConfig, useIsCourseConfigLoaded } from '@src/discussions/data/
 import {
   useContainerSize, useIsOnDesktop, useIsOnTablet, useIsOnXLDesktop,
 } from '@src/discussions/data/hooks';
+import { withBasePath } from '@src/discussions/utils';
+import {
+  generatePath, Navigate, Route, Routes,
+} from '@src/routing';
 
 const TopicPostsView = lazy(() => import('@src/discussions/in-context-topics/TopicPostsView'));
 const InContextTopicsView = lazy(() => import('@src/discussions/in-context-topics/TopicsView'));
@@ -28,7 +29,7 @@ const DiscussionSidebar = ({ displaySidebar, postActionBarRef }) => {
   const isOnDesktop = useIsOnDesktop();
   const isOnXLDesktop = useIsOnXLDesktop();
   const isOnTablet = useIsOnTablet();
-  const { enableInContextSidebar } = useContext(DiscussionContext);
+  const { basePath, courseId, enableInContextSidebar } = useContext(DiscussionContext);
   const { enableInContext } = useCourseConfig();
   const isConfigLoaded = useIsCourseConfigLoaded();
   const sidebarRef = useRef(null);
@@ -109,7 +110,12 @@ const DiscussionSidebar = ({ displaySidebar, postActionBarRef }) => {
           }
           <Route path={ROUTES.LEARNERS.PATH} element={<LearnersView />} />
           {isConfigLoaded && (
-            <Route path={`${ROUTES.DISCUSSIONS.PATH}/*`} element={<Navigate to="posts" replace />} />
+            <Route
+              path={`${ROUTES.DISCUSSIONS.PATH}/*`}
+              element={(
+                <Navigate to={withBasePath(basePath, generatePath(ROUTES.POSTS.ALL_POSTS, { courseId }))} replace />
+              )}
+            />
           )}
         </Routes>
       </Suspense>

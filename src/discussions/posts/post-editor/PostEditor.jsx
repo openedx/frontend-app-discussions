@@ -10,7 +10,6 @@ import { Help, Post } from '@openedx/paragon/icons';
 import { Formik } from 'formik';
 import { isEmpty } from 'lodash';
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import * as Yup from 'yup';
 
 import { SiteContext, useIntl } from '@openedx/frontend-base';
@@ -34,6 +33,7 @@ import {
 } from '@src/discussions/utils';
 import { useCreateThread, useThread, useUpdateThread } from '@src/discussions/posts/data/apiHooks';
 import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import { useLocation, useNavigate, useParams } from '@src/routing';
 import messages from './messages';
 import PostTypeCard from './PostTypeCard';
 
@@ -241,7 +241,7 @@ const PostEditor = ({
   if (editExisting && !post) {
     if (isPostLoading) {
       return (
-        <div className="m-4 card p-4 align-items-center">
+        <div className="content-gutter content-gutter-top content-gutter-bottom card p-4 align-items-center">
           <Spinner animation="border" variant="primary" />
         </div>
       );
@@ -299,7 +299,10 @@ const PostEditor = ({
       handleChange,
       resetForm,
     }) => (
-      <Form className="m-4 card p-4 post-form" onSubmit={handleSubmit}>
+      <Form
+        className="content-gutter content-gutter-top content-gutter-bottom card p-4 post-form"
+        onSubmit={handleSubmit}
+      >
         <h4 className="mb-4 font-style" style={{ lineHeight: '16px' }}>
           {editExisting
             ? intl.formatMessage(messages.editPostHeading)

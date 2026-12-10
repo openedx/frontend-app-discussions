@@ -20,7 +20,6 @@ import {
 } from '@src/discussions/data/apiHooks';
 import { useUserPostingEnabled } from '@src/discussions/data/hooks';
 import { TopicSearchBar as IncontextSearch } from '@src/discussions/in-context-topics/topic-search';
-import { postMessageToParent } from '@src/discussions/utils';
 import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
 import messages from './messages';
 
@@ -34,11 +33,11 @@ const PostActionsBar = ({ openRestrictionDialogue }) => {
   const shouldShowEmailConfirmation = useShouldShowEmailConfirmation();
   const contentCreationRateLimited = useContentCreationRateLimited();
   const isUserPrivilegedInPostingRestriction = useUserPostingEnabled();
-  const { enableInContextSidebar, page } = useContext(DiscussionContext);
+  const { enableInContextSidebar, page, onClose } = useContext(DiscussionContext);
 
   const handleCloseInContext = useCallback(() => {
-    postMessageToParent('learning.events.sidebar.close');
-  }, []);
+    onClose?.();
+  }, [onClose]);
 
   const handleAddPost = useCallback(() => {
     if (shouldShowEmailConfirmation || contentCreationRateLimited) {

@@ -2,7 +2,6 @@ import React, { useContext } from 'react';
 import PropTypes from 'prop-types';
 
 import classNames from 'classnames';
-import { Link, useParams } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
@@ -11,6 +10,7 @@ import { Routes } from '@src/data/constants';
 import DiscussionContext from '@src/discussions/common/context';
 import { discussionsPath } from '@src/discussions/utils';
 import messages from '@src/discussions/in-context-topics/messages';
+import { Link, useLocation, useParams } from '@src/routing';
 
 const Topic = ({
   topic,
@@ -20,7 +20,8 @@ const Topic = ({
   const intl = useIntl();
   const { courseId } = useParams();
   const { basePath } = useContext(DiscussionContext);
-  const isSelected = (id) => window.location.pathname.includes(id);
+  const { pathname } = useLocation();
+  const isSelected = (id) => pathname.includes(id);
   const topicUrl = discussionsPath(basePath, Routes.TOPICS.TOPIC, {
     courseId,
     topicId: topic.id,

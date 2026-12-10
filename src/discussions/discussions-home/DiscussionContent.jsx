@@ -1,12 +1,12 @@
 import React, { lazy, Suspense } from 'react';
 
 import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
-import { Route, Routes } from 'react-router-dom';
 
 import Spinner from '@src/components/Spinner';
 import { Routes as ROUTES } from '@src/data/constants';
 import { useCourseConfig } from '@src/discussions/data/apiHooks';
 import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import { Route, Routes } from '@src/routing';
 
 const PostEditor = lazy(() => import('@src/discussions/posts/post-editor/PostEditor'));
 const PostCommentsView = lazy(() => import('@src/discussions/post-comments/PostCommentsView'));
@@ -20,7 +20,7 @@ const DiscussionContent = () => {
       reCaptchaKey={captchaSettings.siteKey}
       useEnterprise
     >
-      <div className="d-flex bg-light-400 flex-column w-75 w-xs-100 w-xl-75 align-items-center overflow-auto">
+      <div className="d-flex bg-light-400 flex-column content-width align-items-center overflow-auto">
         <div className="d-flex flex-column w-100">
           <Suspense fallback={(<Spinner />)}>
             <Routes>

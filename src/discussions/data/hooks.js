@@ -5,13 +5,13 @@ import {
 
 import { getAuthenticatedUser, SiteContext, useIntl } from '@openedx/frontend-base';
 import { breakpoints, useWindowSize } from '@openedx/paragon';
-import { useLocation } from 'react-router-dom';
 
 import { useCourseMetadata, useCourseMetadataQuery } from '@src/components/NavigationBar/data/apiHooks';
 import { LOADED } from '@src/components/NavigationBar/data/constants';
 import { useCourseBlocksQuery, useTopicsUnderCategory } from '@src/data/apiHooks';
 import { ContentActions, Routes } from '@src/data/constants';
 import DiscussionContext from '@src/discussions/common/context';
+import RootWidthContext from '@src/discussions/common/RootWidthContext';
 import { useCourseTopicsV3Query } from '@src/discussions/in-context-topics/data/apiHooks';
 import PostCommentsContext from '@src/discussions/post-comments/postCommentsContext';
 import { useCurrentThreadList } from '@src/discussions/posts/data/apiHooks';
@@ -22,6 +22,7 @@ import { useDiscussionTours, useDismissTour } from '@src/discussions/tours/data/
 import { useToursContext } from '@src/discussions/tours/data/ToursContext';
 import messages from '@src/discussions/tours/messages';
 import { checkPermissions, matchDiscussionsPath, useDiscussionsMatch } from '@src/discussions/utils';
+import { useLocation } from '@src/routing';
 import { useCourseConfig, useCourseConfigQuery, useIsUserLearner } from './apiHooks';
 
 export function useTotalTopicThreadCount() {
@@ -91,23 +92,28 @@ export function useDiscussionsData(courseId, enableInContextSidebar) {
   useCourseTopicsV3Query(courseId, { enabled: Boolean(provider) && isInContext, refetchOnMount: 'always' });
 }
 
-export function useIsOnDesktop() {
+// The width the app lays itself out for: its root's, where something measures it (Learning's sidebar), and the
+// window's otherwise.
+function useAppWidth() {
   const windowSize = useWindowSize();
-  return windowSize.width >= breakpoints.medium.maxWidth;
+  const rootWidth = useContext(RootWidthContext);
+  return rootWidth ?? windowSize.width;
+}
+
+export function useIsOnDesktop() {
+  return useAppWidth() >= breakpoints.medium.maxWidth;
 }
 
 export function useIsOnTablet() {
-  const windowSize = useWindowSize();
-  return windowSize.width >= breakpoints.small.maxWidth;
+  return useAppWidth() >= breakpoints.small.maxWidth;
 }
 
 export function useIsOnXLDesktop() {
-  const windowSize = useWindowSize();
-  return windowSize.width >= breakpoints.extraLarge.maxWidth;
+  return useAppWidth() >= breakpoints.extraLarge.maxWidth;
 }
 
 /**
- * This hook posts a resize message to the parent window if running in an iframe
+ * The height of an element, kept up to date as it resizes.
  * @param refContainer reference to the component whose size is to be measured
  */
 export function useContainerSize(refContainer) {

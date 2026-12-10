@@ -3,7 +3,6 @@ import PropTypes from 'prop-types';
 
 import { Icon, OverlayTrigger, Tooltip } from '@openedx/paragon';
 import classNames from 'classnames';
-import { generatePath, Link } from 'react-router-dom';
 import * as timeago from 'timeago.js';
 
 import { useIntl } from '@openedx/frontend-base';
@@ -11,6 +10,7 @@ import { useIntl } from '@openedx/frontend-base';
 import { Routes } from '@src/data/constants';
 import messages from '@src/discussions/messages';
 import { getAuthorLabel, withBasePath } from '@src/discussions/utils';
+import { generatePath, Link } from '@src/routing';
 import DiscussionContext from './context';
 import timeLocale from './time-locale';
 
