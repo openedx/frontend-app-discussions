@@ -18,8 +18,8 @@ This app renders the Open edX discussion forums of a course: the list of posts,
 topics and learners, a post with its responses and comments, and the editors
 to write them.
 
-It also serves a chromeless version of the same pages, which Learning embeds in
-its in-context discussions sidebar next to a unit.
+It also puts the same pages in Learning's in-context discussions sidebar, next
+to a unit, as a widget in Learning's courseware page.
 
 *********************
 Branches and Releases
@@ -94,9 +94,9 @@ The dev server runs with ``PORT=2002 PUBLIC_PATH=/discussions`` (set in the
 `http://apps.local.openedx.io:2002/discussions <http://apps.local.openedx.io:2002/discussions>`_.
 Add a course id to reach a course's forum, as in
 ``http://apps.local.openedx.io:2002/discussions/<course id>/posts``. The dev
-server uses the site defined in ``site.config.dev.tsx``, which points the
-``org.openedx.frontend.role.learning`` role at Learning's dev server on port
-``2000``.
+server uses the site defined in ``site.config.dev.tsx``, which also installs
+Learning, from its package, so that its courseware page shows the in-context
+sidebar.
 
 Local Development Against ``frontend-base``
 ===========================================
@@ -138,44 +138,124 @@ site config's ``apps``, next to the shell, header and footer apps.
     };
 
 Sites that build their own route tree can use the exported
-``discussionsRoutes`` instead.
+``discussionsRoutes`` instead. Such a site gets no in-context sidebar: the
+sidebar widget comes with ``discussionsApp``'s slots, not with its routes.
 
 Routes and Roles
 ================
 
-The app mounts two routes, each with its own route role:
+The app mounts one route, ``/discussions/<course id>/...``: the forum itself,
+with the role ``org.openedx.frontend.role.discussions``. It shows the shell's
+header, footer and course bar, with the course's tabs. The sub-paths are the
+ones the LMS already links to, such as
+``/discussions/<course id>/posts/<thread id>``,
+``/discussions/<course id>/topics/<topic id>`` and
+``/discussions/<course id>/learners``. ``/discussions`` on its own shows the
+shell's "not found" page.
 
-``/discussions/<course id>/...``
-  The forum itself, with the role ``org.openedx.frontend.role.discussions``.
-  It shows the shell's header, footer and course bar, with the course's tabs.
-  The sub-paths are the ones the LMS already links to, such as
-  ``/discussions/<course id>/posts/<thread id>``,
-  ``/discussions/<course id>/topics/<topic id>`` and
-  ``/discussions/<course id>/learners``.
+Learning finds the forum by its role, for the course's discussion tab, so the
+tab works whether Discussions is installed in the same site or provided as an
+external route.
 
-``/discussions/sidebar/<course id>/...``
-  The same pages with no header and no footer, with the role
-  ``org.openedx.frontend.role.discussionsSidebar``. Learning embeds
-  ``/discussions/sidebar/<course id>/category/<unit id>`` in an iframe in its
-  in-context sidebar. The sidebar's close button posts a
-  ``learning.events.sidebar.close`` message to the parent window, addressed to
-  the origin of the site's ``org.openedx.frontend.role.learning`` route. If
-  Discussions is served from a different origin than Learning, the Discussions
-  site must declare that role in its ``externalRoutes``, pointing at Learning:
-  otherwise the message goes to the wrong origin, and the close button does
-  nothing.
+The In-Context Sidebar
+======================
 
-``/discussions`` and ``/discussions/sidebar`` on their own show the shell's
-"not found" page.
+Discussions also adds a widget to Learning's courseware page, beside the unit:
+a trigger above the unit, and a panel that shows the unit's posts. It is a
+`sidebar widget`_ under the ID
+``org.openedx.frontend.widget.discussions.sidebar.v1``, made of three
+operations in Learning's two auxiliary sidebar slots
+(``org.openedx.frontend.slot.learning.auxiliarySidebarTrigger.v1`` and
+``org.openedx.frontend.slot.learning.auxiliarySidebar.v1``): the trigger, the
+panel, and the panel's availability check. A site that installs both apps gets
+the sidebar, with no configuration.
 
-Learning finds both routes by role, so they work whether Discussions is
-installed in the same site or provided as an external route (but see the note
-on the close button above).
+The widget is available on a unit whose discussion topic is enabled in context.
+To know that, its availability check loads the course's discussion
+configuration and its topics, once Learning's course metadata shows a
+discussion tab. Learning calls the check while it renders, which is what lets
+it load data of its own. The trigger and the panel do not check the topic
+again: Learning shows them only while the widget is available, so a site that
+replaces the availability check decides alone where the sidebar shows.
+
+The panel renders the app right into Learning's page, not in an iframe, and
+starts at ``/<course id>/category/<unit id>``. That place is held in React
+state, not in the URL: moving around the panel never changes Learning's URL or
+history, and closing the panel, moving to another unit or reloading the page
+starts it over at the unit's posts. Links in the panel point at the same place
+in the forum, so opening one in a new tab, or copying it, gives the full page.
+
+The sidebar only exists when Learning is installed in the same site:
+
+- Discussions has ``@openedx/frontend-app-learning`` as a peer dependency,
+  since the widget's chunk imports Learning's sidebar components, and a site's
+  build resolves that import whether or not the chunk ever loads. A site with
+  Discussions and no Learning installs the package without running it.
+- Both apps must be imported by package name, so that the panel and Learning's
+  sidebar provider share one copy of Learning.
+
+A site switches the sidebar off by removing the widget's panel: the trigger
+goes with it, and so does the availability check.
+
+.. code-block:: tsx
+
+   import { App, WidgetOperationTypes } from '@openedx/frontend-base';
+
+   const noDiscussionsSidebarApp: App = {
+     appId: 'org.example.app.noDiscussionsSidebar',
+     slots: [
+       {
+         slotId: 'org.openedx.frontend.slot.learning.auxiliarySidebar.v1',
+         op: WidgetOperationTypes.REMOVE,
+         relatedId: 'org.openedx.frontend.widget.discussions.sidebar.v1',
+       },
+     ],
+   };
+
+To replace it, remove it this way and register a widget of your own under a new
+ID. A ``condition`` on the removal limits it the same way. Learning's
+`sidebar widget`_ documentation covers the rest: replacing only the trigger,
+putting another widget ahead of this one, or changing its availability check.
+
+A site that wants the default check and a condition of its own builds on the
+exported ``useDiscussionsSidebarAvailable``. It is a hook, so the new check
+calls it every time, before anything else:
+
+.. code-block:: tsx
+
+   import { App, WidgetOperationTypes } from '@openedx/frontend-base';
+   import { useDiscussionsSidebarAvailable } from '@openedx/frontend-app-discussions';
+
+   // The sidebar, for staff only.
+   const useStaffDiscussionsSidebar = (context) => {
+     const isAvailable = useDiscussionsSidebarAvailable(context);
+     return isAvailable && !!context.course.isStaff;
+   };
+
+   const staffDiscussionsSidebarApp: App = {
+     appId: 'org.example.app.staffDiscussionsSidebar',
+     slots: [
+       {
+         slotId: 'org.openedx.frontend.slot.learning.auxiliarySidebar.v1',
+         relatedId: 'org.openedx.frontend.widget.discussions.sidebar.v1',
+         op: WidgetOperationTypes.OPTIONS,
+         options: { isAvailable: useStaffDiscussionsSidebar },
+       },
+     ],
+   };
+
+The widget ID that Learning used for the same sidebar
+(``org.openedx.frontend.widget.learning.discussionsSidebar.v1``) is retired,
+with no alias.
 
 The converted Discussions and the converted Learning go together. A site runs
 both as frontend-base apps, or both as legacy micro-frontends: mixing them is
 not supported. The legacy ``?inContextSidebar`` query parameter is gone, and a
-URL that carries it now opens the full forum, not the sidebar.
+URL that carries it now opens the full forum, not the sidebar. So is the
+chromeless ``/discussions/sidebar`` route that Learning used to embed in an
+iframe, with its role, ``org.openedx.frontend.role.discussionsSidebar``.
+
+.. _sidebar widget: https://github.com/openedx/frontend-app-learning/blob/master/src/courseware/course/sidebar/README.md
 
 Configuration
 =============
@@ -209,9 +289,9 @@ The LMS URL and the site name come from the site config's ``lmsBaseUrl`` and
 settings: the discussion provider, whether posting is enabled, and whether
 reCAPTCHA is on, with its site key.
 
-The app does not take other apps' URLs as config keys. It finds Learning by
-the ``org.openedx.frontend.role.learning`` role, which resolves to an
-installed app's route or to an entry in the site config's ``externalRoutes``.
+The app does not take other apps' URLs as config keys. The links the sidebar
+gives to the forum go to the route the site provides for the
+``org.openedx.frontend.role.discussions`` role.
 
 External Scripts
 ================
@@ -227,8 +307,11 @@ initializes, on every page of the site, not only in Discussions. If
 Slots
 *****
 
-This app offers no slots. The header, the footer and the course tabs belong to
-the shell, so they are customized through the shell's slots. The legacy
+This app offers no slots. It adds its sidebar widget to Learning's (see `The
+In-Context Sidebar`_ above), where a site can remove it, replace it or put
+another widget ahead of it, as with any sidebar widget. The header, the footer
+and the course tabs belong to the shell, so they are customized through the
+shell's slots. The legacy
 plugin slots ``org.openedx.frontend.layout.header_discussions.v1`` and
 ``org.openedx.frontend.layout.footer.v1`` are gone, with no replacement in this
 app.
@@ -243,17 +326,34 @@ Project Structure
 The layout follows the standard `frontend-base app layout`_:
 
 - ``src/app.ts``: the app definition imported by ``site.config.*.tsx``,
-  including its ``defaultConfig`` and ``externalScripts``.
-- ``src/constants.ts``: the app's ``appId`` and route roles.
+  including its ``defaultConfig``, ``externalScripts`` and slot operations.
+- ``src/constants.ts``: the app's ``appId``, route role, and the IDs of its
+  sidebar widget and of Learning's slots it goes in.
 - ``src/index.ts``: the package's public exports.
 - ``src/routes.tsx``: the app's routes.
 - ``src/Main.tsx``: the root component for the app's routes.
-- ``src/pages/``: the two pages, for the forum and for the sidebar.
+- ``src/pages/``: the forum's page.
+- ``src/widgets/InContextSidebar/``: the in-context sidebar widget: its slot
+  operations (``app.tsx``), its availability check, the trigger and the panel.
+- ``src/routing/``: the routing primitives the app's components use (see
+  below).
 - ``src/mathjax.ts``: the MathJax loader.
 - ``src/style.scss``: the app's styles.
 
 Everything else under ``src/`` is organized by feature, following the ADR
 `Feature-based Application Organization`_.
+
+Routing
+-------
+
+The components under ``src/discussions/`` and ``src/components/`` import
+``Link``, ``Routes``, ``useLocation``, ``useNavigate`` and the rest from
+``@src/routing``, not from ``react-router-dom``, and lint enforces it. In the
+full app, each of those is react-router's own. The sidebar panel cannot have a
+router of its own (react-router refuses to render one inside Learning's), so
+it wraps the app in an ``EmbeddedRouter``: a context that holds the panel's
+place in React state, which the same exports then read and change instead of
+the URL. That is what lets one set of components run in both.
 
 .. _frontend-base app layout: https://github.com/openedx/frontend-base/blob/main/docs/how_tos/migrate-frontend-app.md#src-file-structure
 .. _Feature-based Application Organization: ./docs/decisions/0002-feature-based-application-organization.rst

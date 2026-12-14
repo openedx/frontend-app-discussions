@@ -1,8 +1,6 @@
 import React, { useContext, useMemo } from 'react';
 import PropTypes from 'prop-types';
 
-import { Link } from 'react-router-dom';
-
 import { useIntl } from '@openedx/frontend-base';
 
 import { Routes } from '@src/data/constants';
@@ -11,6 +9,7 @@ import { discussionsPath } from '@src/discussions/utils';
 import { getTopicsById, useCourseTopics } from '@src/discussions/topics/data/apiHooks';
 import { useLegacyTopicFilter } from '@src/discussions/topics/data/TopicsContext';
 import messages from '@src/discussions/topics/messages';
+import { Link } from '@src/routing';
 import Topic from './topic/Topic';
 
 const TopicGroupBase = ({

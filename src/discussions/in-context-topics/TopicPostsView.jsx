@@ -3,7 +3,6 @@ import React, {
 } from 'react';
 
 import { Spinner } from '@openedx/paragon';
-import { useLocation } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
@@ -11,6 +10,7 @@ import { Routes } from '@src/data/constants';
 import DiscussionContext from '@src/discussions/common/context';
 import PostsList from '@src/discussions/posts/PostsList';
 import { discussionsPath, handleKeyDown } from '@src/discussions/utils';
+import { useLocation } from '@src/routing';
 import {
   getArchivedTopic, getSubsection, getSubsectionUnits, useCourseTopicsV3,
 } from './data/apiHooks';

@@ -1,3 +1,4 @@
+import { learningApp } from '@openedx/frontend-app-learning';
 import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
 
 import { discussionsApp } from './src';
@@ -18,17 +19,19 @@ const siteConfig: SiteConfig = {
     shellApp,
     headerApp,
     footerApp,
+    // Learning, in the same site, so the courseware page shows the discussions sidebar.
+    learningApp,
     discussionsApp,
   ],
-  // The other apps Discussions and the shell header link to, where Tutor's development mode serves them.
+  // The other apps the shell header and Learning link to, where Tutor's development mode serves them.
   externalRoutes: [
-    {
-      role: 'org.openedx.frontend.role.learning',
-      url: 'http://apps.local.openedx.io:2000/learning',
-    },
     {
       role: 'org.openedx.frontend.role.dashboard',
       url: 'http://apps.local.openedx.io:1996/learner-dashboard/',
+    },
+    {
+      role: 'org.openedx.frontend.role.courses',
+      url: 'http://apps.local.openedx.io:1998/catalog/courses',
     },
     {
       role: 'org.openedx.frontend.role.profile',

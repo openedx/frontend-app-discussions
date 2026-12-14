@@ -2,11 +2,11 @@ import PropTypes from 'prop-types';
 
 import { Icon, IconButton, Spinner } from '@openedx/paragon';
 import { ArrowBack } from '@openedx/paragon/icons';
-import { useNavigate } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
 import messages from '@src/discussions/in-context-topics/messages';
+import { useNavigate } from '@src/routing';
 
 const BackButton = ({
   path,

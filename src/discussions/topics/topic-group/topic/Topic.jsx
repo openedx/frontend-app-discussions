@@ -4,7 +4,6 @@ import PropTypes from 'prop-types';
 import { Icon, OverlayTrigger, Tooltip } from '@openedx/paragon';
 import { HelpOutline, PostOutline, Report } from '@openedx/paragon/icons';
 import classNames from 'classnames';
-import { Link, useParams } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
@@ -14,11 +13,13 @@ import { useCourseConfig } from '@src/discussions/data/apiHooks';
 import { discussionsPath } from '@src/discussions/utils';
 import { getTopic, useCourseTopics } from '@src/discussions/topics/data/apiHooks';
 import messages from '@src/discussions/topics/messages';
+import { Link, useLocation, useParams } from '@src/routing';
 
 const Topic = ({ topicId, showDivider, index }) => {
   const intl = useIntl();
   const { basePath } = useContext(DiscussionContext);
   const { courseId } = useParams();
+  const location = useLocation();
   const topic = getTopic(useCourseTopics(), topicId);
   const {
     id, inactiveFlags, activeFlags, name, threadCounts,
@@ -31,8 +32,8 @@ const Topic = ({ topicId, showDivider, index }) => {
   const { pathname } = discussionsPath(basePath, Routes.TOPICS.TOPIC, { courseId, topicId })();
 
   const isSelected = useCallback((selectedId) => (
-    window.location.pathname.includes(selectedId)
-  ), []);
+    location.pathname.includes(selectedId)
+  ), [location.pathname]);
 
   return (
     <Link

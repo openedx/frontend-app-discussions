@@ -4,7 +4,6 @@ import PropTypes from 'prop-types';
 import { Hyperlink, useToggle } from '@openedx/paragon';
 import classNames from 'classnames';
 import { toString } from 'lodash';
-import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
@@ -14,13 +13,15 @@ import { ContentActions } from '@src/data/constants';
 import { AlertBanner, Confirmation } from '@src/discussions/common';
 import DiscussionContext from '@src/discussions/common/context';
 import HoverCard from '@src/discussions/common/HoverCard';
+import { useMainAppUrl } from '@src/discussions/common/useMainAppUrl';
 import withPostingRestrictions from '@src/discussions/common/withPostingRestrictions';
 import {
   useContentCreationRateLimited, useCourseConfig, useShouldShowEmailConfirmation,
 } from '@src/discussions/data/apiHooks';
 import { getTopic, useCourseTopics } from '@src/discussions/topics/data/apiHooks';
-import { truncatePath, useMainAppUrl } from '@src/discussions/utils';
+import { truncatePath } from '@src/discussions/utils';
 import { useDeleteThread, useThread, useUpdateThread } from '@src/discussions/posts/data/apiHooks';
+import { useLocation, useNavigate } from '@src/routing';
 import ClosePostReasonModal from './ClosePostReasonModal';
 import messages from './messages';
 import PostFooter from './PostFooter';
@@ -211,7 +212,6 @@ const Post = ({ handleAddResponseButton, openRestrictionDialogue }) => {
             {intl.formatMessage(messages.relatedTo)}{' '}
           </span>
           <Hyperlink
-            target="_top"
             destination={topicContext ? topicContext.unitLink : topicUrl}
           >
             {(topicContext && !topic) ? (

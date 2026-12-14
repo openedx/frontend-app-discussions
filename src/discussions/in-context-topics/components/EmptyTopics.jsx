@@ -1,8 +1,6 @@
 import React, { useCallback, useContext } from 'react';
 import PropTypes from 'prop-types';
 
-import { useParams } from 'react-router-dom';
-
 import { useIntl } from '@openedx/frontend-base';
 
 import DiscussionContext from '@src/discussions/common/context';
@@ -15,6 +13,7 @@ import { messages as postMessages } from '@src/discussions/posts';
 import { useCurrentThreadList } from '@src/discussions/posts/data/apiHooks';
 import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
 import { getCourseWareThreadsCount, getTotalTopicsThreadsCount, useCourseTopicsV3 } from '@src/discussions/in-context-topics/data/apiHooks';
+import { useParams } from '@src/routing';
 
 const EmptyTopics = ({ openRestrictionDialogue }) => {
   const intl = useIntl();
