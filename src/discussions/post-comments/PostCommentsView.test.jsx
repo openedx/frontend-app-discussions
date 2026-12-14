@@ -488,6 +488,27 @@ describe('ThreadView', () => {
       expect(axiosMock.history.post).toHaveLength(0);
     });
 
+    it('should show an error and not post if the CAPTCHA script has not loaded', async () => {
+      await setupCourseConfig(true, false, false);
+
+      // What useGoogleReCaptcha returns when the script is blocked and never loads.
+      useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: undefined });
+
+      renderComponent(discussionPostId);
+
+      const comment = await screen.findByTestId('comment-comment-1');
+      const hoverCard = within(comment).getByTestId('hover-card-comment-1');
+      await act(async () => { fireEvent.click(within(hoverCard).getByRole('button', { name: /Add comment/i })); });
+      await act(async () => { fireEvent.change(screen.getByTestId('tinymce-editor'), { target: { value: 'New comment with CAPTCHA' } }); });
+      await act(async () => { fireEvent.click(screen.getByText(/submit/i)); });
+
+      expect(screen.getByText(
+        'CAPTCHA could not be loaded. Check your connection, reload the page and try again.',
+      )).toBeInTheDocument();
+      expect(axiosMock.history.post).toHaveLength(0);
+      expect(screen.getByTestId('tinymce-editor')).toHaveValue('New comment with CAPTCHA');
+    });
+
     it('should allow posting a comment', async () => {
       await setupCourseConfig();
       renderComponent(discussionPostId);
@@ -505,7 +526,7 @@ describe('ThreadView', () => {
       expect(screen.queryByTestId('comment-1')).toBeInTheDocument();
     });
 
-    it('keeps the editor and its content when posting a response fails', async () => {
+    it('keeps the editor and its content, and shows an error, when posting a response fails', async () => {
       await setupCourseConfig();
       axiosMock.onPost(commentsApiUrl).reply(500);
       renderComponent(discussionPostId);
@@ -519,6 +540,7 @@ describe('ThreadView', () => {
       await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
       await waitFor(() => expect(screen.getByRole('button', { name: /submit/i })).not.toBeDisabled());
       expect(screen.getByTestId('tinymce-editor')).toHaveValue('Not lost');
+      expect(await screen.findByText('Submission failed. Please try again.')).toBeInTheDocument();
     });
 
     it('should not allow posting a response on a closed post', async () => {

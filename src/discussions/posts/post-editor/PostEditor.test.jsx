@@ -180,7 +180,7 @@ describe('PostEditor submit Form', () => {
     expect(screen.getByTestId('editor-visible')).toHaveTextContent('false');
   });
 
-  test('keeps the form when the post fails', async () => {
+  test('keeps the form and shows an error when the post fails', async () => {
     useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: jest.fn(() => Promise.resolve('mock-token')) });
     axiosMock.onPost(threadsApiUrl).reply(500);
 
@@ -188,9 +188,26 @@ describe('PostEditor submit Form', () => {
     await fillAndSubmitForm();
 
     await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
+    expect(await screen.findByText('Submission failed. Please try again.')).toBeInTheDocument();
     expect(screen.getByTestId('post-title-input')).toHaveValue('Test Post Title');
     expect(screen.getByTestId('editor-visible')).toHaveTextContent('true');
     expect(screen.getByTestId('location')).toHaveTextContent(`/${courseId}/posts/`);
+  });
+
+  test('shows an error and does not post when the CAPTCHA script has not loaded', async () => {
+    // What useGoogleReCaptcha returns when the script is blocked and never loads.
+    useGoogleReCaptcha.mockReturnValue({ executeRecaptcha: undefined });
+    axiosMock.onPost(threadsApiUrl).reply(200, Factory.build('thread', { id: 'new-thread-1' }));
+
+    await renderComponent();
+    await fillAndSubmitForm();
+
+    expect(await screen.findByText(
+      'CAPTCHA could not be loaded. Check your connection, reload the page and try again.',
+    )).toBeInTheDocument();
+    expect(axiosMock.history.post).toHaveLength(0);
+    expect(screen.getByTestId('post-title-input')).toHaveValue('Test Post Title');
+    expect(screen.getByTestId('editor-visible')).toHaveTextContent('true');
   });
 
   test('successfully updated a post', async () => {

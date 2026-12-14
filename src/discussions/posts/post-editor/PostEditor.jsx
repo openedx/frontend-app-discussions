@@ -63,6 +63,7 @@ const PostEditor = ({
   });
   const submitting = isCreating || isUpdating;
   const [captchaError, setCaptchaError] = useState('');
+  const [submitError, setSubmitError] = useState('');
   const {
     enableInContext,
     hasModerationPrivileges: userHasModerationPrivileges,
@@ -170,7 +171,14 @@ const PostEditor = ({
 
   const submitForm = useCallback(async (values, { resetForm }) => {
     let recaptchaToken;
-    if (shouldRequireCaptcha && executeRecaptcha) {
+    setSubmitError('');
+    if (shouldRequireCaptcha) {
+      // The script never loaded (blocked network, content blocker), so there is no token
+      // and the server would reject the post.
+      if (!executeRecaptcha) {
+        setCaptchaError(intl.formatMessage(messages.captchaNotLoaded));
+        return;
+      }
       try {
         recaptchaToken = await executeRecaptcha('submit_post');
         if (!recaptchaToken) {
@@ -215,6 +223,7 @@ const PostEditor = ({
       }
     } catch (error) {
       // Logged by the mutation. Keep the form and the draft, so the user can try again.
+      setSubmitError(intl.formatMessage(messages.submitFailed));
       return;
     }
 
@@ -523,9 +532,14 @@ const PostEditor = ({
           </>
           )}
         </div>
-        { shouldRequireCaptcha && captchaSettings.siteKey && captchaError && (
+        { shouldRequireCaptcha && captchaError && (
         <div className="mb-3 pgn__form-text-invalid pgn__form-text">
           {captchaError}
+        </div>
+        )}
+        { submitError && (
+        <div className="mb-3 pgn__form-text-invalid pgn__form-text">
+          {submitError}
         </div>
         )}
         <div className="d-flex justify-content-end">

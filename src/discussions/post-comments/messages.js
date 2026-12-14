@@ -231,6 +231,16 @@ const messages = defineMessages({
     defaultMessage: 'CAPTCHA verification failed.',
     description: 'CAPTCHA verification failed',
   },
+  captchaNotLoaded: {
+    id: 'discussions.captcha.not.loaded',
+    defaultMessage: 'CAPTCHA could not be loaded. Check your connection, reload the page and try again.',
+    description: 'Error shown when the CAPTCHA script never loaded, so the post cannot be submitted',
+  },
+  submitFailed: {
+    id: 'discussions.editor.submit.failed',
+    defaultMessage: 'Submission failed. Please try again.',
+    description: 'Error shown under the editor when the server rejects a post, response or comment',
+  },
 });
 
 export default messages;
