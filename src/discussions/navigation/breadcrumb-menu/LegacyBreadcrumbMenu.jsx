@@ -1,7 +1,5 @@
 import React, { useCallback, useContext, useMemo } from 'react';
 
-import { useParams } from 'react-router-dom';
-
 import { Routes } from '@src/data/constants';
 import DiscussionContext from '@src/discussions/common/context';
 import {
@@ -11,6 +9,7 @@ import {
   useCourseTopics,
 } from '@src/discussions/topics/data/apiHooks';
 import { discussionsPath } from '@src/discussions/utils';
+import { useParams } from '@src/routing';
 import BreadcrumbDropdown from './BreadcrumbDropdown';
 
 const LegacyBreadcrumbMenu = () => {

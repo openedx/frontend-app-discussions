@@ -32,10 +32,10 @@ let queryClient;
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 let container;
 
-function renderComponent(location = `/${courseId}/`, { enableInContextSidebar = false } = {}) {
+function renderComponent(location = `/${courseId}/`, { enableInContextSidebar = false, onClose } = {}) {
   const wrapper = renderWithProviders(
     <ResponsiveContext.Provider value={{ width: 1280 }}>
-      <DiscussionsHome enableInContextSidebar={enableInContextSidebar} />
+      <DiscussionsHome enableInContextSidebar={enableInContextSidebar} onClose={onClose} />
     </ResponsiveContext.Provider>,
     { queryClient, route: location },
   );
@@ -102,22 +102,19 @@ describe('DiscussionsHome', () => {
       .toBeInTheDocument();
   });
 
-  test('the close button should post a message', async () => {
+  test('the close button calls onClose', async () => {
     axiosMock.onGet(`${courseConfigApiUrl}${courseId}/`).reply(200, { provider: 'openedx' });
     await queryClient.fetchQuery(courseConfigQuery(courseId));
-    const { parent } = window;
-    delete window.parent;
-    window.parent = { ...window, postMessage: jest.fn() };
-    renderComponent(`/${courseId}/topics`, { enableInContextSidebar: true });
+    const onClose = jest.fn();
+    renderComponent(`/${courseId}/topics`, { enableInContextSidebar: true, onClose });
 
-    const closeButton = screen.queryByRole('button', { name: 'Close' });
+    const closeButton = await screen.findByRole('button', { name: 'Close' });
 
     await act(async () => {
       fireEvent.click(closeButton);
     });
 
-    await waitFor(() => expect(window.parent.postMessage).toHaveBeenCalled());
-    window.parent = parent;
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it.each([

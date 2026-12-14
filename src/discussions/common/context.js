@@ -10,6 +10,8 @@ const DiscussionContext = React.createContext({
   enableInContextSidebar: false,
   category: null,
   learnerUsername: null,
+  // Closes the sidebar, in sidebar mode.
+  onClose: null,
 });
 
 export default DiscussionContext;

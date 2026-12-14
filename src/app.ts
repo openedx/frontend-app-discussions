@@ -1,16 +1,16 @@
-import { App, providesChromelessRolesId, providesCourseBarRolesId } from '@openedx/frontend-base';
+import { App, providesCourseBarRolesId } from '@openedx/frontend-base';
 
-import { appId, discussionsRole, discussionsSidebarRole } from './constants';
+import { appId, discussionsRole } from './constants';
 import { MathJaxLoader } from './mathjax';
 import routes from './routes';
+import { inContextSidebarApp } from './widgets/InContextSidebar';
 
 const app: App = {
   appId,
   routes,
-  slots: [],
+  slots: [...(inContextSidebarApp.slots ?? [])],
   provides: {
     [providesCourseBarRolesId]: [discussionsRole],
-    [providesChromelessRolesId]: [discussionsSidebarRole],
   },
   externalScripts: [MathJaxLoader],
   defaultConfig: {

@@ -1,10 +1,9 @@
-import React, { useContext, useMemo } from 'react';
+import React, { useContext } from 'react';
 import PropTypes from 'prop-types';
 
 import { Badge, Icon } from '@openedx/paragon';
 import { CheckCircle, PushPin } from '@openedx/paragon/icons';
 import classNames from 'classnames';
-import { Link } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
@@ -12,6 +11,7 @@ import { AvatarOutlineAndLabelColors, Routes, ThreadType } from '@src/data/const
 import AuthorLabel from '@src/discussions/common/AuthorLabel';
 import DiscussionContext from '@src/discussions/common/context';
 import { discussionsPath, isPostPreviewAvailable } from '@src/discussions/utils';
+import { Link, useLocation } from '@src/routing';
 import messages from './messages';
 import { PostAvatar } from './PostHeader';
 import PostSummaryFooter from './PostSummaryFooter';
@@ -27,7 +27,6 @@ const PostLink = ({
     courseId,
     postId: selectedPostId,
     page,
-    enableInContextSidebar,
     category,
     learnerUsername,
   } = useContext(DiscussionContext);
@@ -38,7 +37,6 @@ const PostLink = ({
   } = post;
   const postId = id;
   const { pathname } = discussionsPath(basePath, Routes.COMMENTS.PAGES[page], {
-    0: enableInContextSidebar ? 'in-context' : undefined,
     courseId,
     topicId,
     postId,
@@ -50,11 +48,8 @@ const PostLink = ({
   const canSeeReportedBadge = abuseFlagged || abuseFlaggedCount;
   const isPostRead = read || (!read && commentCount !== unreadCommentCount);
 
-  const checkIsSelected = useMemo(
-    () => (
-      window.location.pathname.includes(postId)),
-    [window.location.pathname],
-  );
+  const location = useLocation();
+  const checkIsSelected = location.pathname.includes(postId);
 
   return (
     <Link

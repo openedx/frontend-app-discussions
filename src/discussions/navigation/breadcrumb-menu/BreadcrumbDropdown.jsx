@@ -3,8 +3,8 @@ import PropTypes from 'prop-types';
 
 import { useIntl } from '@openedx/frontend-base';
 import { Dropdown, DropdownButton } from '@openedx/paragon';
-import { Link } from 'react-router-dom';
 
+import { Link } from '@src/routing';
 import messages from './messages';
 
 const BreadcrumbDropdown = ({

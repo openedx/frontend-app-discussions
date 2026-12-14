@@ -1,11 +1,10 @@
 import { useCallback, useMemo } from 'react';
 
-import { useParams } from 'react-router-dom';
-
 import SearchInfo from '@src/components/SearchInfo';
 import { useCourseConfig } from '@src/discussions/data/apiHooks';
 import NoResults from '@src/discussions/posts/NoResults';
 import { handleKeyDown } from '@src/discussions/utils';
+import { useParams } from '@src/routing';
 import { getNonCoursewareTopics, useCourseTopics } from './data/apiHooks';
 import { useLegacyTopicFilter, useTopicsContext } from './data/TopicsContext';
 import LegacyTopicGroup from './topic-group/LegacyTopicGroup';

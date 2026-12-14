@@ -28,25 +28,20 @@ describe('Main', () => {
     });
   });
 
-  it.each([
-    ['main app', `/discussions/${courseId}/posts`],
-    ['sidebar', `/discussions/sidebar/${courseId}/posts`],
-  ])('renders one <main> landmark in the %s', async (_name, path) => {
-    renderRoutes(routes, path);
+  it('renders one <main> landmark', async () => {
+    renderRoutes(routes, `/discussions/${courseId}/posts`);
     expect(await screen.findByRole('main')).toBeInTheDocument();
     expect(runPageRules(document)).toEqual([]);
   });
 
-  it.each([
-    ['main app', `/discussions/${courseId}/posts`],
-    ['sidebar', `/discussions/sidebar/${courseId}/posts`],
-  ])('wraps the %s in the root element the stylesheet is scoped to', async (_name, path) => {
-    renderRoutes(routes, path);
+  it('wraps the app in the root element the stylesheet is scoped to, inside the container it measures', async () => {
+    renderRoutes(routes, `/discussions/${courseId}/posts`);
     const main = await screen.findByRole('main');
     const roots = document.querySelectorAll('.discussions-app');
     expect(roots).toHaveLength(1);
     expect(roots[0].tagName).toBe('DIV');
     expect(roots[0].className).toBe('discussions-app small');
     expect(roots[0]).toContainElement(main);
+    expect(roots[0].parentElement).toHaveClass('discussions-container');
   });
 });

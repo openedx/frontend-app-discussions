@@ -26,19 +26,18 @@ import './discussions/post-comments/data/__factories__';
 import './discussions/posts/data/__factories__';
 
 /*
- * The real route array, mounted where the shell mounts it, walked in both modes.  Every step asserts on the resulting
- * pathname as well as on what renders, so a path built or matched without the mount path fails here.
+ * The real route array, mounted where the shell mounts it.  Every step asserts on the resulting pathname as well as on
+ * what renders, so a path built or matched without the mount path fails here.  The sidebar has no route: its tests
+ * are in `src/widgets/InContextSidebar/`.
  */
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const main = `/discussions/${courseId}`;
-const sidebar = `/discussions/sidebar/${courseId}`;
 const threadId = 'thread-1';
 const threadTitle = 'The first thread';
 const topicId = 'noncourseware-topic-1';
 // A subsection, from the v3 topics: the main app lists its units.
 const sectionId = 'section-topic-1';
-// A unit, from the course blocks: the sidebar lists its posts.
 const unitId = 'unit-1';
 const learner = 'learner-1';
 
@@ -145,7 +144,6 @@ describe('routes', () => {
 
   it.each([
     '/discussions',
-    '/discussions/sidebar',
   ])('answers %s alone with a 404', async (path) => {
     const { router } = renderRoutes(routes, path);
     await waitFor(() => expect(router.state.errors).not.toBeNull());
@@ -225,59 +223,6 @@ describe('routes', () => {
     });
   });
 
-  describe('the sidebar, at /discussions/sidebar', () => {
-    it('renders in sidebar mode: a close button, no navigation bar, no tour', async () => {
-      renderRoutes(routes, `${sidebar}/category/${unitId}`);
-      expect(await screen.findByRole('button', { name: 'Close' })).toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: 'All posts' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-
-    it('lists a unit\'s posts, opens one, goes back and opens the editor', async () => {
-      const { router, container } = renderRoutes(routes, `${sidebar}/category/${unitId}`);
-
-      await click(await screen.findByText(threadTitle));
-      await expectPath(router, `${sidebar}/category/${unitId}/posts/${threadId}`);
-      expect(await screen.findByTestId(`post-${threadId}`)).toBeInTheDocument();
-
-      await goBack(router);
-      await expectPath(router, `${sidebar}/category/${unitId}`);
-
-      await click((await screen.findAllByRole('button', { name: 'Add a post' }))[0]);
-      await waitFor(() => expect(container.querySelector('.post-form')).toBeInTheDocument());
-      expect(router.state.location.pathname).toBe(`${sidebar}/category/${unitId}`);
-    });
-
-    it.each([
-      ['all posts', 'posts'],
-      ['my posts', 'my-posts'],
-      ['a topic', `topics/${topicId}`],
-    ])('lists %s', async (_name, path) => {
-      const { router } = renderRoutes(routes, `${sidebar}/${path}`);
-      expect(await screen.findByText(threadTitle)).toBeInTheDocument();
-      expect(router.state.location.pathname).toBe(`${sidebar}/${path}`);
-    });
-
-    it('opens a post from a topic and edits it', async () => {
-      const { router, container } = renderRoutes(routes, `${sidebar}/topics/${topicId}`);
-      await click(await screen.findByText(threadTitle));
-      await expectPath(router, `${sidebar}/topics/${topicId}/posts/${threadId}`);
-      const post = await screen.findByTestId(`post-${threadId}`);
-
-      await click(within(post).getByRole('button', { name: 'Actions menu' }));
-      await click(await screen.findByRole('button', { name: 'Edit' }));
-      await expectPath(router, `${sidebar}/topics/${topicId}/posts/${threadId}/edit`);
-      await waitFor(() => expect(container.querySelector('.post-form')).toBeInTheDocument());
-    });
-
-    it('lists the learners and opens a learner\'s posts', async () => {
-      const { router } = renderRoutes(routes, `${sidebar}/learners`);
-      await click(await screen.findByText('Learner-1'));
-      await expectPath(router, `${sidebar}/learners/${learner}/posts`);
-      expect(await screen.findByText(/Activity for/i)).toBeInTheDocument();
-    });
-  });
-
   // A v1 topic for the post, so its "Related to" link shows: the app only fetches these outside the sidebar.
   const renderPost = (path: string, basename?: string) => {
     const queryClient = createTestQueryClient();
@@ -294,9 +239,9 @@ describe('routes', () => {
     });
 
     it.each([
-      ['main app', `${main}/posts/${threadId}`],
-      ['sidebar', `${sidebar}/topics/${topicId}/posts/${threadId}`],
-    ])('point at the main app from the %s', async (_name, path) => {
+      ['a post', `${main}/posts/${threadId}`],
+      ['a post in a topic', `${main}/topics/${topicId}/posts/${threadId}`],
+    ])('point at the main app from %s', async (_name, path) => {
       renderPost(path);
       const post = await screen.findByTestId(`post-${threadId}`);
 
@@ -336,9 +281,9 @@ describe('routes', () => {
     });
 
     it.each([
-      ['main app', `${main}/posts/${threadId}`],
-      ['sidebar', `${sidebar}/topics/${topicId}/posts/${threadId}`],
-    ])('links to the main app from the %s with the basename once', async (_name, path) => {
+      ['a post', `${main}/posts/${threadId}`],
+      ['a post in a topic', `${main}/topics/${topicId}/posts/${threadId}`],
+    ])('links to the main app from %s with the basename once', async (_name, path) => {
       renderPost(`${basename}${path}`, basename);
       const post = await screen.findByTestId(`post-${threadId}`);
 

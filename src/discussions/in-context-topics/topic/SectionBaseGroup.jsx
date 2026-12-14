@@ -2,7 +2,6 @@ import React, { useCallback, useContext, useMemo } from 'react';
 import PropTypes from 'prop-types';
 
 import classNames from 'classnames';
-import { Link, useParams } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
@@ -11,6 +10,7 @@ import { Routes } from '@src/data/constants';
 import DiscussionContext from '@src/discussions/common/context';
 import { discussionsPath } from '@src/discussions/utils';
 import messages from '@src/discussions/in-context-topics/messages';
+import { Link, useLocation, useParams } from '@src/routing';
 import { topicShape } from './Topic';
 
 const SectionBaseGroup = ({
@@ -22,10 +22,11 @@ const SectionBaseGroup = ({
   const intl = useIntl();
   const { courseId } = useParams();
   const { basePath } = useContext(DiscussionContext);
+  const { pathname } = useLocation();
 
   const isSelected = useCallback((id) => (
-    window.location.pathname.includes(id)
-  ), []);
+    pathname.includes(id)
+  ), [pathname]);
 
   const sectionUrl = useCallback((id) => discussionsPath(basePath, Routes.TOPICS.CATEGORY, {
     courseId,

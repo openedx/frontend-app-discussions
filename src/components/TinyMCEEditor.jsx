@@ -1,10 +1,7 @@
-import React, {
-  useCallback, useContext, useEffect, useState,
-} from 'react';
+import React, { useCallback, useState } from 'react';
 
 import { ActionRow, AlertModal, Button } from '@openedx/paragon';
 import { Editor } from '@tinymce/tinymce-react';
-import { useParams } from 'react-router-dom';
 // TinyMCE so the global var exists
 /* eslint-disable-next-line @typescript-eslint/no-unused-vars, import/no-extraneous-dependencies */
 import tinymce from 'tinymce/tinymce';
@@ -12,9 +9,9 @@ import tinymce from 'tinymce/tinymce';
 import { useIntl } from '@openedx/frontend-base';
 
 import { MAX_UPLOAD_FILE_SIZE } from '@src/data/constants';
-import DiscussionContext from '@src/discussions/common/context';
 import messages from '@src/discussions/messages';
 import { uploadFile } from '@src/discussions/posts/data/api';
+import { useParams } from '@src/routing';
 
 import 'tinymce/plugins/code';
 // Theme
@@ -48,7 +45,6 @@ const TinyMCEEditor = (props) => {
   const { courseId, postId } = useParams();
   const [showImageWarning, setShowImageWarning] = useState(false);
   const intl = useIntl();
-  const { enableInContextSidebar } = useContext(DiscussionContext);
 
   /* istanbul ignore next */
   const setup = useCallback((editor) => {
@@ -90,29 +86,6 @@ const TinyMCEEditor = (props) => {
   const handleClose = useCallback(() => {
     setShowImageWarning(false);
   }, []);
-
-  // eslint-disable-next-line consistent-return
-  useEffect(() => {
-    if (enableInContextSidebar) {
-      const checkToxDialogVisibility = () => {
-        const toxDialog = document.querySelector('.tox-dialog');
-        if (toxDialog) {
-          toxDialog.style.alignSelf = 'start';
-          toxDialog.style.marginTop = '50px';
-        }
-      };
-
-      const observer = new MutationObserver(checkToxDialogVisibility);
-
-      // Observe changes to the entire document
-      observer.observe(document, { childList: true, subtree: true });
-
-      // Clean up the observer when the component unmounts
-      return () => {
-        observer.disconnect();
-      };
-    }
-  }, [enableInContextSidebar]);
 
   return (
     <>

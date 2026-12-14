@@ -4,7 +4,6 @@ import React, {
 
 import { Button, Icon, IconButton } from '@openedx/paragon';
 import { ArrowBack } from '@openedx/paragon/icons';
-import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useIntl } from '@openedx/frontend-base';
 
@@ -15,6 +14,7 @@ import { useIsOnTablet } from '@src/discussions/data/hooks';
 import { EmptyPage } from '@src/discussions/empty-posts';
 import { Post } from '@src/discussions/posts';
 import { discussionsPath } from '@src/discussions/utils';
+import { useLocation, useNavigate } from '@src/routing';
 import { ResponseEditor } from './comments/comment';
 import { useHasComments, usePost } from './data/hooks';
 import messages from './messages';
@@ -105,7 +105,7 @@ const PostCommentsView = () => {
         )
       )}
       <div
-        className="discussion-comments d-flex flex-column card border-0 post-card-margin post-card-padding on-focus mx-4 mt-4 mb-0"
+        className="discussion-comments d-flex flex-column card border-0 post-card-margin post-card-padding on-focus content-gutter content-gutter-top mb-0"
       >
         <Post handleAddResponseButton={handleAddResponseButton} />
         {!closed && (

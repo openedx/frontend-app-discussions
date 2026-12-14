@@ -1,12 +1,15 @@
 import { authenticatedLoader, RoleRouteObject } from '@openedx/frontend-base';
 
-import { discussionsRole, discussionsSidebarRole } from './constants';
+import { discussionsRole } from './constants';
 
 /*
- * Each role sits on a route without params, so `resolveRouteByRole()` gives `/discussions` and `/discussions/sidebar`.
- * The pages sit one level above `:courseId/*`: their own descendant routes match what follows the mount path, which
- * starts with the course id.  The `:courseId/*` children never render (the pages render no `<Outlet />`), but they put
- * the course id in the matched branch, where the shell's course bar reads it.
+ * The role sits on a route without params, so `resolveRouteByRole()` gives `/discussions`.  The page sits one level
+ * above `:courseId/*`: its own descendant routes match what follows the mount path, which starts with the course id.
+ * The `:courseId/*` child never renders (the page renders no `<Outlet />`), but it puts the course id in the matched
+ * branch, where the shell's course bar reads it.
+ *
+ * The in-context sidebar has no route: it is a widget in Learning's page (see
+ * `src/widgets/InContextSidebar/`).
  *
  * The lazy imports stay relative: tsc-alias takes the chunk name in the webpack comment for the module path, so an
  * `@src` specifier there would survive into the published build unresolved.
@@ -35,33 +38,6 @@ const routes: RoleRouteObject[] = [
             id: 'org.openedx.frontend.route.discussions.course',
             path: ':courseId/*',
             element: null,
-          },
-        ],
-      },
-      {
-        id: 'org.openedx.frontend.route.discussions.sidebar',
-        path: 'sidebar',
-        handle: {
-          roles: [discussionsSidebarRole],
-        },
-        async lazy() {
-          const module = await import(/* webpackChunkName: "discussions-sidebar" */ './pages/DiscussionsSidebarPage');
-          return { Component: module.default };
-        },
-        children: [
-          {
-            id: 'org.openedx.frontend.route.discussions.sidebarCourse',
-            path: ':courseId/*',
-            element: null,
-          },
-          // The sidebar has no page without a course either: the shell shows its not-found page.
-          {
-            id: 'org.openedx.frontend.route.discussions.sidebarIndex',
-            index: true,
-            element: null,
-            loader: () => {
-              throw new Response(null, { status: 404 });
-            },
           },
         ],
       },

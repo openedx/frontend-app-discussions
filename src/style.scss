@@ -4,28 +4,55 @@
 // elements:
 //
 // - `.discussions-app` is the app's root element (see `Main.tsx`).
+// - `.discussions-container` is the element around it, which the width bands measure (see below).
+// - `.discussions-sidebar-viewport` and `.discussions-sidebar-scroll` only exist in Learning's sidebar (see
+//   `src/widgets/InContextSidebar/`).
 // - `.discussions-portal` marks content the app renders in a portal, outside the root: modal dialogs and tooltips.
 //   Rules that target a Paragon class on the portal element itself (`.pgn__modal`, `.tooltip`) also match it with `&`.
 // - Portal content that takes no class (TinyMCE's popups and dialogs, `IconButtonWithTooltip`'s tooltip, Paragon's
 //   modal layer) is matched with `:has()`, at the end of the file.
 //
 // Every rule is nested the same way, so they keep the same specificity relative to each other as in the legacy
-// stylesheet.
+// stylesheet.  `:is(#main, .discussions-main)` is the app's main element, which is a `<main id="main">` in the full
+// app and a `<div>` in the sidebar, where Learning's page has its own landmark: `:is()` keeps the specificity of the
+// id either way.
+
+// The width bands follow the width of the app's container, not the window's: in Learning's sidebar the app is as
+// narrow as the panel.  A container query cannot style the container itself, hence the element around the root.
+.discussions-container {
+  container: discussions / inline-size;
+}
+
+// In Learning's sidebar, this stands in for the frame the panel used to be: it sticks to the top of the page, as tall
+// as the window (less the course's header on windows up to 1400px wide, through XL), and the app scrolls inside it.
+// `contain: layout` makes it the containing block of the app's fixed elements, as the frame was.
+.discussions-sidebar-viewport {
+  contain: layout;
+
+  @media (--pgn-size-breakpoint-max-width-xl) {
+    max-height: calc(100vh - 65px);
+  }
+}
+
+.discussions-sidebar-scroll {
+  height: 100%;
+  overflow-y: auto;
+}
 
 // The legacy page set `body` to 14px (12px and 10px on narrow screens), and its root node had Paragon's `.small`
 // (87.5%).  The root's own text was therefore 87.5% of the `body` size, which is what this reproduces.  Inside
-// `#main`, the size is set again below.
+// the main element, the size is set again below.
 .discussions-app.small {
   font-size: 14px * 0.875;
 }
 
-@media only screen and (max-width: 768px) {
+@container discussions (max-width: 768px) {
   .discussions-app.small {
     font-size: 12px * 0.875;
   }
 }
 
-@media only screen and (max-width: 366px) {
+@container discussions (max-width: 366px) {
   .discussions-app.small {
     font-size: 10px * 0.875;
   }
@@ -33,7 +60,7 @@
 
 .discussions-app,
 .discussions-portal {
-  #main
+  :is(#main, .discussions-main)
   {
     font-size: 14px ;
   }
@@ -265,6 +292,56 @@
     min-width: 29rem !important;
   }
 
+  // The row with the list of posts and the content area.  While they load, all it holds is a spinner centered on it,
+  // and without a height of its own the spinner's top half would sit under the action bar.
+  .content-row {
+    min-height: 6rem;
+  }
+
+  // The margins of the content area's cards (the post, its responses, the post editor): `content-gutter` for the
+  // sides, and `content-gutter-top` and `content-gutter-bottom` for a card that also keeps its distance above or
+  // below.  Narrower in Learning's sidebar, where the post editor needs the room to keep its two post type cards on
+  // one line.
+  $content-gutter: 1.5rem;
+  $content-gutter-sidebar: 1rem;
+
+  .content-gutter {
+    margin-left: $content-gutter;
+    margin-right: $content-gutter;
+
+    .discussions-sidebar-scroll & {
+      margin-left: $content-gutter-sidebar;
+      margin-right: $content-gutter-sidebar;
+    }
+  }
+
+  .content-gutter-top {
+    margin-top: $content-gutter;
+
+    .discussions-sidebar-scroll & {
+      margin-top: $content-gutter-sidebar;
+    }
+  }
+
+  .content-gutter-bottom {
+    margin-bottom: $content-gutter;
+
+    .discussions-sidebar-scroll & {
+      margin-bottom: $content-gutter-sidebar;
+    }
+  }
+
+  // The content area, beside the list of posts: all of the app's width, and three quarters of it once the app is XL
+  // wide.  Paragon's responsive width classes (`w-xl-75`) would follow the window, which in Learning's sidebar is
+  // much wider than the app.
+  .content-width {
+    width: 100%;
+
+    @container discussions (min-width: 1200px) {
+      width: 75%;
+    }
+  }
+
   .filter-menu:focus-visible {
     background-color: #e9e6e4 !important;
   }
@@ -277,6 +354,12 @@
   .border-primary-500-2 {
     border: 2px solid var(--pgn-color-primary-500) !important;
     border-width: 2px !important;
+  }
+
+  // The space between the two post type cards, and none after the last one, so the pair needs less room to stay on
+  // one line: Learning's sidebar is only just wide enough for it.
+  .post-type-card:not(:last-of-type) {
+    margin-right: 1rem;
   }
 
   .post-form {
@@ -325,7 +408,7 @@
         .nav-link {
             border-right: 0;
 
-            @media screen and (max-width: 567px) {
+            @container discussions (max-width: 567px) {
               border-right: solid 1px #e9e6e4;
             }
         }
@@ -357,6 +440,16 @@
 
   .tox .tox-editor-header {
     z-index: 0 !important;
+  }
+
+  // TinyMCE works out which toolbar groups fit on the row in whole pixels, and puts the rest behind its "more"
+  // button.  When the real widths are a fraction over, the row would wrap, and the button would get a row to itself.
+  .tox .tox-toolbar-overlord .tox-toolbar__primary {
+    flex-wrap: nowrap;
+
+    .tox-toolbar__group {
+      flex-shrink: 0;
+    }
   }
 
   .badge {
@@ -467,10 +560,6 @@
     font-style: normal !important;
   }
 
-  .in-context-navbar {
-    line-height: 44px;
-  }
-
   .line-height-24 {
     line-height: 24px !important;
   }
@@ -548,97 +637,139 @@
   .confirm-email-now-button {
     text-decoration: underline !important;
   }
+}
 
+// The width bands' rules: each mixin is included twice, below, in a container query for the app and in a media query
+// for its portal content, which is outside the container and keeps following the window.
+
+@mixin up-to-367px {
+  .discussion-comments h5,
+  .btn,
+  .alert-message-content,
+  .pgn__form-control-floating-label-content,
+  .form-control,
+  .pgn__modal,
+  &.pgn__modal,
+  .pgn__form-label,
+  .dropdown-menu,
+  .tox-tbtn,
+  .tooltip,
+  &.tooltip {
+    font-size: 10px !important;
+  }
+
+  .badge,
+  .post-summary-timestamp,
+  .hover-card button {
+    font-size: 8px !important;
+  }
+
+  .header-action-bar button {
+    height: 42px;
+    text-wrap: nowrap;
+    ;
+  }
+
+  .nav-item a {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+
+  .post-form h4,
+  .discussion-posts .btn-md {
+    font-size: 12px !important;
+  }
+}
+
+@mixin from-367px-to-768px {
+  .discussion-comments h5,
+  .btn,
+  .alert-message-content,
+  .pgn__form-control-floating-label-content,
+  .form-control,
+  .pgn__form-label,
+  .pgn__modal,
+  &.pgn__modal,
+  .dropdown-menu,
+  .tox-tbtn,
+  .tooltip,
+  &.tooltip {
+    font-size: 12px !important;
+  }
+
+  .badge,
+  .post-summary-timestamp,
+  .hover-card.btn-tertiary {
+    font-size: 10px !important;
+  }
+
+  .post-form h4,
+  .discussion-posts .btn-md {
+    font-size: 14px !important;
+  }
+}
+
+@mixin from-769px {
+  :is(#main, .discussions-main),
+  .tooltip,
+  &.tooltip {
+    font-size: 14px;
+  }
+}
+
+@mixin up-to-768px {
+  :is(#main, .discussions-main) {
+    font-size: 12px;
+  }
+}
+
+@mixin up-to-366px {
+  :is(#main, .discussions-main) {
+    font-size: 10px;
+  }
+}
+
+.discussions-app {
+  @container discussions (max-width: 367px) {
+    @include up-to-367px;
+  }
+
+  @container discussions (min-width: 367px) and (max-width: 768px) {
+    @include from-367px-to-768px;
+  }
+
+  @container discussions (min-width: 769px) {
+    @include from-769px;
+  }
+
+  @container discussions (max-width: 768px) {
+    @include up-to-768px;
+  }
+
+  @container discussions (max-width: 366px) {
+    @include up-to-366px;
+  }
+}
+
+.discussions-portal {
   @media only screen and (max-width: 367px) {
-
-    .discussion-comments h5,
-    .btn,
-    .alert-message-content,
-    .pgn__form-control-floating-label-content,
-    .form-control,
-    .pgn__modal,
-    &.pgn__modal,
-    .pgn__form-label,
-    .dropdown-menu,
-    .tox-tbtn,
-    .tooltip,
-    &.tooltip {
-      font-size: 10px !important;
-    }
-
-    .badge,
-    .post-summary-timestamp,
-    .hover-card button {
-      font-size: 8px !important;
-    }
-
-    .header-action-bar button {
-      height: 42px;
-      text-wrap: nowrap;
-      ;
-    }
-
-    .nav-item a {
-      padding-left: 14px !important;
-      padding-right: 14px !important;
-    }
-
-    .post-form h4,
-    .discussion-posts .btn-md {
-      font-size: 12px !important;
-    }
+    @include up-to-367px;
   }
 
   @media only screen and (min-width: 367px) and (max-width: 768px) {
-
-    .discussion-comments h5,
-    .btn,
-    .alert-message-content,
-    .pgn__form-control-floating-label-content,
-    .form-control,
-    .pgn__form-label,
-    .pgn__modal,
-    &.pgn__modal,
-    .dropdown-menu,
-    .tox-tbtn,
-    .tooltip,
-    &.tooltip {
-      font-size: 12px !important;
-    }
-
-    .badge,
-    .post-summary-timestamp,
-    .hover-card.btn-tertiary {
-      font-size: 10px !important;
-    }
-
-    .post-form h4,
-    .discussion-posts .btn-md {
-      font-size: 14px !important;
-    }
+    @include from-367px-to-768px;
   }
 
   @media only screen and (min-width: 769px) {
-
-    #main,
-    .tooltip,
-    &.tooltip {
-      font-size: 14px;
-    }
+    @include from-769px;
   }
 
   @media only screen and (max-width: 768px) {
-
-    #main {
-      font-size: 12px;
-    }
+    @include up-to-768px;
   }
 
   @media only screen and (max-width: 366px) {
-
-    #main {
-      font-size: 10px;
-    }
+    @include up-to-366px;
   }
 }
 

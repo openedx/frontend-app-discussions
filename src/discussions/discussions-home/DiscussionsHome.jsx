@@ -4,9 +4,6 @@ import React, {
 import PropTypes from 'prop-types';
 
 import classNames from 'classnames';
-import {
-  Route, Routes, useLocation, useResolvedPath,
-} from 'react-router-dom';
 
 import { Spinner } from '@src/components';
 import { useCourseMetadata } from '@src/components/NavigationBar/data/apiHooks';
@@ -21,6 +18,9 @@ import { EmptyTopic as InContextEmptyTopics } from '@src/discussions/in-context-
 import messages from '@src/discussions/messages';
 import { usePostsContext } from '@src/discussions/posts/data/PostsContext';
 import { isCourseStatusValid, matchDiscussionsPath } from '@src/discussions/utils';
+import {
+  Route, Routes, useBasePath, useLocation,
+} from '@src/routing';
 
 const PostActionsBar = lazy(() => import('@src/discussions/posts/post-actions-bar/PostActionsBar'));
 const LegacyBreadcrumbMenu = lazy(() => import('@src/discussions/navigation/breadcrumb-menu/LegacyBreadcrumbMenu'));
@@ -49,14 +49,19 @@ const DiscussionsHomeContent = () => {
   useDiscussionsData(courseId, enableInContextSidebar);
   /*  Display the content area if we are currently viewing/editing a post or creating one.
   If the window is larger than a particular size, show the sidebar for navigating between posts/topics.
-  However, for smaller screens or embeds, only show the sidebar if the content area isn't displayed. */
+  However, when the app is narrow (a small screen, or Learning's panel), only show the sidebar if the content area
+  isn't displayed. */
   const displayContentArea = (postId || postEditorVisible || (learnerUsername && postId));
   if (displayContentArea) { displaySidebar = isOnTabletorDesktop; }
+
+  // In the sidebar, the app is part of Learning's page, which has its own main landmark.
+  const Main = enableInContextSidebar ? 'div' : 'main';
+  const mainProps = enableInContextSidebar ? {} : { id: 'main', tabIndex: '-1' };
 
   return (
     <>
       {!enableInContextSidebar && <DiscussionsConfirmEmailBanner />}
-      <main className="container-fluid d-flex flex-column p-0 w-100 font-size" id="main" tabIndex="-1">
+      <Main className="container-fluid d-flex flex-column p-0 w-100 font-size discussions-main" {...mainProps}>
         {(isEnrolled || !isUserLearner) && (
           <div
             className={classNames('header-action-bar bg-white position-sticky', {
@@ -108,7 +113,7 @@ const DiscussionsHomeContent = () => {
               </Routes>
             </Suspense>
           ) : (
-            <div className="d-flex flex-row position-relative">
+            <div className="d-flex flex-row position-relative content-row">
               <Suspense fallback={(<Spinner />)}>
                 <DiscussionSidebar displaySidebar={displaySidebar} postActionBarRef={postActionBarRef} />
               </Suspense>
@@ -147,7 +152,7 @@ const DiscussionsHomeContent = () => {
           )
         )}
         {!enableInContextSidebar && isEnrolled && (<DiscussionsProductTour />)}
-      </main>
+      </Main>
     </>
   );
 };
@@ -155,13 +160,13 @@ const DiscussionsHomeContent = () => {
 /**
  * Works out the `DiscussionContext` value from the route and provides it to the home screen.
  *
- * `basePath` is where the app is mounted: the path of the route that renders this, without a trailing slash
- * (`/discussions` or `/discussions/sidebar` in the shell, empty without a parent route).  The app's own patterns start
- * at `/:courseId`, after it.
+ * `basePath` is where the app is mounted (see `useBasePath()`): `/discussions` in the shell, empty without a parent
+ * route and in Learning's sidebar.  The app's own patterns start at `/:courseId`, after it.
+ * @param {{ enableInContextSidebar?: boolean, onClose?: (() => void) | null }} props
  */
-const DiscussionsHome = ({ enableInContextSidebar = false }) => {
+const DiscussionsHome = ({ enableInContextSidebar = false, onClose = null }) => {
   const location = useLocation();
-  const basePath = useResolvedPath('.').pathname.replace(/\/+$/, '');
+  const basePath = useBasePath();
   const page = matchDiscussionsPath(basePath, ROUTES.COMMENTS.PAGE, location.pathname)?.params.page || null;
   const params = ALL_ROUTES
     .map((route) => matchDiscussionsPath(basePath, route, location.pathname))
@@ -179,7 +184,8 @@ const DiscussionsHome = ({ enableInContextSidebar = false }) => {
     enableInContextSidebar,
     category,
     learnerUsername,
-  }), [basePath, page, courseId, postId, topicId, enableInContextSidebar, category, learnerUsername]);
+    onClose,
+  }), [basePath, page, courseId, postId, topicId, enableInContextSidebar, category, learnerUsername, onClose]);
 
   return (
     <Suspense fallback={(<Spinner />)}>
@@ -191,8 +197,10 @@ const DiscussionsHome = ({ enableInContextSidebar = false }) => {
 };
 
 DiscussionsHome.propTypes = {
-  // The sidebar mode Learning embeds: no navigation bar, banner or tour, and a close button.
+  // The sidebar mode, for Learning's sidebar: no navigation bar, banner or tour, and a close button.
   enableInContextSidebar: PropTypes.bool,
+  // What the sidebar's close button does.
+  onClose: PropTypes.func,
 };
 
 export default React.memo(DiscussionsHome);
