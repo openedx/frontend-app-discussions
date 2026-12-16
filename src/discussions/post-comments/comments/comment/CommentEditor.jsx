@@ -54,6 +54,7 @@ const CommentEditor = ({
   const isUserLearner = useIsUserLearner();
   const contentCreationRateLimited = useContentCreationRateLimited();
   const [captchaError, setCaptchaError] = useState('');
+  const [submitError, setSubmitError] = useState('');
 
   const shouldRequireCaptcha = !id && captchaSettings.enabled && isUserLearner;
 
@@ -98,6 +99,7 @@ const CommentEditor = ({
 
   const saveUpdatedComment = useCallback(async (values, { resetForm }) => {
     let recaptchaToken;
+    setSubmitError('');
     try {
       if (id) {
         await editComment({
@@ -106,7 +108,13 @@ const CommentEditor = ({
           editReasonCode: values.editReasonCode || undefined,
         });
       } else {
-        if (shouldRequireCaptcha && executeRecaptcha) {
+        if (shouldRequireCaptcha) {
+          // The script never loaded (blocked network, content blocker), so there is no token
+          // and the server would reject the post.
+          if (!executeRecaptcha) {
+            setCaptchaError(intl.formatMessage(messages.captchaNotLoaded));
+            return;
+          }
           try {
             recaptchaToken = await executeRecaptcha('submit_post');
             if (!recaptchaToken) {
@@ -130,6 +138,7 @@ const CommentEditor = ({
     } catch (error) {
       // Logged by the mutation (and a 429 opens the rate-limit dialog). Keep the form and the
       // draft, so the user can try again.
+      setSubmitError(intl.formatMessage(messages.submitFailed));
       return;
     }
     /* istanbul ignore if: TinyMCE is mocked so this cannot be easily tested */
@@ -244,9 +253,14 @@ const CommentEditor = ({
               </Form.Control.Feedback>
             )}
           <PostPreviewPanel htmlNode={values.comment} />
-          { shouldRequireCaptcha && captchaSettings.siteKey && captchaError && (
+          { shouldRequireCaptcha && captchaError && (
             <div className="mb-3 pgn__form-text-invalid pgn__form-text">
                 {captchaError}
+            </div>
+          )}
+          { submitError && (
+            <div className="mb-3 pgn__form-text-invalid pgn__form-text">
+              {submitError}
             </div>
           )}
           <div className="d-flex py-2 justify-content-end">
