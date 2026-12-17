@@ -24,6 +24,7 @@ function renderComponent(learner, config = {}) {
       responses={learner.responses}
       replies={learner.replies}
       username={learner.username}
+      deletedCount={learner.deletedCount}
     />,
     { queryClient, discussionContext: { courseId } },
   );
@@ -84,5 +85,18 @@ describe('LearnerFooter', () => {
   it('shows flags to group TAs', () => {
     const { container } = renderComponent(mockLearnerWithFlags, { isGroupTa: true });
     expect(container.querySelector('.text-danger')).toBeInTheDocument();
+  });
+
+  it.each([
+    { canRestoreDeletedContent: true, deletedCount: 4, isShown: true },
+    { canRestoreDeletedContent: true, deletedCount: 0, isShown: false },
+    { canRestoreDeletedContent: false, deletedCount: 4, isShown: false },
+  ])('shows the deleted count to users who can restore content: %p', ({ canRestoreDeletedContent, deletedCount, isShown }) => {
+    renderComponent({ ...mockLearner, deletedCount }, { canRestoreDeletedContent });
+    if (isShown) {
+      expect(screen.getByTestId('deleted-count')).toHaveTextContent(String(deletedCount));
+    } else {
+      expect(screen.queryByTestId('deleted-count')).not.toBeInTheDocument();
+    }
   });
 });

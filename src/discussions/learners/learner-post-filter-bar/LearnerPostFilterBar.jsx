@@ -11,8 +11,10 @@ const LearnerPostFilterBar = () => {
   const {
     hasModerationPrivileges: userHasModerationPrivileges,
     isGroupTa: userIsGroupTa,
+    canRestoreDeletedContent,
   } = useCourseConfig();
   const { postFilter, setPostFilter } = useLearnersContext();
+  const isShowingDeleted = postFilter.status === PostsStatusFilter.DELETED;
 
   const filtersToShow = [
     {
@@ -31,6 +33,9 @@ const LearnerPostFilterBar = () => {
 
   if (userHasModerationPrivileges || userIsGroupTa) {
     filtersToShow[1].filters.splice(2, 0, 'status-reported');
+  }
+  if (canRestoreDeletedContent) {
+    filtersToShow[1].filters.push('status-deleted');
   }
 
   const handleFilterChange = (event) => {
@@ -54,6 +59,7 @@ const LearnerPostFilterBar = () => {
       if (postFilter.status !== value) {
         const postType = (value === PostsStatusFilter.UNANSWERED && ThreadType.QUESTION)
         || (value === PostsStatusFilter.UNRESPONDED && ThreadType.DISCUSSION)
+        || (value === PostsStatusFilter.DELETED && ThreadType.ALL)
         || postFilter.postType;
 
         setPostFilter({
@@ -88,10 +94,11 @@ const LearnerPostFilterBar = () => {
 
   return (
     <FilterBar
-      filters={filtersToShow}
-      selectedFilters={postFilter}
+      // Deleted content can't be filtered further, and is always sorted by when it was deleted.
+      filters={isShowingDeleted ? [filtersToShow[1]] : filtersToShow}
+      selectedFilters={isShowingDeleted ? { ...postFilter, orderBy: 'deletedAt', cohort: '' } : postFilter}
       onFilterChange={handleFilterChange}
-      showCohortsFilter={userHasModerationPrivileges || userIsGroupTa}
+      showCohortsFilter={!isShowingDeleted && (userHasModerationPrivileges || userIsGroupTa)}
     />
   );
 };

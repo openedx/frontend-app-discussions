@@ -8,25 +8,23 @@ import capitalize from 'lodash/capitalize';
 
 import { useIntl } from '@openedx/frontend-base';
 
-import { Routes } from '@src/data/constants';
+import { PostsStatusFilter, Routes } from '@src/data/constants';
 import DiscussionContext from '@src/discussions/common/context';
 import { sortPinnedFirst, useCurrentThreadList } from '@src/discussions/posts/data/apiHooks';
 import NoResults from '@src/discussions/posts/NoResults';
 import { PostLink } from '@src/discussions/posts/post';
 import { discussionsPath } from '@src/discussions/utils';
 import { useLocation, useNavigate } from '@src/routing';
+import { useLearnersContext } from './data/LearnersContext';
+import DeletedContentList from './DeletedContentList';
 import LearnerPostFilterBar from './learner-post-filter-bar/LearnerPostFilterBar';
 import messages from './messages';
 
 /**
  * A learner's posts. The fetching owner of `useCurrentThreadList()` on the learners route.
  */
-const LearnerPostsView = () => {
+const LearnerPostsList = () => {
   const intl = useIntl();
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  const { basePath, courseId, learnerUsername: username } = useContext(DiscussionContext);
   const {
     threads, isPending, isSuccess, isFetchingNextPage, hasNextPage, fetchNextPage,
   } = useCurrentThreadList();
@@ -47,6 +45,32 @@ const LearnerPostsView = () => {
   ), [sortedPosts]);
 
   return (
+    <div className="list-group list-group-flush">
+      {postInstances}
+      {!isListLoading && sortedPosts.length === 0 && <NoResults />}
+      {isListLoading ? (
+        <div className="d-flex justify-content-center p-4">
+          <Spinner animation="border" variant="primary" size="lg" />
+        </div>
+      ) : (
+        hasNextPage && isSuccess && (
+          <Button onClick={() => fetchNextPage()} variant="primary" size="md" data-testid="load-more-posts">
+            {intl.formatMessage(messages.loadMore)}
+          </Button>
+        )
+      )}
+    </div>
+  );
+};
+
+const LearnerPostsView = () => {
+  const intl = useIntl();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { basePath, courseId, learnerUsername: username } = useContext(DiscussionContext);
+  const { postFilter } = useLearnersContext();
+
+  return (
     <div className="discussion-posts d-flex flex-column">
       <div className="d-flex align-items-center justify-content-between px-2.5">
         <IconButton
@@ -65,21 +89,7 @@ const LearnerPostsView = () => {
       <div className="bg-light-400 border border-light-300" />
       <LearnerPostFilterBar />
       <div className="border-bottom border-light-400" />
-      <div className="list-group list-group-flush">
-        {postInstances}
-        {!isListLoading && sortedPosts.length === 0 && <NoResults />}
-        {isListLoading ? (
-          <div className="d-flex justify-content-center p-4">
-            <Spinner animation="border" variant="primary" size="lg" />
-          </div>
-        ) : (
-          hasNextPage && isSuccess && (
-            <Button onClick={() => fetchNextPage()} variant="primary" size="md" data-testid="load-more-posts">
-              {intl.formatMessage(messages.loadMore)}
-            </Button>
-          )
-        )}
-      </div>
+      {postFilter.status === PostsStatusFilter.DELETED ? <DeletedContentList /> : <LearnerPostsList />}
     </div>
   );
 };

@@ -91,6 +91,7 @@ export const PostsStatusFilter = {
   REPORTED: 'statusReported',
   UNANSWERED: 'statusUnanswered',
   UNRESPONDED: 'statusUnresponded',
+  DELETED: 'statusDeleted',
 };
 
 /**

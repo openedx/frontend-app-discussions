@@ -5,6 +5,8 @@ import { getAuthenticatedHttpClient, getSiteConfig, snakeCaseObject } from '@ope
 export const getCoursesApiUrl = () => `${getSiteConfig().lmsBaseUrl}/api/discussion/v1/courses/`;
 export const getUserProfileApiUrl = () => `${getSiteConfig().lmsBaseUrl}/api/user/v1/accounts`;
 export const learnerPostsApiUrl = (courseId) => `${getCoursesApiUrl()}${courseId}/learner/`;
+export const deletedContentApiUrl = (courseId) => `${getSiteConfig().lmsBaseUrl}/api/discussion/v1/deleted_content/${courseId}`;
+export const restoreContentApiUrl = () => `${getSiteConfig().lmsBaseUrl}/api/discussion/v1/restore_content`;
 export const learnersApiUrl = (courseId) => `${getCoursesApiUrl()}${courseId}/activity_stats/`;
 
 /**
@@ -76,4 +78,33 @@ export async function getUserPosts(courseId, {
   const { data } = await getAuthenticatedHttpClient()
     .get(learnerPostsApiUrl(courseId), { params });
   return data;
+}
+
+/**
+ * Get a page of the threads, responses and comments by a user that are deleted.
+ *
+ * @param {string} courseId
+ * @param {string} username
+ * @param {number} page
+ * @returns {Promise<{results: object[], pagination: object}>}
+ */
+export async function getDeletedContent(courseId, username, page) {
+  const { data } = await getAuthenticatedHttpClient()
+    .get(deletedContentApiUrl(courseId), { params: { username, page } });
+  return data;
+}
+
+/**
+ * Restore a deleted thread, response or comment.
+ *
+ * @param {string} courseId
+ * @param {string} contentType "thread", "response" or "comment"
+ * @param {string} contentId
+ */
+export async function restoreContent(courseId, contentType, contentId) {
+  await getAuthenticatedHttpClient().post(restoreContentApiUrl(), {
+    course_id: courseId,
+    content_type: contentType,
+    content_id: contentId,
+  });
 }

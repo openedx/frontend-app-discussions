@@ -39,6 +39,7 @@ export const DEFAULT_CONFIG = {
   enableInContext: false,
   isEmailVerified: false,
   contentCreationRateLimited: false,
+  canRestoreDeletedContent: false,
 };
 
 async function fetchCourseConfig(courseId) {

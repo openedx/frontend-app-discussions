@@ -41,6 +41,11 @@ const messages = defineMessages({
     defaultMessage: 'Reported',
     description: 'Option in dropdown to filter to reported posts',
   },
+  filterDeleted: {
+    id: 'discussions.posts.status.filter.deleted',
+    defaultMessage: 'Deleted',
+    description: 'Option in dropdown to filter to a learner\'s deleted posts, responses and comments',
+  },
   filterUnanswered: {
     id: 'discussions.posts.status.filter.unanswered',
     defaultMessage: 'Unanswered',
@@ -99,6 +104,7 @@ const messages = defineMessages({
       statusReported {reported}
       statusUnanswered {unanswered}
       statusUnresponded {unresponded}
+      statusDeleted {deleted}
       other {{status}}
     } {type, select,
       discussion {discussions}
@@ -113,6 +119,7 @@ const messages = defineMessages({
       lastActivityAt {recent activity}
       commentCount {most activity}
       voteCount {most likes}
+      deletedAt {most recently deleted}
       other {{sort}}
     }`,
     description: 'Status message showing current sorting and filtering status',
