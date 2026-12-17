@@ -204,7 +204,8 @@ export const useThreadListParams = () => {
 
     switch (page) {
       case 'learners': {
-        if (!learnerUsername) {
+        // Deleted content has its own list: `useDeletedContent()`.
+        if (!learnerUsername || postFilter.status === PostsStatusFilter.DELETED) {
           return undefined;
         }
         const { orderBy, ...learnerFilters } = postFilter;

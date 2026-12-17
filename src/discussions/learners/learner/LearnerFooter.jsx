@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 
 import { Icon, OverlayTrigger, Tooltip } from '@openedx/paragon';
 import {
-  Edit, QuestionAnswerOutline, Report, ReportGmailerrorred,
+  Delete, Edit, QuestionAnswerOutline, Report, ReportGmailerrorred,
 } from '@openedx/paragon/icons';
 
 import { useIntl } from '@openedx/frontend-base';
@@ -12,12 +12,13 @@ import { useCourseConfig } from '@src/discussions/data/apiHooks';
 import messages from '@src/discussions/learners/messages';
 
 const LearnerFooter = ({
-  inactiveFlags, activeFlags, threads, responses, replies, username,
+  inactiveFlags, activeFlags, threads, responses, replies, username, deletedCount,
 }) => {
   const intl = useIntl();
   const {
     hasModerationPrivileges: userHasModerationPrivileges,
     isGroupTa: userIsGroupTa,
+    canRestoreDeletedContent,
   } = useCourseConfig();
   const canSeeLearnerReportedStats = (activeFlags || inactiveFlags) && (userHasModerationPrivileges || userIsGroupTa);
 
@@ -84,6 +85,22 @@ const LearnerFooter = ({
           </div>
         </OverlayTrigger>
       )}
+      {Boolean(canRestoreDeletedContent && deletedCount) && (
+        <OverlayTrigger
+          placement="right"
+          id={`learner-${username}-deleted`}
+          overlay={(
+            <Tooltip className="discussions-portal" id={`learner-${username}-deleted`}>
+              {intl.formatMessage(messages.deletedCount, { deleted: deletedCount })}
+            </Tooltip>
+          )}
+        >
+          <div className="d-flex align-items-center" data-testid="deleted-count">
+            <Icon src={Delete} className="icon-size mr-2 ml-4" />
+            {deletedCount}
+          </div>
+        </OverlayTrigger>
+      )}
     </div>
   );
 };
@@ -95,6 +112,7 @@ LearnerFooter.propTypes = {
   responses: PropTypes.number,
   replies: PropTypes.number,
   username: PropTypes.string,
+  deletedCount: PropTypes.number,
 };
 
 LearnerFooter.defaultProps = {
@@ -104,6 +122,7 @@ LearnerFooter.defaultProps = {
   responses: 0,
   replies: 0,
   username: '',
+  deletedCount: 0,
 };
 
 export default React.memo(LearnerFooter);

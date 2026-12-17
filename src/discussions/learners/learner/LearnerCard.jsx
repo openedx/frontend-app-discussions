@@ -13,7 +13,7 @@ import learnerShape from './proptypes';
 
 const LearnerCard = ({ learner, avatarUrl }) => {
   const {
-    username, threads, inactiveFlags, activeFlags, responses, replies,
+    username, threads, inactiveFlags, activeFlags, responses, replies, deletedCount,
   } = learner;
   const { basePath, learnerUsername, courseId } = useContext(DiscussionContext);
   const linkUrl = discussionsPath(basePath, Routes.LEARNERS.POSTS, {
@@ -50,6 +50,7 @@ const LearnerCard = ({ learner, avatarUrl }) => {
                 threads={threads}
                 responses={responses}
                 replies={replies}
+                deletedCount={deletedCount}
                 username={username}
               />
             )}
