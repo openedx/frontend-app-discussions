@@ -66,7 +66,11 @@ const LearnerPostsView = () => {
       <LearnerPostFilterBar />
       <div className="border-bottom border-light-400" />
       <div className="list-group list-group-flush">
-        {postInstances}
+        {postInstances.length > 0 && (
+          <ul className="list-unstyled mb-0">
+            {postInstances}
+          </ul>
+        )}
         {!isListLoading && sortedPosts.length === 0 && <NoResults />}
         {isListLoading ? (
           <div className="d-flex justify-content-center p-4">

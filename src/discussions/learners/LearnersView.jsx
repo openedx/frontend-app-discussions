@@ -55,8 +55,12 @@ const LearnersView = () => {
           onClear={handleOnClear}
         />
       )}
-      <div className="list-group list-group-flush learner" role="list">
-        {renderLearnersList}
+      <div className="list-group list-group-flush learner">
+        {learners.length > 0 && (
+          <ul className="list-unstyled mb-0">
+            {renderLearnersList}
+          </ul>
+        )}
         {isListLoading ? (
           <div className="d-flex justify-content-center p-4">
             <Spinner animation="border" variant="primary" size="lg" />

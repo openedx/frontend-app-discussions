@@ -84,9 +84,11 @@ const TopicsView = () => {
           onClear={handleOnClear}
         />
       )}
-      <div className="list-group list-group-flush flex-fill" role="list" onKeyDown={e => handleKeyDown(e)}>
-        <CourseWideTopics />
-        <LegacyCoursewareTopics />
+      <div className="list-group list-group-flush flex-fill" onKeyDown={e => handleKeyDown(e)}>
+        <ul className="list-unstyled mb-0">
+          <CourseWideTopics />
+          <LegacyCoursewareTopics />
+        </ul>
       </div>
       {
         filteredTopicsCount === 0

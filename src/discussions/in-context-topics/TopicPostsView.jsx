@@ -63,16 +63,20 @@ const TopicPostsView = () => {
         />
       )}
       <div className="border-bottom border-light-400" />
-      <div className="list-group list-group-flush flex-fill" role="list" onKeyDown={e => handleKeyDown(e)}>
+      <div className="list-group list-group-flush flex-fill" onKeyDown={e => handleKeyDown(e)}>
         {topicId ? (
           <PostsList parentIsLoading={topicsInProgress} />
         ) : (
-          selectedSubsectionUnits?.map((unit) => (
-            <Topic
-              key={unit.id}
-              topic={unit}
-            />
-          ))
+          selectedSubsectionUnits?.length > 0 && (
+            <ul className="list-unstyled mb-0">
+              {selectedSubsectionUnits.map((unit) => (
+                <Topic
+                  key={unit.id}
+                  topic={unit}
+                />
+              ))}
+            </ul>
+          )
         )}
         {(category && selectedSubsectionUnits.length === 0 && isSuccess) && (
           <NoResults />

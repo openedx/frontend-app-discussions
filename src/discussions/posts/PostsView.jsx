@@ -29,7 +29,7 @@ const PostsView = () => {
       )}
       <PostFilterBar />
       <div className="border-bottom border-light-400" />
-      <div className="list-group list-group-flush flex-fill" role="list" onKeyDown={e => handleKeyDown(e)}>
+      <div className="list-group list-group-flush flex-fill" onKeyDown={e => handleKeyDown(e)}>
         <PostsList />
       </div>
     </div>

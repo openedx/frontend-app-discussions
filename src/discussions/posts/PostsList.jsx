@@ -51,7 +51,11 @@ const PostsList = ({ parentIsLoading }) => {
 
   return (
     <>
-      {!parentIsLoading && postInstances}
+      {!parentIsLoading && postInstances.length > 0 && (
+        <ul className="list-unstyled mb-0">
+          {postInstances}
+        </ul>
+      )}
       {sortedPosts.length === 0 && isSuccess && <NoResults />}
       {isListLoading || parentIsLoading ? (
         <div className="d-flex justify-content-center p-4 mx-auto my-auto">

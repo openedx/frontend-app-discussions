@@ -309,4 +309,24 @@ describe('InContext Topic Posts View', () => {
     const confirmationText = await screen.findByText(/send confirmation link/i);
     expect(confirmationText).toBeInTheDocument();
   });
+
+  it('renders the units of a subsection as a list', async () => {
+    await setupTopicsMockResponse();
+    const subSection = coursewareTopics[0].children[0];
+
+    await act(async () => {
+      renderComponent({ category: subSection.id });
+    });
+
+    const list = await screen.findByRole('list');
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(4);
+    items.forEach(item => expect(item.querySelector('a.discussion-topic')).not.toBeNull());
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+
+    const units = items.map(item => item.querySelector('a'));
+    act(() => units[0].focus());
+    fireEvent.keyDown(units[0], { key: 'ArrowDown' });
+    expect(units[1]).toHaveFocus();
+  });
 });

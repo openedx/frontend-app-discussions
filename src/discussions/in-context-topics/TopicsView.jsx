@@ -41,14 +41,16 @@ const TopicsList = () => {
 
   return (
     <>
-      {renderNonCoursewareTopics}
-      {renderCoursewareTopics}
-      {!isEmpty(archivedTopics) && (
-        <ArchivedBaseGroup
-          archivedTopics={archivedTopics}
-          showDivider={(!isEmpty(nonCoursewareTopics) || !isEmpty(coursewareTopics))}
-        />
-      )}
+      <ul className="list-unstyled mb-0">
+        {renderNonCoursewareTopics}
+        {renderCoursewareTopics}
+        {!isEmpty(archivedTopics) && (
+          <ArchivedBaseGroup
+            archivedTopics={archivedTopics}
+            showDivider={(!isEmpty(nonCoursewareTopics) || !isEmpty(coursewareTopics))}
+          />
+        )}
+      </ul>
       {isLoading && (
         <div className="d-flex justify-content-center p-4">
           <Spinner animation="border" variant="primary" size="lg" />
@@ -98,16 +100,17 @@ const TopicsView = () => {
         className={classNames('list-group list-group-flush flex-fill', {
           'justify-content-center': isLoading && isEmpty(topics),
         })}
-        role="list"
         onKeyDown={e => handleKeyDown(e)}
       >
         {topicFilter ? (
-          filteredTopics?.map((topic) => (
-            <Topic
-              key={topic.id}
-              topic={topic}
-            />
-          ))
+          <ul className="list-unstyled mb-0">
+            {filteredTopics?.map((topic) => (
+              <Topic
+                key={topic.id}
+                topic={topic}
+              />
+            ))}
+          </ul>
         ) : (
           <TopicsList />
         )}

@@ -66,7 +66,7 @@ const TopicGroupBase = ({
   }
 
   return (
-    <div
+    <li
       className="discussion-topic-group d-flex flex-column text-primary-500"
       data-category-id={groupId}
       data-testid="topic-group"
@@ -83,8 +83,12 @@ const TopicGroupBase = ({
           groupTitle || intl.formatMessage(messages.unnamedTopicCategories)
         )}
       </div>
-      {renderFilteredTopics}
-    </div>
+      {renderFilteredTopics && (
+        <ul className="list-unstyled mb-0">
+          {renderFilteredTopics}
+        </ul>
+      )}
+    </li>
   );
 };
 

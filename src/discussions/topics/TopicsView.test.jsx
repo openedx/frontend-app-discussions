@@ -206,4 +206,34 @@ describe('Legacy Topics View', () => {
     await act(async () => fireEvent.click(screen.getByText('Clear results')));
     expect(screen.queryByText('Clear results')).not.toBeInTheDocument();
   });
+
+  it('renders the topics and topic groups as semantic lists', async () => {
+    await setupMockResponse();
+    renderComponent();
+    await screen.findByText(globalTopics[0].name);
+    const [topicsList, ...groupLists] = screen.getAllByRole('list');
+    const topicGroups = screen.getAllByTestId('topic-group');
+
+    expect(topicsList.tagName).toBe('UL');
+    Array.from(topicsList.children).forEach(item => expect(item.tagName).toBe('LI'));
+    // the course-wide topics, then one item per topic group
+    expect(topicsList.children).toHaveLength(globalTopics.length + categories.length);
+    topicGroups.forEach((group, index) => {
+      expect(group.tagName).toBe('LI');
+      expect(group).toContainElement(groupLists[index]);
+    });
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+  });
+
+  it('moves the focus from the course-wide topics into the topic groups with the arrow keys', async () => {
+    await setupMockResponse();
+    renderComponent();
+    await screen.findByText(globalTopics[0].name);
+    const topics = Array.from(container.querySelectorAll('li > a.discussion-topic'));
+
+    act(() => topics[globalTopics.length - 1].focus());
+    fireEvent.keyDown(topics[globalTopics.length - 1], { key: 'ArrowDown' });
+    expect(topics[globalTopics.length]).toHaveFocus();
+    expect(screen.getAllByTestId('topic-group')[0]).toContainElement(topics[globalTopics.length]);
+  });
 });
