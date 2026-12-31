@@ -43,11 +43,16 @@ const PostSummaryFooter = ({
             </Tooltip>
           )}
         >
-          <Icon src={voted ? ThumbUpFilled : ThumbUpOutline} className="post-summary-like-dimensions mr-0.5">
-            <span className="sr-only">{' '}{intl.formatMessage(voted ? messages.likedPost : messages.postLikes)}</span>
-          </Icon>
+          <Icon src={voted ? ThumbUpFilled : ThumbUpOutline} className="post-summary-like-dimensions mr-0.5" />
         </OverlayTrigger>
-        <div className="font-style">
+        {/* Paragon's Icon renders no children, so screen reader texts sit next to the icons. */}
+        <span className="sr-only">
+          {intl.formatList([
+            intl.formatMessage(messages.likesCount, { count: voteCount || 0 }),
+            ...(voted ? [intl.formatMessage(messages.likedByYou)] : []),
+          ], { type: 'unit' })}
+        </span>
+        <div className="font-style" aria-hidden="true">
           {(voteCount && voteCount > 0) ? voteCount : null}
         </div>
       </div>
@@ -59,12 +64,11 @@ const PostSummaryFooter = ({
           </Tooltip>
         )}
       >
-        <Icon src={following ? StarFilled : StarOutline} className="post-summary-icons-dimensions mr-0.5">
-          <span className="sr-only">
-            {' '}{intl.formatMessage(following ? messages.srOnlyFollowDescription : messages.srOnlyUnFollowDescription)}
-          </span>
-        </Icon>
+        <Icon src={following ? StarFilled : StarOutline} className="post-summary-icons-dimensions mr-0.5" />
       </OverlayTrigger>
+      <span className="sr-only">
+        {intl.formatMessage(following ? messages.srOnlyFollowDescription : messages.srOnlyUnFollowDescription)}
+      </span>
 
       {preview && commentCount > 1 && (
         <div className="d-flex align-items-center ml-4.5 text-gray-700 font-style">
@@ -78,11 +82,10 @@ const PostSummaryFooter = ({
             <Icon
               src={unreadCommentCount ? QuestionAnswer : QuestionAnswerOutline}
               className="post-summary-comment-count-dimensions mr-0.5"
-            >
-              <span className="sr-only">{' '} {intl.formatMessage(messages.activity)}</span>
-            </Icon>
+            />
           </OverlayTrigger>
-          {commentCount}
+          <span className="sr-only">{intl.formatMessage(messages.activityCount, { count: commentCount })}</span>
+          <span aria-hidden="true">{commentCount}</span>
         </div>
       )}
       {showNewCountLabel && preview && unreadCommentCount > 0 && commentCount > 1 && (

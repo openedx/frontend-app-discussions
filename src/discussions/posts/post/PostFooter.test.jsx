@@ -126,4 +126,20 @@ describe('PostFooter', () => {
     await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
     expect(JSON.parse(axiosMock.history.patch[0].data)).toMatchObject({ voted: false });
   });
+
+  it('names the like and follow buttons after what they do', () => {
+    renderComponent({ ...mockPost, following: true, voted: true, voteCount: 4 });
+
+    expect(screen.getByRole('button', { name: 'Unlike' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Unfollow' })).toBeInTheDocument();
+    expect(screen.getByText('4 likes')).toHaveClass('sr-only');
+    expect(screen.getByText('4')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('names the like button "Like" when the post is not liked', () => {
+    renderComponent({ ...mockPost, voted: false, voteCount: 1 });
+
+    expect(screen.getByRole('button', { name: 'Like' })).toBeInTheDocument();
+    expect(screen.getByText('1 like')).toBeInTheDocument();
+  });
 });

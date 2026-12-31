@@ -21,6 +21,14 @@ const TopicStats = ({
     isGroupTa: userIsGroupTa,
   } = useCourseConfig();
   const canSeeReportedStats = (activeFlags || inactiveFlags) && (userHasModerationPrivileges || userIsGroupTa);
+  const discussionCount = threadCounts?.discussion || 0;
+  const questionCount = threadCounts?.question || 0;
+  // The icons and the tooltips are not available to screen readers, so each stat gets a text of
+  // its own, and the bare numbers are hidden from them.
+  const reportedText = intl.formatList([
+    ...(activeFlags ? [intl.formatMessage(messages.reported, { reported: activeFlags })] : []),
+    ...(inactiveFlags ? [intl.formatMessage(messages.previouslyReported, { previouslyReported: inactiveFlags })] : []),
+  ]);
 
   return (
     <div className="d-flex align-items-center mt-2.5" style={{ marginBottom: '2px' }}>
@@ -39,7 +47,8 @@ const TopicStats = ({
       >
         <div className="d-flex align-items-center mr-3.5">
           <Icon src={PostOutline} className="icon-size mr-2" />
-          {threadCounts?.discussion || 0}
+          <span className="sr-only">{intl.formatMessage(messages.discussionsCount, { count: discussionCount })}</span>
+          <span aria-hidden="true">{discussionCount}</span>
         </div>
       </OverlayTrigger>
       <OverlayTrigger
@@ -57,7 +66,8 @@ const TopicStats = ({
       >
         <div className="d-flex align-items-center mr-3.5">
           <Icon src={HelpOutline} className="icon-size mr-2" />
-          {threadCounts?.question || 0}
+          <span className="sr-only">{intl.formatMessage(messages.questionsCount, { count: questionCount })}</span>
+          <span aria-hidden="true">{questionCount}</span>
         </div>
       </OverlayTrigger>
       {Boolean(canSeeReportedStats) && (
@@ -83,7 +93,8 @@ const TopicStats = ({
         >
           <div className="d-flex align-items-center">
             <Icon src={Report} className="icon-size mr-2 text-danger" />
-            {activeFlags}{Boolean(inactiveFlags) && `/${inactiveFlags}`}
+            <span className="sr-only">{reportedText}</span>
+            <span aria-hidden="true">{activeFlags}{Boolean(inactiveFlags) && `/${inactiveFlags}`}</span>
           </div>
         </OverlayTrigger>
       )}

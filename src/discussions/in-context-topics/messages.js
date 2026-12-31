@@ -69,6 +69,22 @@ const messages = defineMessages({
     defaultMessage: 'Nothing here yet',
     description: 'Helping Text to display if nothing here yet',
   },
+  discussionsCount: {
+    id: 'discussions.topics.discussions.count',
+    defaultMessage: `{count, plural,
+      one {# discussion}
+      other {# discussions}
+    }`,
+    description: 'Screen reader text for the number of discussion posts in a topic',
+  },
+  questionsCount: {
+    id: 'discussions.topics.questions.count',
+    defaultMessage: `{count, plural,
+      one {# question}
+      other {# questions}
+    }`,
+    description: 'Screen reader text for the number of question posts in a topic',
+  },
   archivedTopics: {
     id: 'discussions.topics.archived.label',
     defaultMessage: 'Archived',

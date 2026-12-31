@@ -58,7 +58,7 @@ const PostFooter = ({
             iconAs={Icon}
             iconClassNames="follow-icon-dimensions"
             className="post-footer-icon-dimensions"
-            alt="Follow"
+            alt={intl.formatMessage(following ? messages.unFollow : messages.follow)}
           />
         </OverlayTrigger>
       )}

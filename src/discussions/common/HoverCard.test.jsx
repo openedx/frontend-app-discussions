@@ -130,4 +130,16 @@ describe('HoverCard', () => {
 
     expect(within(hoverCard).getByRole('button', { name: /Add response/i })).toBeInTheDocument();
   });
+
+  it('names the endorse, like and follow buttons after what they do', () => {
+    const { hoverCard } = renderComponent(buildComment(), {
+      endorseIcons: ACTIONS_LIST.find(({ id }) => id === 'answer'),
+      voted: true,
+      following: true,
+    });
+
+    expect(within(hoverCard).getByRole('button', { name: 'Mark as answered' })).toBeInTheDocument();
+    expect(within(hoverCard).getByRole('button', { name: 'Unlike' })).toBeInTheDocument();
+    expect(within(hoverCard).getByRole('button', { name: 'Unfollow' })).toBeInTheDocument();
+  });
 });

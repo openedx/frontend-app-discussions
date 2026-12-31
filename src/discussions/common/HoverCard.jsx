@@ -76,7 +76,7 @@ const HoverCard = ({
               }}
               className="text-primary"
               size="sm"
-              alt="Endorse"
+              alt={intl.formatMessage(endorseIcons.label)}
             />
           </OverlayTrigger>
         </div>
@@ -93,7 +93,7 @@ const HoverCard = ({
             src={voted ? ThumbUpFilled : ThumbUpOutline}
             iconAs={Icon}
             size="sm"
-            alt="Like"
+            alt={intl.formatMessage(voted ? messages.removeLike : messages.like)}
             disabled={!userHasLikePermission}
             iconClassNames="like-icon-dimensions"
             onClick={(e) => {
@@ -116,7 +116,7 @@ const HoverCard = ({
               src={following ? StarFilled : StarOutline}
               iconAs={Icon}
               size="sm"
-              alt="Follow"
+              alt={intl.formatMessage(following ? messages.unFollow : messages.follow)}
               iconClassNames="follow-icon-dimensions"
               onClick={(e) => {
                 e.preventDefault();
