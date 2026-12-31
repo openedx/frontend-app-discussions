@@ -212,8 +212,9 @@ describe('InContext Topics View', () => {
   it('moves the focus between topics and subsections with the arrow keys', async () => {
     await setupMockResponse();
     renderComponent();
-    const topic = await container.querySelector('.discussion-topic');
     const subsections = await screen.findAllByTestId('subsection-group');
+    // `container` is set by renderComponent(); the list has rendered once the subsections are found.
+    const topic = container.querySelector('.discussion-topic');
 
     act(() => topic.focus());
     fireEvent.keyDown(topic, { key: 'ArrowDown' });

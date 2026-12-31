@@ -83,7 +83,7 @@ const TopicGroupBase = ({
           groupTitle || intl.formatMessage(messages.unnamedTopicCategories)
         )}
       </div>
-      {renderFilteredTopics && (
+      {hasFilteredSubtopics && (
         <ul className="list-unstyled mb-0">
           {renderFilteredTopics}
         </ul>
