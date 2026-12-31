@@ -349,4 +349,16 @@ describe('LearnersView', () => {
     expect(loadMoreButton).not.toBeInTheDocument();
     expect(learnerRequests()[learnerRequests().length - 1].params.page).toEqual(2);
   });
+
+  it('renders the learners as a list, with the load more button outside it', async () => {
+    setUpLearnerMockResponse();
+    assignPrivilages(true);
+    renderComponent();
+
+    const loadMoreButton = await screen.findByTestId('load-more-learners');
+    const list = screen.getByRole('list');
+
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(list).not.toContainElement(loadMoreButton);
+  });
 });

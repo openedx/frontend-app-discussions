@@ -1,4 +1,6 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent, screen, waitFor, within,
+} from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
 import {
@@ -143,6 +145,40 @@ describe('PostsView', () => {
         await renderComponent();
       });
       expect(await screen.findAllByText(/this is thread-\d+/i)).toHaveLength(threadCount);
+    });
+
+    test('renders the posts as a list, with the load more button outside it', async () => {
+      setupData();
+      axiosMock.onGet(threadsApiUrl).reply(200, Factory.build('threadsResult', {}, {
+        topicId: undefined,
+        count: threadCount,
+        threadAttrs: { previewBody: 'thread preview body' },
+        pageSize: 3,
+      }));
+      await act(async () => {
+        await renderComponent();
+      });
+      const loadMore = await screen.findByRole('button', { name: /load more/i });
+      const list = screen.getByRole('list');
+
+      expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+      expect(list).not.toContainElement(loadMore);
+      expect(screen.queryAllByRole('option')).toHaveLength(0);
+    });
+
+    test('moves the focus between posts with the arrow keys', async () => {
+      setupData();
+      await act(async () => {
+        await renderComponent();
+      });
+      await screen.findAllByText(/this is thread-\d+/i);
+      const posts = Array.from(document.querySelectorAll('li > a.discussion-post'));
+
+      act(() => posts[0].focus());
+      fireEvent.keyDown(posts[0], { key: 'ArrowDown' });
+      expect(posts[1]).toHaveFocus();
+      fireEvent.keyDown(posts[1], { key: 'ArrowUp' });
+      expect(posts[0]).toHaveFocus();
     });
 
     test('displays a list of user posts', async () => {

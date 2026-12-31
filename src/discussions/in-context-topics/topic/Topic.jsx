@@ -28,16 +28,15 @@ const Topic = ({
   });
 
   return (
-    <>
+    <li>
       <Link
-        className={classNames('discussion-topic p-0 text-decoration-none text-primary-500', {
+        className={classNames('discussion-topic d-block p-0 text-decoration-none text-primary-500', {
           'border-light-400 border-bottom': showDivider,
         })}
         data-topic-id={topic.id}
         to={topicUrl()}
         onClick={() => isSelected(topic.id)}
         aria-current={isSelected(topic.id) ? 'page' : undefined}
-        role="option"
         tabIndex={(isSelected(topic.id) || index === 0) ? 0 : -1}
       >
         <div className="d-flex flex-row pt-2.5 pb-2 px-4">
@@ -57,7 +56,7 @@ const Topic = ({
           <div className="divider pt-1 bg-light-300" />
         </>
       )}
-    </>
+    </li>
   );
 };
 

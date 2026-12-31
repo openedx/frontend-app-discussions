@@ -302,23 +302,26 @@ export const filterPosts = (posts, filterBy) => uniqBy(posts, 'id').filter(
   post => (filterBy.startsWith('un') ? !post[filterBy.slice(2)] : post[filterBy]),
 );
 
+/**
+ * Moves the focus between the item links of a list with the up and down arrow keys.
+ * Attach it to the element that holds the list: every `li > a` inside it is an item,
+ * so the focus also moves across nested lists (topic groups and course sections).
+ */
 export function handleKeyDown(event) {
   const { key } = event;
   if (key !== 'ArrowDown' && key !== 'ArrowUp') {
     return;
   }
-  const option = event.target;
-
-  let selectedOption;
-  if (key === 'ArrowDown') {
-    selectedOption = option.nextElementSibling;
-  }
-  if (key === 'ArrowUp') {
-    selectedOption = option.previousElementSibling;
+  const items = Array.from(event.currentTarget.querySelectorAll('li > a'));
+  const index = items.indexOf(event.target);
+  if (index === -1) {
+    return;
   }
 
-  if (selectedOption) {
-    selectedOption.focus();
+  const selectedItem = items[key === 'ArrowDown' ? index + 1 : index - 1];
+  if (selectedItem) {
+    event.preventDefault();
+    selectedItem.focus();
   }
 }
 

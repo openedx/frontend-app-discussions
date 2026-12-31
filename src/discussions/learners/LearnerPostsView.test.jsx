@@ -1,7 +1,7 @@
 import React from 'react';
 
 import {
-  fireEvent, screen, waitFor,
+  fireEvent, screen, waitFor, within,
 } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import { act } from 'react-dom/test-utils';
@@ -178,6 +178,16 @@ describe('Learner Posts View', () => {
 
     await waitFor(() => {
       expect(container.querySelectorAll('.discussion-post')).toHaveLength(2);
+    });
+  });
+
+  it('renders the posts of a learner as a list', async () => {
+    seedConfig();
+    await renderComponent();
+
+    const list = await screen.findByRole('list');
+    await waitFor(() => {
+      expect(within(list).getAllByRole('listitem')).toHaveLength(2);
     });
   });
 

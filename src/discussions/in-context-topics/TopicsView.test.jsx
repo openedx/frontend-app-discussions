@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ResponsiveContext } from '@openedx/paragon';
 import {
   fireEvent, screen, waitFor,
@@ -18,6 +19,7 @@ import { createTestQueryClient, seedQueryData } from '@src/tests/queryClient';
 import { renderWithProviders } from '@src/tests/render';
 import { courseConfigQuery, DEFAULT_CONFIG } from '@src/discussions/data/apiHooks';
 import { PostsProvider, usePostsContext } from '@src/discussions/posts/data/PostsContext';
+import { useTopicsContext } from '@src/discussions/topics/data/TopicsContext';
 import EmptyTopics from './components/EmptyTopics';
 import { getCourseTopicsApiUrl } from './data/api';
 import { courseTopicsV3Query } from './data/apiHooks';
@@ -47,6 +49,12 @@ const PostsState = () => {
       {`${isFiltered}|${filters.status}|${filters.search}|${sortedBy}`}
     </div>
   );
+};
+
+const SetInContextFilter = ({ filter }) => {
+  const { setInContextFilter } = useTopicsContext();
+  useEffect(() => { setInContextFilter(filter); }, [filter]);
+  return null;
 };
 
 const PostEditorState = () => {
@@ -170,12 +178,73 @@ describe('InContext Topics View', () => {
   it('Section groups should be listed in the middle of the topics list.', async () => {
     await setupMockResponse();
     renderComponent();
-    const topicsList = await screen.getByRole('list');
+    const [topicsList] = await screen.findAllByRole('list');
+    const items = Array.from(topicsList.children);
     const sectionGroups = await screen.getAllByTestId('section-group');
 
-    expect(topicsList.children[1]).toStrictEqual(topicsList.querySelector('.divider'));
     expect(sectionGroups.length).toBe(2);
-    expect(topicsList.children[5]).toStrictEqual(topicsList.querySelector('.divider'));
+    // course-wide topic, section 1, section 2, archived topics
+    expect(items).toHaveLength(4);
+    expect(within(items[0]).queryByText('general-topic-1')).toBeInTheDocument();
+    expect(items[0].querySelector('.divider')).not.toBeNull();
+    expect(items[1]).toBe(sectionGroups[0]);
+    expect(items[2]).toBe(sectionGroups[1]);
+    expect(items[1].querySelector('.divider')).not.toBeNull();
+    expect(items[2].querySelector('.divider')).toBeNull();
+    expect(items[3]).toContainElement(screen.getByTestId('archived-group'));
+  });
+
+  it('renders the topics as semantic lists of links', async () => {
+    await setupMockResponse();
+    renderComponent();
+    const [topicsList, ...nestedLists] = await screen.findAllByRole('list');
+
+    expect(topicsList.tagName).toBe('UL');
+    Array.from(topicsList.children).forEach(item => expect(item.tagName).toBe('LI'));
+    // one list of subsections per section, and one of archived topics
+    expect(nestedLists).toHaveLength(3);
+    nestedLists.forEach(list => expect(topicsList).toContainElement(list));
+    // 1 course-wide topic + 2x2 subsections + 2 archived topics, plus the 3 groups
+    expect(within(topicsList).getAllByRole('listitem')).toHaveLength(10);
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+  });
+
+  it('moves the focus between topics and subsections with the arrow keys', async () => {
+    await setupMockResponse();
+    renderComponent();
+    const subsections = await screen.findAllByTestId('subsection-group');
+    // `container` is set by renderComponent(); the list has rendered once the subsections are found.
+    const topic = container.querySelector('.discussion-topic');
+
+    act(() => topic.focus());
+    fireEvent.keyDown(topic, { key: 'ArrowDown' });
+    expect(subsections[0]).toHaveFocus();
+
+    fireEvent.keyDown(subsections[0], { key: 'ArrowDown' });
+    expect(subsections[1]).toHaveFocus();
+
+    fireEvent.keyDown(subsections[1], { key: 'ArrowDown' });
+    expect(subsections[2]).toHaveFocus();
+
+    fireEvent.keyDown(subsections[2], { key: 'ArrowUp' });
+    expect(subsections[1]).toHaveFocus();
+  });
+
+  it('lists the topics that match the search', async () => {
+    await setupMockResponse();
+    renderWithProviders(
+      <Routes>
+        <Route
+          path="/:courseId/topics/*"
+          element={<><SetInContextFilter filter="general" /><TopicsView /></>}
+        />
+      </Routes>,
+      { queryClient, route: `/${courseId}/topics/`, discussionContext: { courseId, category } },
+    );
+    const list = await screen.findByRole('list');
+
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(list).getByText('general-topic-1')).toBeInTheDocument();
   });
 
   it('A section group should have only a title and required subsections.', async () => {

@@ -23,7 +23,7 @@ const ArchivedBaseGroup = ({
   ), [archivedTopics]);
 
   return (
-    <>
+    <li>
       {showDivider && (
         <>
           <div className="divider border-top border-light-500" />
@@ -35,9 +35,11 @@ const ArchivedBaseGroup = ({
         data-testid="archived-group"
       >
         <div className="pt-3 px-4 font-weight-bold">{intl.formatMessage(messages.archivedTopics)}</div>
-        {renderArchivedTopics}
+        <ul className="list-unstyled mb-0">
+          {renderArchivedTopics}
+        </ul>
       </div>
-    </>
+    </li>
   );
 };
 
