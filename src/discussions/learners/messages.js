@@ -65,6 +65,19 @@ const messages = defineMessages({
     defaultMessage: 'Posts',
     description: 'Tooltip text for all posts icon',
   },
+  allActivityCount: {
+    id: 'discussion.learner.allActivity.count',
+    defaultMessage: 'All activity: {count}',
+    description: 'Screen reader text for the number of posts, responses and comments of a learner',
+  },
+  postsCount: {
+    id: 'discussion.learner.posts.count',
+    defaultMessage: `{count, plural,
+      one {# post}
+      other {# posts}
+    }`,
+    description: 'Screen reader text for the number of posts of a learner',
+  },
 });
 
 export default messages;

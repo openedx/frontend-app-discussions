@@ -46,4 +46,27 @@ describe('TopicStats', () => {
 
     expect(Boolean(screen.queryByText('/1', { exact: false }))).toBe(shown);
   });
+
+  it('gives screen readers a text for each stat, and hides the bare numbers from them', () => {
+    renderTopicStats({ hasModerationPrivileges: true });
+
+    expect(screen.getByText('3 discussions')).toHaveClass('sr-only');
+    expect(screen.getByText('2 questions')).toHaveClass('sr-only');
+    expect(screen.getByText('4 reported and 1 previously reported')).toHaveClass('sr-only');
+    expect(screen.getByText('3')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('2')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('reads a single kind of report when there is only one', () => {
+    const queryClient = createTestQueryClient();
+    seedQueryData(queryClient, courseConfigQuery(courseId).queryKey, { ...DEFAULT_CONFIG, hasModerationPrivileges: true });
+    renderWithProviders(
+      <TopicStats threadCounts={{ discussion: 1, question: 0 }} activeFlags={0} inactiveFlags={2} />,
+      { queryClient, discussionContext: { courseId } },
+    );
+
+    expect(screen.getByText('1 discussion')).toBeInTheDocument();
+    expect(screen.getByText('0 questions')).toBeInTheDocument();
+    expect(screen.getByText('2 previously reported', { selector: '.sr-only' })).toBeInTheDocument();
+  });
 });

@@ -81,6 +81,25 @@ const messages = defineMessages({
     defaultMessage: 'View activity',
     description: 'Tooltip/alttext for button to view the activity of a discussion post',
   },
+  likesCount: {
+    id: 'discussions.post.likes.count',
+    defaultMessage: `{count, plural,
+      =0 {No likes}
+      one {# like}
+      other {# likes}
+    }`,
+    description: 'Screen reader text for the number of likes on a post',
+  },
+  likedByYou: {
+    id: 'discussions.post.likes.byYou',
+    defaultMessage: 'you liked this post',
+    description: 'Screen reader text telling the user that they liked this post',
+  },
+  activityCount: {
+    id: 'discussions.post.activity.count',
+    defaultMessage: 'Activity: {count}',
+    description: 'Screen reader text for the number of responses and comments on a post',
+  },
   activity: {
     id: 'discussions.post.activity',
     defaultMessage: 'Activity',

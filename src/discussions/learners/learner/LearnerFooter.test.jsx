@@ -85,4 +85,14 @@ describe('LearnerFooter', () => {
     const { container } = renderComponent(mockLearnerWithFlags, { isGroupTa: true });
     expect(container.querySelector('.text-danger')).toBeInTheDocument();
   });
+
+  it('gives screen readers a text for each stat, and hides the bare numbers from them', () => {
+    renderComponent(mockLearnerWithFlags, { hasModerationPrivileges: true });
+
+    expect(screen.getByText('All activity: 9')).toHaveClass('sr-only');
+    expect(screen.getByText('5 posts')).toHaveClass('sr-only');
+    expect(screen.getByText('1 reported and 2 previously reported')).toHaveClass('sr-only');
+    expect(screen.getByText('9')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('5')).toHaveAttribute('aria-hidden', 'true');
+  });
 });

@@ -33,14 +33,17 @@ const LikeButton = ({ count, onClick, voted }) => {
           src={voted ? ThumbUpFilled : ThumbUpOutline}
           onClick={handleClick}
           className="post-footer-icon-dimensions"
-          alt="Like"
+          alt={intl.formatMessage(voted ? messages.removeLike : messages.like)}
           iconAs={Icon}
           iconClassNames="like-icon-dimensions"
         />
       </OverlayTrigger>
-      <div className="font-style">
-        {(count && count > 0) ? count : null}
-      </div>
+      {count > 0 && (
+        <div className="font-style">
+          <span className="sr-only">{intl.formatMessage(messages.likesCount, { count })}</span>
+          <span aria-hidden="true">{count}</span>
+        </div>
+      )}
 
     </div>
   );
